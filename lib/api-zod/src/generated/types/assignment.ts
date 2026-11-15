@@ -7,6 +7,16 @@
  */
 import type { AssignmentInput } from './assignmentInput';
 
-export type Assignment = AssignmentInput & {
+export type Assignment = AssignmentInput & ({
   id: number;
-};
+  source?: string;
+  /** @nullable */
+  sourceUrl?: string | null;
+  /** @nullable */
+  submissionState?: string | null;
+  late?: boolean;
+  /** @nullable */
+  dueAt?: string | null;
+  /** @nullable */
+  classroomConnectionId?: string | null;
+});

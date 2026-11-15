@@ -1,1 +1,2 @@
 - [Google authorization](google-authorization.md) — use a top-level browser tab; a generic Google 403 alone does not identify the OAuth failure.
+- [Classroom connections](classroom-connections.md) — per-child school consent; avoid account-wide revocation and preserve undated or historical homework.

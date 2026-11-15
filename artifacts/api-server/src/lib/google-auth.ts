@@ -44,6 +44,7 @@ function open(value: string, householdId: string): unknown {
   decipher.setAuthTag(tag!);
   return JSON.parse(Buffer.concat([decipher.update(ciphertext!), decipher.final()]).toString("utf8"));
 }
+export { seal as sealGoogleData, open as openGoogleData };
 async function exchange(body: Record<string, string>) {
   const response = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },

@@ -19,7 +19,8 @@ export interface AssignmentInput {
      */
   subject: string;
   memberId: number;
-  dueDate: string;
+  /** @nullable */
+  dueDate: string | null;
   kind: AssignmentInputKind;
   completed: boolean;
   /** @maxLength 2000 */

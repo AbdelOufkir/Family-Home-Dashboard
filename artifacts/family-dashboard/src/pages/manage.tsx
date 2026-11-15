@@ -11,20 +11,30 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { dayKey, fmtKey, fmtTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
+import { canDelete, compareDue, deadlineKey, isImported, submissionLabel } from "@/lib/assignment";
 
 type Tab = "events" | "schoolwork" | "family";
 
-function Row({ title, sub, color, onEdit, del, testId }: { title: string; sub: string; color?: string; onEdit: () => void; del: ReactNode; testId: string }) {
+function Row({ title, sub, color, onEdit, del, testId }: { title: string; sub: string; color?: string; onEdit?: () => void; del: ReactNode; testId: string }) {
   return (
     <div className="flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-3" data-testid={testId}>
       <span className="h-9 w-1 shrink-0 rounded-full" style={{ background: color ?? "hsl(var(--chart-2))" }} />
-      <button onClick={onEdit} className="min-w-0 flex-1 text-left" data-testid={`${testId}-open`}>
-        <div className="truncate font-semibold">{title}</div>
-        <div className="truncate text-xs text-muted-foreground">{sub}</div>
-      </button>
-      <button onClick={onEdit} aria-label="Edit" className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground" data-testid={`${testId}-edit`}>
-        <Pencil className="h-4 w-4" />
-      </button>
+      {onEdit ? (
+        <button onClick={onEdit} className="min-w-0 flex-1 text-left" data-testid={`${testId}-open`}>
+          <div dir="auto" className="truncate font-semibold">{title}</div>
+          <div className="truncate text-xs text-muted-foreground">{sub}</div>
+        </button>
+      ) : (
+        <div className="min-w-0 flex-1" data-testid={`${testId}-readonly`}>
+          <div dir="auto" className="truncate font-semibold">{title}</div>
+          <div className="truncate text-xs text-muted-foreground">{sub}</div>
+        </div>
+      )}
+      {onEdit && (
+        <button onClick={onEdit} aria-label="Edit" className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground" data-testid={`${testId}-edit`}>
+          <Pencil className="h-4 w-4" />
+        </button>
+      )}
       {del}
     </div>
   );
@@ -116,16 +126,27 @@ export default function Manage() {
         ) : (
           <div className="space-y-2">
             {[...(assignments.data ?? [])]
-              .sort((a, b) => Number(a.completed) - Number(b.completed) || a.dueDate.localeCompare(b.dueDate))
+              .sort((a, b) => Number(a.completed) - Number(b.completed) || compareDue(tz)(a, b))
               .map((a) => (
                 <Row
                   key={a.id}
                   testId={`manage-assignment-${a.id}`}
-                  title={`${a.completed ? "Done · " : ""}${a.title}`}
+                  title={`${a.completed ? (isImported(a) ? `${submissionLabel(a)} · ` : "Done · ") : ""}${a.title}`}
                   color={byId.get(a.memberId)?.color}
-                  sub={`${byId.get(a.memberId)?.name ?? "Unassigned"} · ${a.subject} · ${a.kind} · due ${fmtKey(a.dueDate, { month: "short", day: "numeric" })}`}
-                  onEdit={() => setAs({ open: true, item: a })}
-                  del={<ConfirmDelete label={a.title} testId={`button-delete-assignment-${a.id}`} onConfirm={() => delAssignment.mutate({ id: a.id }, { onSuccess: () => invalidate(["assignments"]), onError: onErr })} />}
+                  sub={(() => {
+                    const k = deadlineKey(a, tz);
+                    const due = k ? `due ${fmtKey(k, { month: "short", day: "numeric" })}` : "no deadline";
+                    const src = isImported(a) ? (a.classroomConnectionId == null ? " · Classroom (disconnected)" : " · Classroom, read-only") : "";
+                    return `${byId.get(a.memberId)?.name ?? "Unassigned"} · ${a.subject} · ${a.kind} · ${due}${src}`;
+                  })()}
+                  onEdit={isImported(a) ? undefined : () => setAs({ open: true, item: a })}
+                  del={
+                    canDelete(a) ? (
+                      <ConfirmDelete label={a.title} testId={`button-delete-assignment-${a.id}`} onConfirm={() => delAssignment.mutate({ id: a.id }, { onSuccess: () => invalidate(["assignments"]), onError: onErr })} />
+                    ) : (
+                      <span className="hidden text-[0.7rem] font-semibold text-muted-foreground sm:inline" title="Disconnect this child's Classroom account in Settings to remove imported work" data-testid={`text-locked-assignment-${a.id}`}>Synced</span>
+                    )
+                  }
                 />
               ))}
           </div>

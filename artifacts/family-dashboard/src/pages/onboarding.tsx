@@ -24,7 +24,7 @@ export default function Onboarding() {
   const [error, setError] = useState("");
   const core = (plugins.data ?? []).filter((p) => p.category === "essentials" && p.availability === "available").sort(byOrder);
   const [picked, setPicked] = useState<Set<string> | null>(null);
-  const chosen = picked ?? new Set(core.map((p) => p.id));
+  const chosen = picked ?? new Set(core.filter((p) => p.enabled).map((p) => p.id));
   const toggle = (id: string) => {
     const n = new Set(chosen);
     if (n.has(id)) n.delete(id);

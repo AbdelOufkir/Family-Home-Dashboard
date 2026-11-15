@@ -63,6 +63,7 @@ A hosted household display for prayer times, family events, and children's schoo
 - All database record access must include the server-derived household predicate. Never trust client household IDs.
 - Plugin and integration extension guide: `docs/PLUGIN-DEVELOPMENT.md`.
 - Google setup: `docs/GOOGLE-SETUP.md`; dev callback configured, production callback must use the verified published URL. Do not expose tokens in client plugin settings.
+- Classroom homework is a separate optional plugin with one school-account authorization per child, not guardian access through the parent Gmail connection. Setup: `docs/CLASSROOM-SETUP.md`.
 
 ## Pointers
 

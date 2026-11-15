@@ -25,7 +25,7 @@ router.post("/onboarding", async (req, res): Promise<void> => {
   // Onboarding enables only modules with no required custom content.
   for (const def of pluginDefinitions.filter(d => wanted.has(d.id))) {
     validatePluginUpdate(def, def.defaultConfig, true);
-    if (def.dependencies.some(id => !wanted.has(id))) throw inputError(`${def.name} requires its calendar plugin.`);
+    if (def.dependencies.some(id => !wanted.has(id))) throw inputError(`${def.name} requires its dependent plugins to be enabled.`);
   }
   try { new Intl.DateTimeFormat("en", { timeZone: p.data.settings.timezone }); }
   catch { throw inputError("Choose a valid IANA timezone."); }

@@ -5,6 +5,41 @@
  * Family dashboard API
  * OpenAPI spec version: 0.1.0
  */
+export interface ClassroomConnectInput {
+  /** @minimum 1 */
+  memberId: number;
+}
+
+export type ClassroomConnectionStatus = typeof ClassroomConnectionStatus[keyof typeof ClassroomConnectionStatus];
+
+
+export const ClassroomConnectionStatus = {
+  connected: 'connected',
+  error: 'error',
+} as const;
+
+export interface ClassroomConnection {
+  memberId: number;
+  accountLabel: string;
+  status: ClassroomConnectionStatus;
+  /** @nullable */
+  lastSyncedAt: string | null;
+  /** @nullable */
+  lastError: string | null;
+}
+
+export interface ClassroomOverview {
+  configured: boolean;
+  enabled: boolean;
+  callbackUri: string;
+  connections: ClassroomConnection[];
+}
+
+export interface ClassroomSyncResult {
+  imported: number;
+  syncedAt: string;
+}
+
 export interface HouseholdSession {
   authenticated: boolean;
   demo: boolean;
@@ -253,16 +288,27 @@ export interface AssignmentInput {
      */
   subject: string;
   memberId: number;
-  dueDate: string;
+  /** @nullable */
+  dueDate: string | null;
   kind: AssignmentInputKind;
   completed: boolean;
   /** @maxLength 2000 */
   notes: string;
 }
 
-export type Assignment = AssignmentInput & {
+export type Assignment = AssignmentInput & ({
   id: number;
-};
+  source?: string;
+  /** @nullable */
+  sourceUrl?: string | null;
+  /** @nullable */
+  submissionState?: string | null;
+  late?: boolean;
+  /** @nullable */
+  dueAt?: string | null;
+  /** @nullable */
+  classroomConnectionId?: string | null;
+});
 
 export interface EventInput {
   /**

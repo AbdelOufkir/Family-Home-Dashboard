@@ -1,9 +1,10 @@
 import { Router, type IRouter } from "express";
-import { db, households, members, assignments, events } from "@workspace/db";
-import { eq, asc, and } from "drizzle-orm";
+import { db, households, members, assignments, events, classroomConnections } from "@workspace/db";
+import { eq, asc, and, ne } from "drizzle-orm";
 import * as schemas from "@workspace/api-zod";
 import { getHousehold, localDay } from "../lib/household";
 import { prayerSchedule } from "../lib/prayers";
+import { classroomEnabled } from "../lib/classroom-auth";
 
 const router: IRouter = Router();
 router.get("/settings", async (req, res): Promise<void> => {
@@ -21,13 +22,16 @@ router.put("/settings", async (req, res): Promise<void> => {
 router.get("/dashboard", async (req, res): Promise<void> => {
   const s = await getHousehold(req.householdId);
   const today = localDay(new Date(), s.timezone);
+  const classroom = await classroomEnabled(req.householdId);
   const [tasks, agenda] = await Promise.all([
-    db.select().from(assignments).where(eq(assignments.householdId, req.householdId)),
+    db.select().from(assignments).where(and(eq(assignments.householdId, req.householdId),
+      classroom ? undefined : ne(assignments.source, "classroom"))),
     db.select().from(events).where(eq(events.householdId, req.householdId)),
   ]);
   res.json(schemas.GetDashboardResponse.parse({
     openAssignments: tasks.filter(t => !t.completed).length,
-    overdueAssignments: tasks.filter(t => !t.completed && t.dueDate < today).length,
+    overdueAssignments: tasks.filter(t => !t.completed &&
+      (t.dueAt ? t.dueAt.getTime() < Date.now() : t.dueDate !== null && t.dueDate < today)).length,
     completedAssignments: tasks.filter(t => t.completed).length,
     eventsToday: agenda.filter(e => {
       const start = e.allDay ? new Date(e.startAt).toISOString().slice(0, 10) : localDay(e.startAt, s.timezone);
@@ -61,6 +65,9 @@ router.put("/members/:id", async (req, res): Promise<void> => {
 router.delete("/members/:id", async (req, res): Promise<void> => {
   const id = schemas.DeleteMemberParams.safeParse(req.params);
   if (!id.success) { res.status(400).json({ error: "Invalid member." }); return; }
+  const connected = await db.select({ id: classroomConnections.id }).from(classroomConnections)
+    .where(and(eq(classroomConnections.householdId, req.householdId), eq(classroomConnections.memberId, id.data.id))).limit(1);
+  if (connected.length) { res.status(409).json({ error: "Disconnect this member's Classroom account before removing them." }); return; }
   const tasks = await db.select().from(assignments).where(and(eq(assignments.memberId, id.data.id), eq(assignments.householdId, req.householdId))).limit(1);
   if (tasks.length) { res.status(409).json({ error: "Reassign or delete this member's schoolwork before removing them." }); return; }
   const [row] = await db.delete(members).where(and(eq(members.id, id.data.id), eq(members.householdId, req.householdId))).returning();

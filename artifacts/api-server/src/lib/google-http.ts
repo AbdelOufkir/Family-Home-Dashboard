@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-type GoogleService = "Google Calendar" | "Gmail";
+type GoogleService = "Google Calendar" | "Gmail" | "Google Classroom";
 const providerError = z.object({
   error: z.object({
     status: z.string().optional(),
@@ -23,7 +23,7 @@ export function googleApiError(service: GoogleService, status: number, payload: 
     ...(error?.errors?.map(item => item.reason) ?? []),
     ...(error?.details?.map(item => item.reason) ?? []),
   ]);
-  const api = service === "Google Calendar" ? "Google Calendar API" : "Gmail API";
+  const api = service === "Gmail" ? "Gmail API" : `${service} API`;
   if (status === 403 && (reasons.has("SERVICE_DISABLED") || reasons.has("accessNotConfigured"))) {
     return new GoogleApiError(`${api} is disabled in the Google Cloud project used by this OAuth client. Enable it in APIs & Services → Library, wait a few minutes, then press Sync now. Reconnecting is not required for API enablement.`);
   }
@@ -35,7 +35,9 @@ export function googleApiError(service: GoogleService, status: number, payload: 
     return new GoogleApiError(`${service} rejected the saved authorization. Reconnect your Google account and approve access.`);
   }
   if (status === 403 && (reasons.has("ACCESS_TOKEN_SCOPE_INSUFFICIENT") || reasons.has("insufficientPermissions"))) {
-    return new GoogleApiError(`${service} read permission is missing. Reconnect Google and approve both Calendar read-only and Gmail metadata access.`);
+    return new GoogleApiError(service === "Google Classroom"
+      ? "Google Classroom read permission is missing. Reconnect this child's school account and approve courses and coursework read access."
+      : `${service} read permission is missing. Reconnect Google and approve both Calendar read-only and Gmail metadata access.`);
   }
   if (status === 403 && reasons.has("domainPolicy")) {
     return new GoogleApiError(`${service} access is blocked by your Google Workspace policy. Ask your Workspace administrator to allow this app.`);

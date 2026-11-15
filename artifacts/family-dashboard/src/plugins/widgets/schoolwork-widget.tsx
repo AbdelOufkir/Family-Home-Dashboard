@@ -5,6 +5,7 @@ import { useAssignmentsQ, useMembersQ, useNow, useTz } from "@/hooks/use-family"
 import { AssignmentRow, urgencyOf } from "@/components/assignment-row";
 import { Empty, ErrorState, SectionHead, SkeletonRows } from "@/components/bits";
 import { dayKey } from "@/lib/time";
+import { compareDue } from "@/lib/assignment";
 import type { PluginWidgetProps } from "../types";
 
 export default function SchoolworkWidget({ variant, readOnly }: PluginWidgetProps) {
@@ -15,8 +16,8 @@ export default function SchoolworkWidget({ variant, readOnly }: PluginWidgetProp
   const { data: members = [] } = useMembersQ();
   const byId = useMemo(() => new Map(members.map((m) => [m.id, m])), [members]);
   const urgent = (assignments.data ?? [])
-    .filter((a) => !a.completed && ["overdue", "today", "soon"].includes(urgencyOf(a, today)))
-    .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+    .filter((a) => !a.completed && ["overdue", "today", "soon"].includes(urgencyOf(a, today, tz)))
+    .sort(compareDue(tz));
 
   if (variant === "display")
     return (

@@ -8,6 +8,55 @@
 import * as zod from 'zod';
 
 
+export const GetClassroomResponse = zod.object({
+  "configured": zod.boolean(),
+  "enabled": zod.boolean(),
+  "callbackUri": zod.string(),
+  "connections": zod.array(zod.object({
+  "memberId": zod.number().int(),
+  "accountLabel": zod.string(),
+  "status": zod.enum(['connected', 'error']),
+  "lastSyncedAt": zod.string().nullable(),
+  "lastError": zod.string().nullable()
+}))
+})
+
+
+
+
+
+export const ConnectClassroomBody = zod.object({
+  "memberId": zod.number().int().min(1)
+})
+
+export const ConnectClassroomResponse = zod.object({
+  "authorizationUrl": zod.string()
+})
+
+
+
+
+
+export const SyncClassroomParams = zod.object({
+  "memberId": zod.coerce.number().int().min(1)
+})
+
+export const SyncClassroomResponse = zod.object({
+  "imported": zod.number().int(),
+  "syncedAt": zod.string()
+})
+
+
+
+
+
+export const DisconnectClassroomParams = zod.object({
+  "memberId": zod.coerce.number().int().min(1)
+})
+
+export const DisconnectClassroomResponse = zod.void()
+
+
 export const GetSessionResponse = zod.object({
   "authenticated": zod.boolean(),
   "demo": zod.boolean(),
@@ -462,12 +511,18 @@ export const ListAssignmentsResponseItem = zod.object({
   "title": zod.string().min(1).max(listAssignmentsResponseOneTitleMax),
   "subject": zod.string().min(1).max(listAssignmentsResponseOneSubjectMax),
   "memberId": zod.number().int(),
-  "dueDate": zod.string().date(),
+  "dueDate": zod.string().date().nullable(),
   "kind": zod.enum(['homework', 'quiz', 'test', 'project']),
   "completed": zod.boolean(),
   "notes": zod.string().max(listAssignmentsResponseOneNotesMax)
 }).and(zod.object({
-  "id": zod.number().int()
+  "id": zod.number().int(),
+  "source": zod.string().optional(),
+  "sourceUrl": zod.string().nullish(),
+  "submissionState": zod.string().nullish(),
+  "late": zod.boolean().optional(),
+  "dueAt": zod.string().nullish(),
+  "classroomConnectionId": zod.string().nullish()
 }))
 export const ListAssignmentsResponse = zod.array(ListAssignmentsResponseItem)
 
@@ -484,7 +539,7 @@ export const CreateAssignmentBody = zod.object({
   "title": zod.string().min(1).max(createAssignmentBodyTitleMax),
   "subject": zod.string().min(1).max(createAssignmentBodySubjectMax),
   "memberId": zod.number().int(),
-  "dueDate": zod.string().date(),
+  "dueDate": zod.string().date().nullable(),
   "kind": zod.enum(['homework', 'quiz', 'test', 'project']),
   "completed": zod.boolean(),
   "notes": zod.string().max(createAssignmentBodyNotesMax)
@@ -502,12 +557,18 @@ export const CreateAssignmentResponse = zod.object({
   "title": zod.string().min(1).max(createAssignmentResponseOneTitleMax),
   "subject": zod.string().min(1).max(createAssignmentResponseOneSubjectMax),
   "memberId": zod.number().int(),
-  "dueDate": zod.string().date(),
+  "dueDate": zod.string().date().nullable(),
   "kind": zod.enum(['homework', 'quiz', 'test', 'project']),
   "completed": zod.boolean(),
   "notes": zod.string().max(createAssignmentResponseOneNotesMax)
 }).and(zod.object({
-  "id": zod.number().int()
+  "id": zod.number().int(),
+  "source": zod.string().optional(),
+  "sourceUrl": zod.string().nullish(),
+  "submissionState": zod.string().nullish(),
+  "late": zod.boolean().optional(),
+  "dueAt": zod.string().nullish(),
+  "classroomConnectionId": zod.string().nullish()
 }))
 
 
@@ -527,7 +588,7 @@ export const UpdateAssignmentBody = zod.object({
   "title": zod.string().min(1).max(updateAssignmentBodyTitleMax),
   "subject": zod.string().min(1).max(updateAssignmentBodySubjectMax),
   "memberId": zod.number().int(),
-  "dueDate": zod.string().date(),
+  "dueDate": zod.string().date().nullable(),
   "kind": zod.enum(['homework', 'quiz', 'test', 'project']),
   "completed": zod.boolean(),
   "notes": zod.string().max(updateAssignmentBodyNotesMax)
@@ -545,12 +606,18 @@ export const UpdateAssignmentResponse = zod.object({
   "title": zod.string().min(1).max(updateAssignmentResponseOneTitleMax),
   "subject": zod.string().min(1).max(updateAssignmentResponseOneSubjectMax),
   "memberId": zod.number().int(),
-  "dueDate": zod.string().date(),
+  "dueDate": zod.string().date().nullable(),
   "kind": zod.enum(['homework', 'quiz', 'test', 'project']),
   "completed": zod.boolean(),
   "notes": zod.string().max(updateAssignmentResponseOneNotesMax)
 }).and(zod.object({
-  "id": zod.number().int()
+  "id": zod.number().int(),
+  "source": zod.string().optional(),
+  "sourceUrl": zod.string().nullish(),
+  "submissionState": zod.string().nullish(),
+  "late": zod.boolean().optional(),
+  "dueAt": zod.string().nullish(),
+  "classroomConnectionId": zod.string().nullish()
 }))
 
 

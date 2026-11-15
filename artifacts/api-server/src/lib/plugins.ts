@@ -43,6 +43,13 @@ export const pluginDefinitions: readonly Definition[] = [
   core("prayer-times", "Prayer times", "Calculated daily prayers and a countdown using your household settings.", ["display.prayer"]),
   core("family-calendar", "Family calendar", "Your family's daily agenda and upcoming events.", ["calendar.read", "display.calendar"]),
   core("schoolwork", "Schoolwork", "Assignments, tests and deadlines, organized by child.", ["schoolwork.read", "display.schoolwork"]),
+  {
+    id: "google-classroom", name: "Google Classroom",
+    description: "Import each child's coursework and submission status through a separate read-only school-account connection.",
+    category: "essentials", version: 1, availability: "available", defaultEnabled: false,
+    defaultConfig: {}, configKind: "none", capabilities: ["schoolwork.import", "classroom.read"],
+    dependencies: ["schoolwork"], validateConfig: v => noConfig.parse(v),
+  },
   content("adhkar", "Adhkar", "Rotate your own remembrance texts, translations and source references.", "faith"),
   content("islamic-texts", "Islamic texts", "Display a personal collection of verses, hadith and reflections with attribution.", "faith"),
   content("book-quotes", "Book quotes", "Keep meaningful passages from your books in view, with author and source.", "inspiration"),

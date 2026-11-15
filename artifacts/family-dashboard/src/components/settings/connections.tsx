@@ -8,6 +8,7 @@ import { useInvalidate, errMsg } from "@/hooks/use-family";
 import { ErrorState, SkeletonRows } from "@/components/bits";
 import { cn } from "@/lib/utils";
 import { GoogleCard } from "./google-card";
+import { ClassroomCard } from "./classroom-card";
 
 const STATUS: Record<string, { label: string; tone: string }> = {
   available: { label: "Available", tone: "bg-primary/10 text-primary" },
@@ -86,7 +87,7 @@ export function Connections() {
     <section id="connections" className="panel space-y-4 p-5 md:p-6">
       <div>
         <h2 className="font-display text-2xl">Connections</h2>
-        <p className="text-sm text-muted-foreground">Import an .ics file any time, or connect Google for read-only calendar and email summaries you sync by hand. Microsoft is not available yet.</p>
+        <p className="text-sm text-muted-foreground">Import an .ics file any time, or connect Google for read-only calendar and email summaries you sync by hand, and link each child's Google Classroom for homework. Microsoft is not available yet.</p>
       </div>
       <IcsImport />
       {q.isLoading ? (
@@ -109,6 +110,7 @@ export function Connections() {
               </li>
             );
           })}
+          <ClassroomCard />
         </ul>
       )}
     </section>

@@ -24,3 +24,4 @@ export * from "./settings";
 export * from "./households";
 export * from "./plugins";
 export * from "./google";
+export * from "./classroom";

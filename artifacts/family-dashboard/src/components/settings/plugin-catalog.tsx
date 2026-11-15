@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, ChevronDown, Clock3 } from "lucide-react";
-import { useReorderPlugins, useUpdatePlugin, getListPluginsQueryKey } from "@workspace/api-client-react";
+import { useReorderPlugins, useUpdatePlugin, getListPluginsQueryKey, getGetClassroomQueryKey } from "@workspace/api-client-react";
 import type { DashboardPlugin, PluginConfig } from "@workspace/api-client-react";
 import { usePluginsQ, byOrder } from "@/hooks/use-plugins";
 import { useInvalidate, errMsg } from "@/hooks/use-family";
@@ -38,7 +38,8 @@ function PluginCard({ p, all, index, total, onMove, moving }: { p: DashboardPlug
       {
         onSuccess: () => {
           qc.invalidateQueries({ queryKey: getListPluginsQueryKey() });
-          invalidate([]);
+          invalidate(["assignments"]);
+          qc.invalidateQueries({ queryKey: getGetClassroomQueryKey() });
           toast({ title: msg });
         },
         onError: (e) => setErr(errMsg(e)),

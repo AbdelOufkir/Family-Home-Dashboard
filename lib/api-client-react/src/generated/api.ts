@@ -29,6 +29,9 @@ import type {
   AssignmentInput,
   AuthorizationLink,
   CalendarInput,
+  ClassroomConnectInput,
+  ClassroomOverview,
+  ClassroomSyncResult,
   Dashboard,
   DashboardPlugin,
   EventInput,
@@ -74,6 +77,319 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getGetClassroomUrl = () => {
+
+
+
+
+  return `/api/integrations/classroom`
+}
+
+export const getClassroom = async ( options?: Parameters<typeof customFetch>[1]): Promise<ClassroomOverview> => {
+
+  return customFetch<ClassroomOverview>(getGetClassroomUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetClassroomQueryKey = () => {
+    return [
+    `/api/integrations/classroom`
+    ] as const;
+    }
+
+
+export const getGetClassroomQueryOptions = <TData = Awaited<ReturnType<typeof getClassroom>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getClassroom>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetClassroomQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getClassroom>>> = ({ signal }) => getClassroom({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getClassroom>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetClassroomQueryResult = NonNullable<Awaited<ReturnType<typeof getClassroom>>>
+export type GetClassroomQueryError = ErrorType<unknown>
+
+
+export function useGetClassroom<TData = Awaited<ReturnType<typeof getClassroom>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getClassroom>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getClassroom>>,
+          TError,
+          Awaited<ReturnType<typeof getClassroom>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetClassroom<TData = Awaited<ReturnType<typeof getClassroom>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getClassroom>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getClassroom>>,
+          TError,
+          Awaited<ReturnType<typeof getClassroom>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetClassroom<TData = Awaited<ReturnType<typeof getClassroom>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getClassroom>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetClassroom<TData = Awaited<ReturnType<typeof getClassroom>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getClassroom>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetClassroomQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getConnectClassroomUrl = () => {
+
+
+
+
+  return `/api/integrations/classroom/connect`
+}
+
+export const connectClassroom = async (classroomConnectInput: ClassroomConnectInput, options?: Parameters<typeof customFetch>[1]): Promise<AuthorizationLink> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AuthorizationLink>(getConnectClassroomUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(classroomConnectInput)
+  }
+);}
+
+
+
+
+
+export const getConnectClassroomMutationKey = () => ['connectClassroom'] as const;
+
+export const getConnectClassroomMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof connectClassroom>>, TError,ConnectClassroomMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof connectClassroom>>, TError,ConnectClassroomMutationVariables, TContext> => {
+
+const mutationKey = getConnectClassroomMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof connectClassroom>>, ConnectClassroomMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  connectClassroom(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConnectClassroomMutationResult = NonNullable<Awaited<ReturnType<typeof connectClassroom>>>
+    export type ConnectClassroomMutationBody = BodyType<ClassroomConnectInput>
+    export type ConnectClassroomMutationError = ErrorType<unknown>
+    export type ConnectClassroomMutationVariables = {data: BodyType<ClassroomConnectInput>}
+
+    export const useConnectClassroom = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof connectClassroom>>, TError,ConnectClassroomMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof connectClassroom>>,
+        TError,
+        ConnectClassroomMutationVariables,
+        TContext
+      > => {
+      return useMutation(getConnectClassroomMutationOptions(options), queryClient);
+    }
+
+export const getSyncClassroomUrl = (memberId: number,) => {
+
+
+
+
+  return `/api/integrations/classroom/${memberId}/sync`
+}
+
+export const syncClassroom = async (memberId: number, options?: Parameters<typeof customFetch>[1]): Promise<ClassroomSyncResult> => {
+
+  return customFetch<ClassroomSyncResult>(getSyncClassroomUrl(memberId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getSyncClassroomMutationKey = () => ['syncClassroom'] as const;
+
+export const getSyncClassroomMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncClassroom>>, TError,SyncClassroomMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof syncClassroom>>, TError,SyncClassroomMutationVariables, TContext> => {
+
+const mutationKey = getSyncClassroomMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof syncClassroom>>, SyncClassroomMutationVariables> = (props) => {
+          const {memberId} = props ?? {};
+
+          return  syncClassroom(memberId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SyncClassroomMutationResult = NonNullable<Awaited<ReturnType<typeof syncClassroom>>>
+
+    export type SyncClassroomMutationError = ErrorType<unknown>
+    export type SyncClassroomMutationVariables = {memberId: number}
+
+    export const useSyncClassroom = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncClassroom>>, TError,SyncClassroomMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof syncClassroom>>,
+        TError,
+        SyncClassroomMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSyncClassroomMutationOptions(options), queryClient);
+    }
+
+export const getDisconnectClassroomUrl = (memberId: number,) => {
+
+
+
+
+  return `/api/integrations/classroom/${memberId}`
+}
+
+export const disconnectClassroom = async (memberId: number, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDisconnectClassroomUrl(memberId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDisconnectClassroomMutationKey = () => ['disconnectClassroom'] as const;
+
+export const getDisconnectClassroomMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disconnectClassroom>>, TError,DisconnectClassroomMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof disconnectClassroom>>, TError,DisconnectClassroomMutationVariables, TContext> => {
+
+const mutationKey = getDisconnectClassroomMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof disconnectClassroom>>, DisconnectClassroomMutationVariables> = (props) => {
+          const {memberId} = props ?? {};
+
+          return  disconnectClassroom(memberId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DisconnectClassroomMutationResult = NonNullable<Awaited<ReturnType<typeof disconnectClassroom>>>
+
+    export type DisconnectClassroomMutationError = ErrorType<unknown>
+    export type DisconnectClassroomMutationVariables = {memberId: number}
+
+    export const useDisconnectClassroom = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disconnectClassroom>>, TError,DisconnectClassroomMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof disconnectClassroom>>,
+        TError,
+        DisconnectClassroomMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDisconnectClassroomMutationOptions(options), queryClient);
+    }
 
 export const getGetSessionUrl = () => {
 

@@ -6,6 +6,47 @@ info:
 servers:
   - url: /api
 paths:
+  /integrations/classroom:
+    get:
+      operationId: getClassroom
+      responses:
+        "200":
+          description: Household Classroom connections and plugin availability
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClassroomOverview" }
+  /integrations/classroom/connect:
+    post:
+      operationId: connectClassroom
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ClassroomConnectInput" }
+      responses:
+        "200":
+          description: Begin a child's read-only Classroom authorization
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthorizationLink" }
+  /integrations/classroom/{memberId}/sync:
+    parameters:
+      - { name: memberId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    post:
+      operationId: syncClassroom
+      responses:
+        "200":
+          description: Imported Classroom coursework and submission states
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClassroomSyncResult" }
+  /integrations/classroom/{memberId}:
+    parameters:
+      - { name: memberId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    delete:
+      operationId: disconnectClassroom
+      responses:
+        "204": { description: Local Classroom credentials removed; imported homework retained }
   /session:
     get:
       operationId: getSession
@@ -312,6 +353,36 @@ paths:
               schema: { $ref: "#/components/schemas/PrayerSchedule" }
 components:
   schemas:
+    ClassroomConnectInput:
+      type: object
+      required: [memberId]
+      properties:
+        memberId: { type: integer, minimum: 1 }
+    ClassroomOverview:
+      type: object
+      required: [configured, enabled, callbackUri, connections]
+      properties:
+        configured: { type: boolean }
+        enabled: { type: boolean }
+        callbackUri: { type: string }
+        connections:
+          type: array
+          items: { $ref: "#/components/schemas/ClassroomConnection" }
+    ClassroomConnection:
+      type: object
+      required: [memberId, accountLabel, status, lastSyncedAt, lastError]
+      properties:
+        memberId: { type: integer }
+        accountLabel: { type: string }
+        status: { type: string, enum: [connected, error] }
+        lastSyncedAt: { type: [string, "null"] }
+        lastError: { type: [string, "null"] }
+    ClassroomSyncResult:
+      type: object
+      required: [imported, syncedAt]
+      properties:
+        imported: { type: integer }
+        syncedAt: { type: string }
     HouseholdSession:
       type: object
       required: [authenticated, demo, onboarded, householdName]
@@ -452,7 +523,7 @@ components:
         title: { type: string, minLength: 1, maxLength: 200 }
         subject: { type: string, minLength: 1, maxLength: 80 }
         memberId: { type: integer }
-        dueDate: { type: string, format: date }
+        dueDate: { type: [string, "null"], format: date }
         kind: { type: string, enum: [homework, quiz, test, project] }
         completed: { type: boolean }
         notes: { type: string, maxLength: 2000 }
@@ -463,6 +534,12 @@ components:
           required: [id]
           properties:
             id: { type: integer }
+            source: { type: string }
+            sourceUrl: { type: [string, "null"] }
+            submissionState: { type: [string, "null"] }
+            late: { type: boolean }
+            dueAt: { type: [string, "null"] }
+            classroomConnectionId: { type: [string, "null"] }
     EventInput:
       type: object
       required: [title, startAt, endAt, allDay, memberId, location, notes]

@@ -7,6 +7,7 @@ import { AssignmentDialog } from "@/components/forms";
 import { Empty, ErrorState, MemberDot, SkeletonRows } from "@/components/bits";
 import { Button } from "@/components/ui/button";
 import { dayKey } from "@/lib/time";
+import { compareDue, isImported } from "@/lib/assignment";
 import { cn } from "@/lib/utils";
 
 const GROUPS = [
@@ -14,6 +15,7 @@ const GROUPS = [
   { key: "today", label: "Due today", cls: "text-primary" },
   { key: "soon", label: "Next few days", cls: "text-[hsl(var(--chart-2))]" },
   { key: "later", label: "Later", cls: "text-muted-foreground" },
+  { key: "nodate", label: "No deadline", cls: "text-muted-foreground" },
   { key: "done", label: "Completed", cls: "text-muted-foreground" },
 ] as const;
 
@@ -28,7 +30,7 @@ export default function Schoolwork() {
   const [open, setOpen] = useState(false);
   const byId = useMemo(() => new Map(members.map((m) => [m.id, m])), [members]);
   const kids = members.filter((m) => m.role === "child");
-  const list = (assignments.data ?? []).filter((a) => filter === "all" || a.memberId === filter).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  const list = (assignments.data ?? []).filter((a) => filter === "all" || a.memberId === filter).sort(compareDue(tz));
   const edit = (a: Assignment | null) => {
     setEditing(a);
     setOpen(true);
@@ -78,7 +80,7 @@ export default function Schoolwork() {
       ) : (
         <div className="grid gap-5 lg:grid-cols-2">
           {GROUPS.filter((g) => g.key !== "done" || showDone).map((g, i) => {
-            const items = list.filter((a) => urgencyOf(a, today) === g.key);
+            const items = list.filter((a) => urgencyOf(a, today, tz) === g.key);
             if (!items.length) return null;
             return (
               <section key={g.key} className="panel rise p-4 md:p-5" style={{ animationDelay: `${i * 60}ms` }} data-testid={`group-${g.key}`}>
@@ -88,7 +90,7 @@ export default function Schoolwork() {
                 </div>
                 <div className="space-y-0.5">
                   {items.map((a) => (
-                    <AssignmentRow key={a.id} a={a} today={today} member={byId.get(a.memberId)} onEdit={() => edit(a)} />
+                    <AssignmentRow key={a.id} a={a} today={today} member={byId.get(a.memberId)} onEdit={isImported(a) ? undefined : () => edit(a)} />
                   ))}
                 </div>
               </section>
