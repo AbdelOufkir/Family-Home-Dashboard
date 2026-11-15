@@ -1,6 +1,6 @@
-# [Project name]
+# Sakina Family Dashboard
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A hosted household display for prayer times, family events, and children's schoolwork, with a separate mobile-friendly editing interface.
 
 ## Run & Operate
 
@@ -22,23 +22,38 @@ _Replace the heading above with the project's name, and this line with one sente
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/family-dashboard` — React wall display, calendar, schoolwork, management and settings
+- `artifacts/api-server/src/routes` — validated household, schoolwork and calendar APIs
+- `artifacts/api-server/src/lib/prayers.ts` — local Adhan calculations in configured household timezone
+- `lib/db/src/schema` — family members, assignments, events and singleton settings
+- `lib/api-spec/openapi.yaml` — source of truth for client and server contracts
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- The user approved Replit hosting instead of the brief's original local-only deployment; the Raspberry Pi is a Chromium display client.
+- Use the existing Express/PostgreSQL foundation rather than introduce a second server/database stack for this hosted version.
+- The initial preview is a single shared demo household without authentication. Do not enter private family data or present the editing route as access control. Add proper household authentication and authorization before real use.
+- iCalendar support is one-time file import, not an automatically synchronized feed or Google OAuth connection. Recurrences are bounded to the next 90 days.
+- Calendar-only assignment dates must stay `YYYY-MM-DD` strings through code generation and persistence.
+- All-day event timestamps represent UTC date labels with an inclusive end, not local instants. Convert exclusive ICS DTEND on import. Timed events are entered in the configured household timezone.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- Five daily prayer times, next prayer countdown, configurable location/method/Asr and Hijri date
+- Daily/weekly family calendar and iCalendar import
+- Schoolwork by family member with deadlines, completion and urgency
+- Separate read-only display and responsive management routes
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- Keep display readable from several feet away and minimize required interaction.
+- Keep resource use low for a Raspberry Pi 4 with 2 GB RAM.
+- Do not assume the Raspberry Pi OS reinstall has been completed.
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- The sample location is New York, not a detected location. Configure and confirm prayer settings against the local mosque.
+- Generated Zod schemas must not coerce calendar-only dates into Date objects; that changes their serialized shape.
 
 ## Pointers
 

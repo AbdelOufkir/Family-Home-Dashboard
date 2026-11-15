@@ -1,0 +1,137 @@
+# Project Brief: Raspberry Pi Family Dashboard
+
+## Overview
+Build a self-hosted **Family Dashboard** running on a Raspberry Pi 4, displayed full-screen on an HDMI-connected monitor.
+
+The goal is to create a centralized, always-on household information hub that helps our Muslim family stay organized around prayer times, school schedules, homework, tests, and family activities.
+
+## Hardware & Environment
+- **Device:** Raspberry Pi 4 Model B, 2 GB RAM
+- **Storage:** Existing 32 GB microSD card
+- **Display:** Monitor connected directly via HDMI
+- **Network:** Ethernet connected to home router
+- **OS:** Planning to install Raspberry Pi OS with Desktop (64-bit)
+- **Development:** Mac, VS Code, SSH
+- **Deployment:** Local, self-hosted, accessible from other devices on the home network
+
+**Current status:** The Pi currently runs Raspbian Buster with an old MagicMirror installation. An EEPROM bootloader update to January 2023 is complete, and Network Install has been enabled. The OS reinstall is paused and has not yet been performed.
+
+## Core Features (MVP)
+
+### 1. Islamic Prayer Times
+- Display Fajr, Dhuhr, Asr, Maghrib, and Isha.
+- Highlight the next prayer and show a countdown.
+- Automatically calculate prayer times based on location.
+- Support configurable calculation methods and Asr settings.
+- Optionally display Hijri date.
+
+### 2. Family Calendar
+- Unified calendar for family events and appointments.
+- Google Calendar integration or iCalendar feed support.
+- Daily and weekly views.
+- Show upcoming events, reminders, and important dates.
+- Support family-member-specific events.
+
+### 3. Kids' School Dashboard
+- Track homework and assignment deadlines.
+- Display upcoming quizzes, tests, and school events.
+- Organize information by child.
+- Allow parents to add, edit, and mark assignments completed.
+- Highlight urgent or overdue tasks.
+
+### 4. Dashboard Experience
+- Modern, minimalist interface optimized for a wall-mounted screen.
+- Full-screen Chromium kiosk mode.
+- Automatically launch on Raspberry Pi startup.
+- Display time, date, prayer times, upcoming family events, and schoolwork.
+- Responsive interface accessible from phones and computers.
+- Automatically refresh information without manual intervention.
+
+## Suggested Technical Stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | React + TypeScript + Vite |
+| Styling | Tailwind CSS |
+| Backend | Node.js + Fastify |
+| Database | SQLite |
+| Prayer times | Adhan calculation library |
+| Calendar | Google Calendar API / ICS feeds |
+| Process management | systemd |
+| Development | VS Code Remote SSH |
+| Hosting | Raspberry Pi, local network |
+
+Prefer a lightweight architecture suitable for 2 GB RAM.
+
+## Suggested Architecture
+
+```text
+Raspberry Pi 4
+│
+├── Raspberry Pi OS Desktop (64-bit)
+│
+├── Family Dashboard
+│   ├── React + TypeScript frontend
+│   ├── Fastify API
+│   ├── SQLite database
+│   ├── Prayer times service
+│   ├── Calendar synchronization
+│   └── Schoolwork management
+│
+├── Chromium Kiosk
+│   └── Displays dashboard via localhost
+│
+└── Future: Network Control Service
+    └── AdGuard Home
+```
+
+## Development Priorities
+
+**Phase 1 — Foundation**
+- Initialize the frontend and backend projects.
+- Create a clean, responsive dashboard layout.
+- Establish SQLite schema and API endpoints.
+
+**Phase 2 — MVP Features**
+- Implement prayer calculations and next-prayer countdown.
+- Add family calendar integration.
+- Build schoolwork CRUD operations.
+- Implement daily and weekly dashboard views.
+
+**Phase 3 — Raspberry Pi Deployment**
+- Deploy services to the Pi.
+- Configure Chromium kiosk autostart.
+- Configure automatic service startup and recovery.
+- Optimize performance for 2 GB RAM.
+
+**Phase 4 — Enhancements**
+- Quran memorization tracking.
+- Recurring chores and household tasks.
+- Notifications and reminders.
+- Parent-only administration interface.
+
+## Design Direction
+- Clean, elegant, modern UI.
+- Readable from several feet away.
+- Dark-mode-friendly, with strong visual hierarchy.
+- Large clock and prayer information.
+- Clearly separated calendar and schoolwork sections.
+- Minimal interaction required on the HDMI display.
+- Mobile-friendly administration for parents.
+
+## Important Constraints
+- Entire application should run locally on the Raspberry Pi.
+- No cloud hosting required, although optional external calendar integrations are acceptable.
+- Keep resource usage low.
+- Separate display mode from administrative editing.
+- Design for reliability and automatic recovery after power loss.
+- Do not introduce complex infrastructure unnecessarily.
+- Preserve room for a second independent service providing per-device, time-based website restrictions.
+
+## Immediate Task for Coding Agent
+
+Start by designing the application architecture, project folder structure, SQLite schema, and dashboard UI components.
+
+Prioritize building an initial functional MVP that can run locally on a development computer and later be deployed to the Raspberry Pi.
+
+Do not assume the Raspberry Pi OS reinstall has been completed.

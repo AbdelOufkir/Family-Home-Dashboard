@@ -1,36 +1,315 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Family dashboard API
 servers:
   - url: /api
-    description: Base API path
-tags:
-  - name: health
-    description: Health operations
 paths:
   /healthz:
     get:
       operationId: healthCheck
-      tags: [health]
-      summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
           content:
             application/json:
+              schema: { $ref: "#/components/schemas/HealthStatus" }
+  /dashboard:
+    get:
+      operationId: getDashboard
+      responses:
+        "200":
+          description: Household summary
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Dashboard" }
+  /settings:
+    get:
+      operationId: getSettings
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Settings" }
+    put:
+      operationId: saveSettings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Settings" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Settings" }
+  /members:
+    get:
+      operationId: listMembers
+      responses:
+        "200":
+          description: Members
+          content:
+            application/json:
               schema:
-                $ref: "#/components/schemas/HealthStatus"
+                type: array
+                items: { $ref: "#/components/schemas/Member" }
+    post:
+      operationId: createMember
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MemberInput" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Member" }
+  /members/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    put:
+      operationId: updateMember
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MemberInput" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Member" }
+    delete:
+      operationId: deleteMember
+      responses:
+        "204": { description: Deleted }
+  /assignments:
+    get:
+      operationId: listAssignments
+      responses:
+        "200":
+          description: Assignments
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Assignment" }
+    post:
+      operationId: createAssignment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AssignmentInput" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Assignment" }
+  /assignments/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    put:
+      operationId: updateAssignment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AssignmentInput" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Assignment" }
+    delete:
+      operationId: deleteAssignment
+      responses:
+        "204": { description: Deleted }
+  /events:
+    get:
+      operationId: listEvents
+      responses:
+        "200":
+          description: Events
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/FamilyEvent" }
+    post:
+      operationId: createEvent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EventInput" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FamilyEvent" }
+  /events/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    put:
+      operationId: updateEvent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EventInput" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FamilyEvent" }
+    delete:
+      operationId: deleteEvent
+      responses:
+        "204": { description: Deleted }
+  /calendar/import:
+    post:
+      operationId: importCalendar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CalendarInput" }
+      responses:
+        "200":
+          description: Imported
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ImportResult" }
+  /prayers:
+    get:
+      operationId: getPrayers
+      responses:
+        "200":
+          description: Calculated prayer times
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PrayerSchedule" }
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
-        status:
-          type: string
-      required:
-        - status
-
+        status: { type: string }
+    MemberInput:
+      type: object
+      required: [name, color, role]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+        color: { type: string, pattern: "^#[0-9a-fA-F]{6}$" }
+        role: { type: string, enum: [parent, child] }
+    Member:
+      allOf:
+        - { $ref: "#/components/schemas/MemberInput" }
+        - type: object
+          required: [id]
+          properties:
+            id: { type: integer }
+    AssignmentInput:
+      type: object
+      required: [title, subject, memberId, dueDate, kind, completed, notes]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        subject: { type: string, minLength: 1, maxLength: 80 }
+        memberId: { type: integer }
+        dueDate: { type: string, format: date }
+        kind: { type: string, enum: [homework, quiz, test, project] }
+        completed: { type: boolean }
+        notes: { type: string, maxLength: 2000 }
+    Assignment:
+      allOf:
+        - { $ref: "#/components/schemas/AssignmentInput" }
+        - type: object
+          required: [id]
+          properties:
+            id: { type: integer }
+    EventInput:
+      type: object
+      required: [title, startAt, endAt, allDay, memberId, location, notes]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        startAt: { type: string, format: date-time }
+        endAt: { type: string, format: date-time }
+        allDay: { type: boolean }
+        memberId: { type: [integer, "null"] }
+        location: { type: string, maxLength: 200 }
+        notes: { type: string, maxLength: 2000 }
+    FamilyEvent:
+      allOf:
+        - { $ref: "#/components/schemas/EventInput" }
+        - type: object
+          required: [id, source]
+          properties:
+            id: { type: integer }
+            source: { type: string }
+    Settings:
+      type: object
+      required: [familyName, city, latitude, longitude, timezone, method, asr, showHijri, demo]
+      properties:
+        familyName: { type: string, minLength: 1, maxLength: 80 }
+        city: { type: string, minLength: 1, maxLength: 100 }
+        latitude: { type: number, minimum: -65, maximum: 65 }
+        longitude: { type: number, minimum: -180, maximum: 180 }
+        timezone: { type: string }
+        method: { type: string, enum: [NorthAmerica, MuslimWorldLeague, Egyptian, Karachi, UmmAlQura, Dubai, MoonsightingCommittee] }
+        asr: { type: string, enum: [Shafi, Hanafi] }
+        showHijri: { type: boolean }
+        demo: { type: boolean }
+    PrayerTime:
+      type: object
+      required: [name, time]
+      properties:
+        name: { type: string }
+        time: { type: string, format: date-time }
+    PrayerSchedule:
+      type: object
+      required: [date, timezone, prayers, nextPrayer, nextPrayerAt, sunrise, hijriDate, location, configured]
+      properties:
+        date: { type: string }
+        timezone: { type: string }
+        location: { type: string }
+        configured: { type: boolean }
+        prayers:
+          type: array
+          items: { $ref: "#/components/schemas/PrayerTime" }
+        nextPrayer: { type: string }
+        nextPrayerAt: { type: string, format: date-time }
+        sunrise: { type: string, format: date-time }
+        hijriDate: { type: string }
+    Dashboard:
+      type: object
+      required: [openAssignments, overdueAssignments, completedAssignments, eventsToday, serverTime]
+      properties:
+        openAssignments: { type: integer }
+        overdueAssignments: { type: integer }
+        completedAssignments: { type: integer }
+        eventsToday: { type: integer }
+        serverTime: { type: string, format: date-time }
+    CalendarInput:
+      type: object
+      required: [ics]
+      properties:
+        ics: { type: string, minLength: 1, maxLength: 1000000 }
+    ImportResult:
+      type: object
+      required: [imported, message]
+      properties:
+        imported: { type: integer }
+        message: { type: string }

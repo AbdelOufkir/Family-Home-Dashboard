@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Sakina · Family Dashboard"
+description = "An always-on family home dashboard for prayer times, family events, and schoolwork with mobile-friendly management."
+version = "1.0.0"
+id = "artifacts/family-dashboard"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22156
+
+[services.development]
+run = "pnpm --filter @workspace/family-dashboard run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/family-dashboard", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/family-dashboard/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22156"
+BASE_PATH = "/"
