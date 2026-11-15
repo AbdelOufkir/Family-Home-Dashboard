@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { db, events, members } from "@workspace/db";
-import { eq, asc } from "drizzle-orm";
+import { eq, asc, and } from "drizzle-orm";
 import * as s from "@workspace/api-zod";
 import ical from "node-ical";
 import { fromZonedTime } from "date-fns-tz";
@@ -9,8 +9,8 @@ const router: IRouter = Router();
 function eventJson(row: typeof events.$inferSelect) {
   return { ...row, startAt: new Date(row.startAt).toISOString(), endAt: new Date(row.endAt).toISOString() };
 }
-router.get("/events", async (_req, res): Promise<void> => {
-  const rows = await db.select().from(events).orderBy(asc(events.startAt));
+router.get("/events", async (req, res): Promise<void> => {
+  const rows = await db.select().from(events).where(eq(events.householdId, req.householdId)).orderBy(asc(events.startAt));
   res.json(s.ListEventsResponse.parse(rows.map(eventJson)));
 });
 router.post("/events", async (req, res): Promise<void> => {
@@ -19,10 +19,10 @@ router.post("/events", async (req, res): Promise<void> => {
   if (new Date(p.data.endAt) <= new Date(p.data.startAt)) {
     res.status(400).json({ error: "End time must be after start time." }); return;
   }
-  if (p.data.memberId !== null && !(await db.select().from(members).where(eq(members.id, p.data.memberId))).length) {
+  if (p.data.memberId !== null && !(await db.select().from(members).where(and(eq(members.id, p.data.memberId), eq(members.householdId, req.householdId)))).length) {
     res.status(400).json({ error: "Choose an existing family member." }); return;
   }
-  const [row] = await db.insert(events).values(p.data).returning();
+  const [row] = await db.insert(events).values({ ...p.data, householdId: req.householdId }).returning();
   res.status(201).json(s.CreateEventResponse.parse(eventJson(row!)));
 });
 router.put("/events/:id", async (req, res): Promise<void> => {
@@ -32,17 +32,17 @@ router.put("/events/:id", async (req, res): Promise<void> => {
   if (new Date(p.data.endAt) <= new Date(p.data.startAt)) {
     res.status(400).json({ error: "End time must be after start time." }); return;
   }
-  if (p.data.memberId !== null && !(await db.select().from(members).where(eq(members.id, p.data.memberId))).length) {
+  if (p.data.memberId !== null && !(await db.select().from(members).where(and(eq(members.id, p.data.memberId), eq(members.householdId, req.householdId)))).length) {
     res.status(400).json({ error: "Choose an existing family member." }); return;
   }
-  const [row] = await db.update(events).set(p.data).where(eq(events.id, id.data.id)).returning();
+  const [row] = await db.update(events).set(p.data).where(and(eq(events.id, id.data.id), eq(events.householdId, req.householdId))).returning();
   if (!row) { res.status(404).json({ error: "Event not found." }); return; }
   res.json(s.UpdateEventResponse.parse(eventJson(row)));
 });
 router.delete("/events/:id", async (req, res): Promise<void> => {
   const id = s.DeleteEventParams.safeParse(req.params);
   if (!id.success) { res.status(400).json({ error: "Invalid event." }); return; }
-  const [row] = await db.delete(events).where(eq(events.id, id.data.id)).returning();
+  const [row] = await db.delete(events).where(and(eq(events.id, id.data.id), eq(events.householdId, req.householdId))).returning();
   if (!row) { res.status(404).json({ error: "Event not found." }); return; }
   res.sendStatus(204);
 });
@@ -57,7 +57,7 @@ router.post("/calendar/import", async (req, res): Promise<void> => {
     if ((p.data.ics.match(/BEGIN:VEVENT/g) ?? []).length > 500 || /FREQ=(SECONDLY|MINUTELY|HOURLY)/i.test(p.data.ics)) {
       res.status(400).json({ error: "Import supports up to 500 events and daily or less frequent recurrences." }); return;
     }
-    const household = await getHousehold();
+    const household = await getHousehold(req.householdId);
     const parsed = await ical.async.parseICS(p.data.ics);
     const rows: (typeof events.$inferInsert)[] = [];
     const from = new Date(); from.setDate(from.getDate() - 7);
@@ -81,11 +81,12 @@ router.post("/calendar/import", async (req, res): Promise<void> => {
           end = fromZonedTime(end, household.timezone);
         }
         rows.push({
+          householdId: req.householdId,
           title: text(instance.event.summary).slice(0, 200) || "Calendar event",
           startAt: start.toISOString(), endAt: end.toISOString(), allDay: instance.isFullDay,
           memberId: null, location: text(e.location).slice(0, 200),
           notes: text(e.description).slice(0, 2000), source: "iCalendar",
-          importKey: `${e.uid}:${instance.start.toISOString()}`,
+          importKey: `${req.householdId}:${e.uid}:${instance.start.toISOString()}`,
         });
         if (rows.length > 1000) throw new Error("Calendar has too many occurrences. Import a smaller calendar.");
       }

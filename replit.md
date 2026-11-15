@@ -32,10 +32,12 @@ A hosted household display for prayer times, family events, and children's schoo
 
 - The user approved Replit hosting instead of the brief's original local-only deployment; the Raspberry Pi is a Chromium display client.
 - Use the existing Express/PostgreSQL foundation rather than introduce a second server/database stack for this hosted version.
-- The initial preview is a single shared demo household without authentication. Do not enter private family data or present the editing route as access control. Add proper household authentication and authorization before real use.
+- Clerk accounts own separate households; anonymous access is a read-only demo. The same account can be used on a phone and display. Family-member labels do not grant login access.
 - iCalendar support is one-time file import, not an automatically synchronized feed or Google OAuth connection. Recurrences are bounded to the next 90 days.
 - Calendar-only assignment dates must stay `YYYY-MM-DD` strings through code generation and persistence.
 - All-day event timestamps represent UTC date labels with an inclusive end, not local instants. Convert exclusive ICS DTEND on import. Timed events are entered in the configured household timezone.
+- Features are reviewed, bundled plugins with per-household configuration, versioned manifests, lifecycle cleanup and dependency validation. Preserve data when disabling a plugin.
+- External services must be authorized by the individual user, not shared through the developer's account. Google OAuth/read-only manual sync is implemented but needs operator credentials; Microsoft remains planned.
 
 ## Product
 
@@ -43,17 +45,24 @@ A hosted household display for prayer times, family events, and children's schoo
 - Daily/weekly family calendar and iCalendar import
 - Schoolwork by family member with deadlines, completion and urgency
 - Separate read-only display and responsive management routes
+- Configurable, ordered plugins; custom text collections; opt-in browser speech reminders
+- Account onboarding and isolated household preferences, calendar, schoolwork and members
 
 ## User preferences
 
 - Keep display readable from several feet away and minimize required interaction.
 - Keep resource use low for a Raspberry Pi 4 with 2 GB RAM.
 - Do not assume the Raspberry Pi OS reinstall has been completed.
+- Keep the dashboard extensible like MagicMirror: users choose their plugins and connect their own services.
+- Google Gmail and Calendar is the user's chosen first live account provider.
 
 ## Gotchas
 
 - The sample location is New York, not a detected location. Configure and confirm prayer settings against the local mosque.
 - Generated Zod schemas must not coerce calendar-only dates into Date objects; that changes their serialized shape.
+- All database record access must include the server-derived household predicate. Never trust client household IDs.
+- Plugin and integration extension guide: `docs/PLUGIN-DEVELOPMENT.md`.
+- Google setup: `docs/GOOGLE-SETUP.md`; dev callback configured, production callback must use the verified published URL. Do not expose tokens in client plugin settings.
 
 ## Pointers
 

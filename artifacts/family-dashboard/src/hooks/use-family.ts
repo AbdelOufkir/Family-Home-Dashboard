@@ -23,14 +23,14 @@ export const useSettingsQ = () =>
   useGetSettings({ query: { refetchInterval: 60000, queryKey: getGetSettingsQueryKey() } });
 export const useMembersQ = () =>
   useListMembers({ query: { refetchInterval: SHARED, queryKey: getListMembersQueryKey() } });
-export const useAssignmentsQ = () =>
-  useListAssignments({ query: { refetchInterval: SHARED, queryKey: getListAssignmentsQueryKey() } });
-export const useEventsQ = () =>
-  useListEvents({ query: { refetchInterval: SHARED, queryKey: getListEventsQueryKey() } });
-export const usePrayersQ = () =>
-  useGetPrayers({ query: { refetchInterval: 60000, queryKey: getGetPrayersQueryKey() } });
-export const useDashboardQ = () =>
-  useGetDashboard({ query: { refetchInterval: SHARED, queryKey: getGetDashboardQueryKey() } });
+export const useAssignmentsQ = (enabled = true) =>
+  useListAssignments({ query: { enabled, refetchInterval: enabled ? SHARED : false, queryKey: getListAssignmentsQueryKey() } });
+export const useEventsQ = (enabled = true) =>
+  useListEvents({ query: { enabled, refetchInterval: enabled ? SHARED : false, queryKey: getListEventsQueryKey() } });
+export const usePrayersQ = (enabled = true) =>
+  useGetPrayers({ query: { enabled, refetchInterval: enabled ? 60000 : false, queryKey: getGetPrayersQueryKey() } });
+export const useDashboardQ = (enabled = true) =>
+  useGetDashboard({ query: { enabled, refetchInterval: enabled ? SHARED : false, queryKey: getGetDashboardQueryKey() } });
 
 export function useTz() {
   const { data } = useSettingsQ();

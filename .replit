@@ -21,3 +21,8 @@ timeoutMs = 20000
 
 [nix]
 channel = "stable-25_05"
+
+[userenv]
+
+[userenv.development]
+GOOGLE_REDIRECT_URI = "https://a41d24fe-6dfb-403c-a033-035202789f3c-00-1t7j1y2flwdhx.janeway.replit.dev/api/integrations/google/callback"

@@ -5,6 +5,205 @@
  * Family dashboard API
  * OpenAPI spec version: 0.1.0
  */
+export interface HouseholdSession {
+  authenticated: boolean;
+  demo: boolean;
+  onboarded: boolean;
+  householdName: string;
+}
+
+export type SettingsMethod = typeof SettingsMethod[keyof typeof SettingsMethod];
+
+
+export const SettingsMethod = {
+  NorthAmerica: 'NorthAmerica',
+  MuslimWorldLeague: 'MuslimWorldLeague',
+  Egyptian: 'Egyptian',
+  Karachi: 'Karachi',
+  UmmAlQura: 'UmmAlQura',
+  Dubai: 'Dubai',
+  MoonsightingCommittee: 'MoonsightingCommittee',
+} as const;
+
+export type SettingsAsr = typeof SettingsAsr[keyof typeof SettingsAsr];
+
+
+export const SettingsAsr = {
+  Shafi: 'Shafi',
+  Hanafi: 'Hanafi',
+} as const;
+
+export interface Settings {
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  familyName: string;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  city: string;
+  /**
+     * @minimum -65
+     * @maximum 65
+     */
+  latitude: number;
+  /**
+     * @minimum -180
+     * @maximum 180
+     */
+  longitude: number;
+  timezone: string;
+  method: SettingsMethod;
+  asr: SettingsAsr;
+  showHijri: boolean;
+  demo: boolean;
+}
+
+export interface OnboardingInput {
+  settings: Settings;
+  /** @maxItems 20 */
+  plugins: string[];
+}
+
+export interface ContentItem {
+  /**
+     * @minLength 1
+     * @maxLength 3000
+     */
+  text: string;
+  /** @maxLength 300 */
+  source: string;
+  /** @maxLength 3000 */
+  translation?: string;
+}
+
+export interface PluginConfig {
+  /** @maxItems 30 */
+  items?: ContentItem[];
+  /**
+     * @minimum 10
+     * @maximum 3600
+     */
+  rotationSeconds?: number;
+  /**
+     * @minimum 0
+     * @maximum 60
+     */
+  leadMinutes?: number;
+  /**
+     * @minimum 0
+     * @maximum 1
+     */
+  volume?: number;
+  /** @maxLength 35 */
+  language?: string;
+}
+
+export interface PluginUpdate {
+  enabled: boolean;
+  config: PluginConfig;
+}
+
+export interface PluginOrder {
+  /** @maxItems 20 */
+  ids: string[];
+}
+
+export type DashboardPluginCategory = typeof DashboardPluginCategory[keyof typeof DashboardPluginCategory];
+
+
+export const DashboardPluginCategory = {
+  essentials: 'essentials',
+  faith: 'faith',
+  inspiration: 'inspiration',
+  audio: 'audio',
+} as const;
+
+export type DashboardPluginAvailability = typeof DashboardPluginAvailability[keyof typeof DashboardPluginAvailability];
+
+
+export const DashboardPluginAvailability = {
+  available: 'available',
+  planned: 'planned',
+} as const;
+
+export type DashboardPluginConfigKind = typeof DashboardPluginConfigKind[keyof typeof DashboardPluginConfigKind];
+
+
+export const DashboardPluginConfigKind = {
+  none: 'none',
+  content: 'content',
+  reminders: 'reminders',
+} as const;
+
+export interface DashboardPlugin {
+  id: string;
+  name: string;
+  description: string;
+  category: DashboardPluginCategory;
+  version: number;
+  availability: DashboardPluginAvailability;
+  enabled: boolean;
+  order: number;
+  config: PluginConfig;
+  configKind: DashboardPluginConfigKind;
+  capabilities: string[];
+  dependencies: string[];
+}
+
+export type IntegrationStatusStatus = typeof IntegrationStatusStatus[keyof typeof IntegrationStatusStatus];
+
+
+export const IntegrationStatusStatus = {
+  available: 'available',
+  imported: 'imported',
+  requires_setup: 'requires_setup',
+  disconnected: 'disconnected',
+  connected: 'connected',
+  error: 'error',
+} as const;
+
+export interface IntegrationStatus {
+  id: string;
+  name: string;
+  status: IntegrationStatusStatus;
+  description: string;
+  setupMessage: string;
+  accountLabel?: string;
+  /** @nullable */
+  lastSyncedAt?: string | null;
+  /** @nullable */
+  lastError?: string | null;
+  capabilities: string[];
+}
+
+export interface AuthorizationLink {
+  authorizationUrl: string;
+}
+
+export interface GoogleSyncResult {
+  eventsImported: number;
+  unreadCount: number;
+  syncedAt: string;
+}
+
+export interface GoogleMessage {
+  id: string;
+  subject: string;
+  from: string;
+  receivedAt: string;
+}
+
+export interface GoogleSummary {
+  connected: boolean;
+  unreadCount: number;
+  messages: GoogleMessage[];
+  /** @nullable */
+  lastSyncedAt: string | null;
+}
+
 export interface HealthStatus {
   status: string;
 }
@@ -86,55 +285,6 @@ export type FamilyEvent = EventInput & {
   id: number;
   source: string;
 };
-
-export type SettingsMethod = typeof SettingsMethod[keyof typeof SettingsMethod];
-
-
-export const SettingsMethod = {
-  NorthAmerica: 'NorthAmerica',
-  MuslimWorldLeague: 'MuslimWorldLeague',
-  Egyptian: 'Egyptian',
-  Karachi: 'Karachi',
-  UmmAlQura: 'UmmAlQura',
-  Dubai: 'Dubai',
-  MoonsightingCommittee: 'MoonsightingCommittee',
-} as const;
-
-export type SettingsAsr = typeof SettingsAsr[keyof typeof SettingsAsr];
-
-
-export const SettingsAsr = {
-  Shafi: 'Shafi',
-  Hanafi: 'Hanafi',
-} as const;
-
-export interface Settings {
-  /**
-     * @minLength 1
-     * @maxLength 80
-     */
-  familyName: string;
-  /**
-     * @minLength 1
-     * @maxLength 100
-     */
-  city: string;
-  /**
-     * @minimum -65
-     * @maximum 65
-     */
-  latitude: number;
-  /**
-     * @minimum -180
-     * @maximum 180
-     */
-  longitude: number;
-  timezone: string;
-  method: SettingsMethod;
-  asr: SettingsAsr;
-  showHijri: boolean;
-  demo: boolean;
-}
 
 export interface PrayerTime {
   name: string;

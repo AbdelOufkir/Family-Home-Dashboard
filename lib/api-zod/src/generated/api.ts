@@ -8,6 +8,284 @@
 import * as zod from 'zod';
 
 
+export const GetSessionResponse = zod.object({
+  "authenticated": zod.boolean(),
+  "demo": zod.boolean(),
+  "onboarded": zod.boolean(),
+  "householdName": zod.string()
+})
+
+
+export const completeOnboardingBodySettingsFamilyNameMax = 80;
+
+export const completeOnboardingBodySettingsCityMax = 100;
+
+export const completeOnboardingBodySettingsLatitudeMin = -65;
+export const completeOnboardingBodySettingsLatitudeMax = 65;
+
+export const completeOnboardingBodySettingsLongitudeMin = -180;
+export const completeOnboardingBodySettingsLongitudeMax = 180;
+
+export const completeOnboardingBodyPluginsMax = 20;
+
+
+
+export const CompleteOnboardingBody = zod.object({
+  "settings": zod.object({
+  "familyName": zod.string().min(1).max(completeOnboardingBodySettingsFamilyNameMax),
+  "city": zod.string().min(1).max(completeOnboardingBodySettingsCityMax),
+  "latitude": zod.number().min(completeOnboardingBodySettingsLatitudeMin).max(completeOnboardingBodySettingsLatitudeMax),
+  "longitude": zod.number().min(completeOnboardingBodySettingsLongitudeMin).max(completeOnboardingBodySettingsLongitudeMax),
+  "timezone": zod.string(),
+  "method": zod.enum(['NorthAmerica', 'MuslimWorldLeague', 'Egyptian', 'Karachi', 'UmmAlQura', 'Dubai', 'MoonsightingCommittee']),
+  "asr": zod.enum(['Shafi', 'Hanafi']),
+  "showHijri": zod.boolean(),
+  "demo": zod.boolean()
+}),
+  "plugins": zod.array(zod.string()).max(completeOnboardingBodyPluginsMax)
+})
+
+export const CompleteOnboardingResponse = zod.object({
+  "authenticated": zod.boolean(),
+  "demo": zod.boolean(),
+  "onboarded": zod.boolean(),
+  "householdName": zod.string()
+})
+
+
+export const listPluginsResponseConfigItemsItemTextMax = 3000;
+
+export const listPluginsResponseConfigItemsItemSourceMax = 300;
+
+export const listPluginsResponseConfigItemsItemTranslationMax = 3000;
+
+export const listPluginsResponseConfigItemsMax = 30;
+
+export const listPluginsResponseConfigRotationSecondsMin = 10;
+export const listPluginsResponseConfigRotationSecondsMax = 3600;
+
+export const listPluginsResponseConfigLeadMinutesMin = 0;
+export const listPluginsResponseConfigLeadMinutesMax = 60;
+
+export const listPluginsResponseConfigVolumeMin = 0;
+export const listPluginsResponseConfigVolumeMax = 1;
+
+export const listPluginsResponseConfigLanguageMax = 35;
+
+
+
+export const ListPluginsResponseItem = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "category": zod.enum(['essentials', 'faith', 'inspiration', 'audio']),
+  "version": zod.number().int(),
+  "availability": zod.enum(['available', 'planned']),
+  "enabled": zod.boolean(),
+  "order": zod.number().int(),
+  "config": zod.object({
+  "items": zod.array(zod.object({
+  "text": zod.string().min(1).max(listPluginsResponseConfigItemsItemTextMax),
+  "source": zod.string().max(listPluginsResponseConfigItemsItemSourceMax),
+  "translation": zod.string().max(listPluginsResponseConfigItemsItemTranslationMax).optional()
+})).max(listPluginsResponseConfigItemsMax).optional(),
+  "rotationSeconds": zod.number().int().min(listPluginsResponseConfigRotationSecondsMin).max(listPluginsResponseConfigRotationSecondsMax).optional(),
+  "leadMinutes": zod.number().int().min(listPluginsResponseConfigLeadMinutesMin).max(listPluginsResponseConfigLeadMinutesMax).optional(),
+  "volume": zod.number().min(listPluginsResponseConfigVolumeMin).max(listPluginsResponseConfigVolumeMax).optional(),
+  "language": zod.string().max(listPluginsResponseConfigLanguageMax).optional()
+}),
+  "configKind": zod.enum(['none', 'content', 'reminders']),
+  "capabilities": zod.array(zod.string()),
+  "dependencies": zod.array(zod.string())
+})
+export const ListPluginsResponse = zod.array(ListPluginsResponseItem)
+
+
+export const reorderPluginsBodyIdsMax = 20;
+
+
+
+export const ReorderPluginsBody = zod.object({
+  "ids": zod.array(zod.string()).max(reorderPluginsBodyIdsMax)
+})
+
+export const reorderPluginsResponseConfigItemsItemTextMax = 3000;
+
+export const reorderPluginsResponseConfigItemsItemSourceMax = 300;
+
+export const reorderPluginsResponseConfigItemsItemTranslationMax = 3000;
+
+export const reorderPluginsResponseConfigItemsMax = 30;
+
+export const reorderPluginsResponseConfigRotationSecondsMin = 10;
+export const reorderPluginsResponseConfigRotationSecondsMax = 3600;
+
+export const reorderPluginsResponseConfigLeadMinutesMin = 0;
+export const reorderPluginsResponseConfigLeadMinutesMax = 60;
+
+export const reorderPluginsResponseConfigVolumeMin = 0;
+export const reorderPluginsResponseConfigVolumeMax = 1;
+
+export const reorderPluginsResponseConfigLanguageMax = 35;
+
+
+
+export const ReorderPluginsResponseItem = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "category": zod.enum(['essentials', 'faith', 'inspiration', 'audio']),
+  "version": zod.number().int(),
+  "availability": zod.enum(['available', 'planned']),
+  "enabled": zod.boolean(),
+  "order": zod.number().int(),
+  "config": zod.object({
+  "items": zod.array(zod.object({
+  "text": zod.string().min(1).max(reorderPluginsResponseConfigItemsItemTextMax),
+  "source": zod.string().max(reorderPluginsResponseConfigItemsItemSourceMax),
+  "translation": zod.string().max(reorderPluginsResponseConfigItemsItemTranslationMax).optional()
+})).max(reorderPluginsResponseConfigItemsMax).optional(),
+  "rotationSeconds": zod.number().int().min(reorderPluginsResponseConfigRotationSecondsMin).max(reorderPluginsResponseConfigRotationSecondsMax).optional(),
+  "leadMinutes": zod.number().int().min(reorderPluginsResponseConfigLeadMinutesMin).max(reorderPluginsResponseConfigLeadMinutesMax).optional(),
+  "volume": zod.number().min(reorderPluginsResponseConfigVolumeMin).max(reorderPluginsResponseConfigVolumeMax).optional(),
+  "language": zod.string().max(reorderPluginsResponseConfigLanguageMax).optional()
+}),
+  "configKind": zod.enum(['none', 'content', 'reminders']),
+  "capabilities": zod.array(zod.string()),
+  "dependencies": zod.array(zod.string())
+})
+export const ReorderPluginsResponse = zod.array(ReorderPluginsResponseItem)
+
+
+export const UpdatePluginParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const updatePluginBodyConfigItemsItemTextMax = 3000;
+
+export const updatePluginBodyConfigItemsItemSourceMax = 300;
+
+export const updatePluginBodyConfigItemsItemTranslationMax = 3000;
+
+export const updatePluginBodyConfigItemsMax = 30;
+
+export const updatePluginBodyConfigRotationSecondsMin = 10;
+export const updatePluginBodyConfigRotationSecondsMax = 3600;
+
+export const updatePluginBodyConfigLeadMinutesMin = 0;
+export const updatePluginBodyConfigLeadMinutesMax = 60;
+
+export const updatePluginBodyConfigVolumeMin = 0;
+export const updatePluginBodyConfigVolumeMax = 1;
+
+export const updatePluginBodyConfigLanguageMax = 35;
+
+
+
+export const UpdatePluginBody = zod.object({
+  "enabled": zod.boolean(),
+  "config": zod.object({
+  "items": zod.array(zod.object({
+  "text": zod.string().min(1).max(updatePluginBodyConfigItemsItemTextMax),
+  "source": zod.string().max(updatePluginBodyConfigItemsItemSourceMax),
+  "translation": zod.string().max(updatePluginBodyConfigItemsItemTranslationMax).optional()
+})).max(updatePluginBodyConfigItemsMax).optional(),
+  "rotationSeconds": zod.number().int().min(updatePluginBodyConfigRotationSecondsMin).max(updatePluginBodyConfigRotationSecondsMax).optional(),
+  "leadMinutes": zod.number().int().min(updatePluginBodyConfigLeadMinutesMin).max(updatePluginBodyConfigLeadMinutesMax).optional(),
+  "volume": zod.number().min(updatePluginBodyConfigVolumeMin).max(updatePluginBodyConfigVolumeMax).optional(),
+  "language": zod.string().max(updatePluginBodyConfigLanguageMax).optional()
+})
+})
+
+export const updatePluginResponseConfigItemsItemTextMax = 3000;
+
+export const updatePluginResponseConfigItemsItemSourceMax = 300;
+
+export const updatePluginResponseConfigItemsItemTranslationMax = 3000;
+
+export const updatePluginResponseConfigItemsMax = 30;
+
+export const updatePluginResponseConfigRotationSecondsMin = 10;
+export const updatePluginResponseConfigRotationSecondsMax = 3600;
+
+export const updatePluginResponseConfigLeadMinutesMin = 0;
+export const updatePluginResponseConfigLeadMinutesMax = 60;
+
+export const updatePluginResponseConfigVolumeMin = 0;
+export const updatePluginResponseConfigVolumeMax = 1;
+
+export const updatePluginResponseConfigLanguageMax = 35;
+
+
+
+export const UpdatePluginResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "category": zod.enum(['essentials', 'faith', 'inspiration', 'audio']),
+  "version": zod.number().int(),
+  "availability": zod.enum(['available', 'planned']),
+  "enabled": zod.boolean(),
+  "order": zod.number().int(),
+  "config": zod.object({
+  "items": zod.array(zod.object({
+  "text": zod.string().min(1).max(updatePluginResponseConfigItemsItemTextMax),
+  "source": zod.string().max(updatePluginResponseConfigItemsItemSourceMax),
+  "translation": zod.string().max(updatePluginResponseConfigItemsItemTranslationMax).optional()
+})).max(updatePluginResponseConfigItemsMax).optional(),
+  "rotationSeconds": zod.number().int().min(updatePluginResponseConfigRotationSecondsMin).max(updatePluginResponseConfigRotationSecondsMax).optional(),
+  "leadMinutes": zod.number().int().min(updatePluginResponseConfigLeadMinutesMin).max(updatePluginResponseConfigLeadMinutesMax).optional(),
+  "volume": zod.number().min(updatePluginResponseConfigVolumeMin).max(updatePluginResponseConfigVolumeMax).optional(),
+  "language": zod.string().max(updatePluginResponseConfigLanguageMax).optional()
+}),
+  "configKind": zod.enum(['none', 'content', 'reminders']),
+  "capabilities": zod.array(zod.string()),
+  "dependencies": zod.array(zod.string())
+})
+
+
+export const ListIntegrationsResponseItem = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "status": zod.enum(['available', 'imported', 'requires_setup', 'disconnected', 'connected', 'error']),
+  "description": zod.string(),
+  "setupMessage": zod.string(),
+  "accountLabel": zod.string().optional(),
+  "lastSyncedAt": zod.string().nullish(),
+  "lastError": zod.string().nullish(),
+  "capabilities": zod.array(zod.string())
+})
+export const ListIntegrationsResponse = zod.array(ListIntegrationsResponseItem)
+
+
+export const ConnectGoogleResponse = zod.object({
+  "authorizationUrl": zod.string()
+})
+
+
+export const SyncGoogleResponse = zod.object({
+  "eventsImported": zod.number().int(),
+  "unreadCount": zod.number().int(),
+  "syncedAt": zod.string()
+})
+
+
+export const DisconnectGoogleResponse = zod.void()
+
+
+export const GetGoogleSummaryResponse = zod.object({
+  "connected": zod.boolean(),
+  "unreadCount": zod.number().int(),
+  "messages": zod.array(zod.object({
+  "id": zod.string(),
+  "subject": zod.string(),
+  "from": zod.string(),
+  "receivedAt": zod.string()
+})),
+  "lastSyncedAt": zod.string().nullable()
+})
+
+
 export const HealthCheckResponse = zod.object({
   "status": zod.string()
 })

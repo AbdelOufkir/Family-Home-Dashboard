@@ -1,8 +1,8 @@
 import { CalculationMethod, Coordinates, Madhab, PrayerTimes } from "adhan";
 import { getHousehold, localDay } from "./household";
 
-export async function prayerSchedule() {
-  const s = await getHousehold();
+export async function prayerSchedule(householdId: string) {
+  const s = await getHousehold(householdId);
   const now = new Date();
   const day = localDay(now, s.timezone);
   const [y, m, d] = day.split("-").map(Number);

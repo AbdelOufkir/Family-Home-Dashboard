@@ -6,6 +6,115 @@ info:
 servers:
   - url: /api
 paths:
+  /session:
+    get:
+      operationId: getSession
+      responses:
+        "200":
+          description: Current household session
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HouseholdSession" }
+  /onboarding:
+    post:
+      operationId: completeOnboarding
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OnboardingInput" }
+      responses:
+        "200":
+          description: Household ready
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HouseholdSession" }
+  /plugins:
+    get:
+      operationId: listPlugins
+      responses:
+        "200":
+          description: Plugin catalog and household configuration
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/DashboardPlugin" }
+  /plugins/order:
+    put:
+      operationId: reorderPlugins
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PluginOrder" }
+      responses:
+        "200":
+          description: Updated plugins
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/DashboardPlugin" }
+  /plugins/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    put:
+      operationId: updatePlugin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PluginUpdate" }
+      responses:
+        "200":
+          description: Updated plugin
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DashboardPlugin" }
+  /integrations:
+    get:
+      operationId: listIntegrations
+      responses:
+        "200":
+          description: Household connection availability
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/IntegrationStatus" }
+  /integrations/google/connect:
+    post:
+      operationId: connectGoogle
+      responses:
+        "200":
+          description: Begin individual Google authorization
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthorizationLink" }
+  /integrations/google/sync:
+    post:
+      operationId: syncGoogle
+      responses:
+        "200":
+          description: Read-only Google synchronization
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GoogleSyncResult" }
+  /integrations/google:
+    delete:
+      operationId: disconnectGoogle
+      responses:
+        "204": { description: Credentials removed and revocation attempted; imported events preserved }
+  /integrations/google/summary:
+    get:
+      operationId: getGoogleSummary
+      responses:
+        "200":
+          description: Last synchronized email metadata
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GoogleSummary" }
   /healthz:
     get:
       operationId: healthCheck
@@ -203,6 +312,120 @@ paths:
               schema: { $ref: "#/components/schemas/PrayerSchedule" }
 components:
   schemas:
+    HouseholdSession:
+      type: object
+      required: [authenticated, demo, onboarded, householdName]
+      properties:
+        authenticated: { type: boolean }
+        demo: { type: boolean }
+        onboarded: { type: boolean }
+        householdName: { type: string }
+    OnboardingInput:
+      type: object
+      required: [settings, plugins]
+      properties:
+        settings: { $ref: "#/components/schemas/Settings" }
+        plugins:
+          type: array
+          maxItems: 20
+          items: { type: string }
+    ContentItem:
+      type: object
+      required: [text, source]
+      properties:
+        text: { type: string, minLength: 1, maxLength: 3000 }
+        source: { type: string, maxLength: 300 }
+        translation: { type: string, maxLength: 3000 }
+    PluginConfig:
+      type: object
+      properties:
+        items:
+          type: array
+          maxItems: 30
+          items: { $ref: "#/components/schemas/ContentItem" }
+        rotationSeconds: { type: integer, minimum: 10, maximum: 3600 }
+        leadMinutes: { type: integer, minimum: 0, maximum: 60 }
+        volume: { type: number, minimum: 0, maximum: 1 }
+        language: { type: string, maxLength: 35 }
+    PluginUpdate:
+      type: object
+      required: [enabled, config]
+      properties:
+        enabled: { type: boolean }
+        config: { $ref: "#/components/schemas/PluginConfig" }
+    PluginOrder:
+      type: object
+      required: [ids]
+      properties:
+        ids:
+          type: array
+          maxItems: 20
+          items: { type: string }
+    DashboardPlugin:
+      type: object
+      required: [id, name, description, category, version, availability, enabled, order, config, capabilities, dependencies, configKind]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        description: { type: string }
+        category: { type: string, enum: [essentials, faith, inspiration, audio] }
+        version: { type: integer }
+        availability: { type: string, enum: [available, planned] }
+        enabled: { type: boolean }
+        order: { type: integer }
+        config: { $ref: "#/components/schemas/PluginConfig" }
+        configKind: { type: string, enum: [none, content, reminders] }
+        capabilities:
+          type: array
+          items: { type: string }
+        dependencies:
+          type: array
+          items: { type: string }
+    IntegrationStatus:
+      type: object
+      required: [id, name, status, description, capabilities, setupMessage]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        status: { type: string, enum: [available, imported, requires_setup, disconnected, connected, error] }
+        description: { type: string }
+        setupMessage: { type: string }
+        accountLabel: { type: string }
+        lastSyncedAt: { type: [string, "null"] }
+        lastError: { type: [string, "null"] }
+        capabilities:
+          type: array
+          items: { type: string }
+    AuthorizationLink:
+      type: object
+      required: [authorizationUrl]
+      properties:
+        authorizationUrl: { type: string }
+    GoogleSyncResult:
+      type: object
+      required: [eventsImported, unreadCount, syncedAt]
+      properties:
+        eventsImported: { type: integer }
+        unreadCount: { type: integer }
+        syncedAt: { type: string }
+    GoogleMessage:
+      type: object
+      required: [id, subject, from, receivedAt]
+      properties:
+        id: { type: string }
+        subject: { type: string }
+        from: { type: string }
+        receivedAt: { type: string }
+    GoogleSummary:
+      type: object
+      required: [connected, unreadCount, messages, lastSyncedAt]
+      properties:
+        connected: { type: boolean }
+        unreadCount: { type: integer }
+        messages:
+          type: array
+          items: { $ref: "#/components/schemas/GoogleMessage" }
+        lastSyncedAt: { type: [string, "null"] }
     HealthStatus:
       type: object
       required: [status]

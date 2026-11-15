@@ -6,7 +6,7 @@ import { useAssignmentsQ, useEventsQ, useMembersQ, useNow, useTz, useInvalidate,
 import { AssignmentDialog, EventDialog, MemberDialog } from "@/components/forms";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { Empty, ErrorState, MemberDot, SkeletonRows } from "@/components/bits";
-import { PrivacyNotice } from "@/components/notices";
+import { AccountNotice } from "@/components/notices";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { dayKey, fmtKey, fmtTime } from "@/lib/time";
@@ -68,7 +68,7 @@ export default function Manage() {
         <h1 className="font-display text-4xl">Manage the household</h1>
         <p className="mt-1 text-sm text-muted-foreground">Add, edit and remove what shows on the wall display.</p>
       </div>
-      <PrivacyNotice />
+      <AccountNotice />
 
       <div className="sticky top-[68px] z-20 -mx-1 flex items-center gap-2 bg-background/85 px-1 py-2 backdrop-blur">
         <div className="flex flex-1 rounded-full border border-border bg-card p-1">
