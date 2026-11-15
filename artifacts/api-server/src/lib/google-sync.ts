@@ -4,6 +4,7 @@ import { z } from "zod";
 import { GetGoogleSummaryResponse, ListIntegrationsResponseItem } from "@workspace/api-zod";
 import { emptyGoogleSummary, getGoogleAccess, googleConfigured } from "./google-auth";
 import { inputError } from "./plugins";
+import { googleJson } from "./google-http";
 
 export async function googleState(householdId: string) {
   const [row] = await db.select().from(googleConnections).where(eq(googleConnections.householdId, householdId));
@@ -24,13 +25,6 @@ export async function getGoogleSummary(householdId: string) {
     connected: Boolean(row), ...(row?.summary ?? emptyGoogleSummary),
     lastSyncedAt: row?.lastSyncedAt?.toISOString() ?? null,
   });
-}
-async function googleJson(url: URL | string, token: string): Promise<unknown> {
-  const r = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(15000) });
-  if (!r.ok) throw inputError(r.status === 401 || r.status === 403
-    ? "Google access was denied. Check that Gmail and Calendar APIs are enabled, then reconnect and approve both permissions."
-    : "Google is temporarily unavailable. Please try again later.", 502);
-  return r.json();
 }
 const googleEventSchema = z.object({
   id: z.string(), status: z.string().optional(), summary: z.string().optional(), location: z.string().optional(),
@@ -55,7 +49,7 @@ export async function syncGoogleHousehold(householdId: string) {
       const url = new URL("https://www.googleapis.com/calendar/v3/calendars/primary/events");
       url.search = new URLSearchParams({ timeMin: from.toISOString(), timeMax: to.toISOString(),
         singleEvents: "true", maxResults: "250", orderBy: "startTime", ...(pageToken ? { pageToken } : {}) }).toString();
-      const result = calendarPageSchema.parse(await googleJson(url, accessToken));
+      const result = calendarPageSchema.parse(await googleJson(url, accessToken, "Google Calendar"));
       for (const e of result.items ?? []) {
         if (e.status === "cancelled") continue;
         const allDay = Boolean(e.start?.date);
@@ -73,11 +67,11 @@ export async function syncGoogleHousehold(householdId: string) {
     }
     if (pageToken) throw inputError("More than 1,000 Google events are in this date window. No partial synchronization was saved.", 422);
     const unread = z.object({ messagesUnread: z.number().optional() }).parse(
-      await googleJson("https://gmail.googleapis.com/gmail/v1/users/me/labels/UNREAD", accessToken));
+      await googleJson("https://gmail.googleapis.com/gmail/v1/users/me/labels/UNREAD", accessToken, "Gmail"));
     const inboxUrl = new URL("https://gmail.googleapis.com/gmail/v1/users/me/messages");
     inboxUrl.search = new URLSearchParams({ labelIds: "UNREAD", maxResults: "5" }).toString();
     const inbox = z.object({ messages: z.array(z.object({ id: z.string() })).optional() })
-      .parse(await googleJson(inboxUrl, accessToken));
+      .parse(await googleJson(inboxUrl, accessToken, "Gmail"));
     const messages = await Promise.all((inbox.messages ?? []).map(async msg => {
       const url = new URL(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(msg.id)}`);
       url.searchParams.set("format", "metadata");
@@ -85,7 +79,7 @@ export async function syncGoogleHousehold(householdId: string) {
       url.searchParams.append("metadataHeaders", "From");
       const detail = z.object({ id: z.string(), internalDate: z.string(),
         payload: z.object({ headers: z.array(z.object({ name: z.string(), value: z.string() })).optional() }).optional(),
-      }).parse(await googleJson(url, accessToken));
+      }).parse(await googleJson(url, accessToken, "Gmail"));
       const header = (name: string) => detail.payload?.headers?.find(h => h.name.toLowerCase() === name)?.value ?? "";
       return { id: detail.id, subject: header("subject").slice(0, 300) || "(No subject)",
         from: header("from").slice(0, 300), receivedAt: new Date(Number(detail.internalDate)).toISOString() };
@@ -117,7 +111,9 @@ export async function syncGoogleHousehold(householdId: string) {
     });
     return { eventsImported: records.length, unreadCount: summary.unreadCount, syncedAt: syncedAt.toISOString() };
   } catch (error) {
-    await db.update(googleConnections).set({ leaseUntil: null, lastError: "Synchronization failed. Check Google access and try again; reconnect if authorization was revoked." })
+    const lastError = error instanceof Error && "expose" in error && error.expose === true
+      ? error.message : "Synchronization failed. Check Google access and try again; reconnect if authorization was revoked.";
+    await db.update(googleConnections).set({ leaseUntil: null, lastError })
       .where(and(eq(googleConnections.householdId, householdId), eq(googleConnections.revision, lease.revision),
         eq(googleConnections.leaseUntil, lease.leaseUntil!)));
     throw error;

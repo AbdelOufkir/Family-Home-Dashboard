@@ -27,3 +27,14 @@ secret cannot repair an unrecognized client ID at that earlier stage.
 **How to apply:** Have the operator copy the Client ID and matching secret from
 the same Google OAuth Web application client. Do not confuse these with API
 keys, project identifiers, or Clerk credentials, and do not inspect their values.
+
+Successful consent does not imply Calendar and Gmail APIs are enabled.
+
+**Why:** A saved authorization was usable, but both services independently
+rejected read-only probes because their APIs were disabled. Repeating consent
+would not address that configuration.
+
+**How to apply:** Distinguish service-disabled reason codes from insufficient
+scopes or invalid credentials. Enable the named API in the OAuth client's
+project and retry after propagation; do not require reconnecting just for API
+enablement.

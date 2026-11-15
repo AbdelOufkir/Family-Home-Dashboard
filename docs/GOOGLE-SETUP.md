@@ -39,6 +39,17 @@ happens outside the preview, check the Google app's Audience configuration
 administrator restrictions. For a named `redirect_uri_mismatch`, compare the
 exact registered redirect URI with `GOOGLE_REDIRECT_URI`.
 
+If authorization succeeds but Sync now reports a disabled API, enable both
+the **Google Calendar API** and **Gmail API** under APIs & Services → Library
+in the **same project as the OAuth client**. Consent and API enablement are
+separate settings. Allow a few minutes for enablement to propagate, then retry
+Sync now; API enablement alone does not require reconnecting.
+
+Sync errors distinguish disabled services, missing permissions, Workspace
+policy restrictions and usage limits. Only recognized provider reason codes
+are mapped to safe messages; raw provider responses, tokens and email/calendar
+content must not enter errors or logs.
+
 Publishing the Replit app is not necessary to test OAuth and does not remove
 Google consent or audience restrictions. Do not disable session/state checks
 or broaden scopes to work around an authorization error. Never share the full
