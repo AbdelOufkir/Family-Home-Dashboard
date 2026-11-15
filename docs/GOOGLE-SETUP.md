@@ -25,6 +25,25 @@ themselves.
 8. Approve both Calendar read-only access and Gmail metadata access, then click
    **Sync now**. No background synchronization is scheduled yet.
 
+## Development preview and Google errors
+
+Google authorization should run in a full browser tab, not inside the embedded
+Replit preview. Settings detects an embedded frame and offers **Open dashboard
+to connect Google**. In the new tab, sign in if prompted and click **Connect
+your Google account**. Authorization returns to that same tab; the embedded
+preview refreshes connection status on its next poll.
+
+A plain Google 403 page does not identify the specific cause. If it also
+happens outside the preview, check the Google app's Audience configuration
+(including Test users for an external app in Testing) and any Workspace
+administrator restrictions. For a named `redirect_uri_mismatch`, compare the
+exact registered redirect URI with `GOOGLE_REDIRECT_URI`.
+
+Publishing the Replit app is not necessary to test OAuth and does not remove
+Google consent or audience restrictions. Do not disable session/state checks
+or broaden scopes to work around an authorization error. Never share the full
+authorization URL, which includes temporary state.
+
 ## Permissions
 
 - `openid` and `email`: identify the Google account authorizing the connection.

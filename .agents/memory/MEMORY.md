@@ -1,0 +1,1 @@
+- [Google authorization](google-authorization.md) — use a top-level browser tab; a generic Google 403 alone does not identify the OAuth failure.

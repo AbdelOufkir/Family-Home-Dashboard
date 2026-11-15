@@ -24,6 +24,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useInvalidate, errMsg } from "@/hooks/use-family";
 import { useToast } from "@/hooks/use-toast";
+import { basePath } from "@/lib/base";
 
 const fmt = (iso?: string | null) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "Never");
 
@@ -70,6 +71,7 @@ export function GoogleCard({ c }: { c: IntegrationStatus }) {
   const invalidate = useInvalidate();
   const { toast } = useToast();
   const [err, setErr] = useState("");
+  const embedded = window.self !== window.top;
 
   const refresh = () => {
     qc.invalidateQueries({ queryKey: getListIntegrationsQueryKey() });
@@ -130,9 +132,22 @@ export function GoogleCard({ c }: { c: IntegrationStatus }) {
       {c.status === "error" && c.lastError && <p className="text-xs text-destructive" data-testid="text-google-last-error">Last error: {c.lastError}</p>}
 
       {(c.status === "disconnected" || c.status === "error") && (
-        <Button type="button" onClick={doConnect} disabled={connect.isPending} data-testid="button-connect-google">
-          {connect.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Connect your Google account"}
-        </Button>
+        embedded ? (
+          <div className="space-y-2">
+            <p className="text-xs text-muted-foreground" data-testid="text-google-preview">
+              Open the dashboard in a full browser tab before connecting Google. Google authorization can be blocked inside an embedded preview.
+            </p>
+            <Button asChild>
+              <a href={`${basePath}/settings`} target="_blank" rel="noopener noreferrer" data-testid="button-open-google-settings">
+                Open dashboard to connect Google
+              </a>
+            </Button>
+          </div>
+        ) : (
+          <Button type="button" onClick={doConnect} disabled={connect.isPending} data-testid="button-connect-google">
+            {connect.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Connect your Google account"}
+          </Button>
+        )
       )}
 
       {(c.status === "connected" || c.status === "error") && (
