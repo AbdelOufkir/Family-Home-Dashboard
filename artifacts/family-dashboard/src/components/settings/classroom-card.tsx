@@ -217,7 +217,7 @@ export function ClassroomCard() {
             const byMember = new Map(q.data.connections.map((c) => [c.memberId, c]));
             const kids = all.filter((m) => m.role === "child" || byMember.has(m.id));
             if (!kids.length)
-              return <p className="rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground" data-testid="text-classroom-no-children">Add a child under Household first, then connect their school account here.</p>;
+              return <p className="rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground" data-testid="text-classroom-no-children">Add a child first: open Manage, choose the Family tab and press +. Then connect their school account here.</p>;
             return (
               <ul className="divide-y divide-border rounded-xl border border-border">
                 {kids.map((m) => (

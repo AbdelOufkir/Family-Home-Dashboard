@@ -86,7 +86,7 @@ deployment. Do this once, in a browser:
    - `GOOGLE_REDIRECT_URI` = the first address above
    Never put the secret in the repo or in chat. Do not change `SESSION_SECRET`
    afterwards: it protects the saved Google tokens.
-6. In the app: add each child as a family member, turn on **Schoolwork** and
+6. In the app: add each child as a family member (Manage > Family tab > +), turn on **Schoolwork** and
    **Google Classroom** under Modules, then Settings > Connections > Google
    Classroom > Connect for each child, with that child's school account.
 

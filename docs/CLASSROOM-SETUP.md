@@ -36,7 +36,7 @@ configured for Sakina. No additional client secret is needed.
 
 ## Household setup
 
-1. Add each child as a family member.
+1. Add each child as a family member: Manage > Family tab > the + button.
 2. In Settings → Modules, enable **Schoolwork** and **Google Classroom**.
 3. Open Settings → Connections → Google Classroom in a full browser tab.
 4. Choose Connect for a child, then select that child's school account in
