@@ -1,5 +1,12 @@
 # Google Classroom homework plugin
 
+> **Self-hosted on a Raspberry Pi:** Google requires an `https` redirect
+> address, and the Pi's local address (`http://raspberrypi.local`) is not one.
+> The steps below were written for the Replit-hosted version. See the "Google
+> sign-in" section of `docs/RASPBERRY-PI.md` for what is and is not solved.
+> Sakina now has one household and a parent PIN, so "sign in" below means
+> entering the parent PIN.
+
 Classroom is an optional plugin that feeds Schoolwork. Each child's school
 Google account is authorized separately from the parent Gmail/Calendar
 connection. A parent or guardian account does not automatically have access

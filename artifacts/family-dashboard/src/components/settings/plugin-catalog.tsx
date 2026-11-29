@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, ChevronDown, Clock3 } from "lucide-react";
-import { useReorderPlugins, useUpdatePlugin, getListPluginsQueryKey, getGetClassroomQueryKey } from "@workspace/api-client-react";
+import { useReorderPlugins, useUpdatePlugin, getListPluginsQueryKey, getGetClassroomQueryKey, getGetWeatherQueryKey, getGetNewsQueryKey, getGetCommuteQueryKey } from "@workspace/api-client-react";
 import type { DashboardPlugin, PluginConfig } from "@workspace/api-client-react";
 import { usePluginsQ, byOrder } from "@/hooks/use-plugins";
 import { useInvalidate, errMsg } from "@/hooks/use-family";
@@ -17,6 +17,7 @@ const CATS = [
   { id: "faith", label: "Faith" },
   { id: "inspiration", label: "Inspiration" },
   { id: "audio", label: "Audio" },
+  { id: "information", label: "Information" },
 ] as const;
 
 function PluginCard({ p, all, index, total, onMove, moving }: { p: DashboardPlugin; all: DashboardPlugin[]; index: number; total: number; onMove: (dir: -1 | 1) => void; moving: boolean }) {
@@ -28,7 +29,7 @@ function PluginCard({ p, all, index, total, onMove, moving }: { p: DashboardPlug
   const [err, setErr] = useState("");
   const planned = p.availability === "planned";
   const missing = p.dependencies.filter((d) => !all.find((x) => x.id === d)?.enabled);
-  const needsItems = p.configKind === "content" && !(p.config.items?.length);
+  const needsItems = (p.configKind === "content" && !(p.config.items?.length)) || (p.configKind === "news" && !(p.config.feeds?.length));
   const blocked = !p.enabled && (missing.length > 0 || needsItems);
 
   const send = (enabled: boolean, config: PluginConfig, msg: string) => {
@@ -40,6 +41,7 @@ function PluginCard({ p, all, index, total, onMove, moving }: { p: DashboardPlug
           qc.invalidateQueries({ queryKey: getListPluginsQueryKey() });
           invalidate(["assignments"]);
           qc.invalidateQueries({ queryKey: getGetClassroomQueryKey() });
+          for (const key of [getGetWeatherQueryKey(), getGetNewsQueryKey(), getGetCommuteQueryKey()]) qc.invalidateQueries({ queryKey: key });
           toast({ title: msg });
         },
         onError: (e) => setErr(errMsg(e)),
@@ -68,7 +70,7 @@ function PluginCard({ p, all, index, total, onMove, moving }: { p: DashboardPlug
           </div>
           <p className="mt-0.5 text-sm text-muted-foreground">{p.description}</p>
           {!planned && missing.length > 0 && <p className="mt-1 text-xs font-semibold text-primary">Requires {missing.map((d) => all.find((x) => x.id === d)?.name ?? d).join(", ")} to be on.</p>}
-          {!planned && needsItems && <p className="mt-1 text-xs font-semibold text-primary">Add at least one entry before switching this on.</p>}
+          {!planned && needsItems && <p className="mt-1 text-xs font-semibold text-primary">{p.configKind === "news" ? "Add at least one feed before switching this on." : "Add at least one entry before switching this on."}</p>}
         </div>
         {!planned && (
           <Switch

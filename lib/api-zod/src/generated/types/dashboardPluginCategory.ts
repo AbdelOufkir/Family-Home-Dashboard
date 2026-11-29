@@ -14,4 +14,5 @@ export const DashboardPluginCategory = {
   faith: 'faith',
   inspiration: 'inspiration',
   audio: 'audio',
+  information: 'information',
 } as const;

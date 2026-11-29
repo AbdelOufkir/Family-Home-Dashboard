@@ -1,5 +1,12 @@
 # Google connection setup
 
+> **Self-hosted on a Raspberry Pi:** Google requires an `https` redirect
+> address, and the Pi's local address (`http://raspberrypi.local`) is not one.
+> The steps below were written for the Replit-hosted version. See the "Google
+> sign-in" section of `docs/RASPBERRY-PI.md` for what is and is not solved.
+> Sakina now has one household and a parent PIN, so "sign in" below means
+> entering the parent PIN.
+
 Each Sakina user authorizes their own account. These application credentials
 are not a Gmail password and do not grant the app access to anyone's data by
 themselves.

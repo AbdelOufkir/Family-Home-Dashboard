@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Redirect } from "wouter";
-import { useAuth } from "@clerk/react";
+import { useAuth } from "@/lib/auth";
 import { useSessionQ } from "@/hooks/use-plugins";
 import { BootScreen } from "@/components/brand";
 import { ErrorState } from "@/components/bits";

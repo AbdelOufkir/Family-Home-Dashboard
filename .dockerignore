@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+.git
+.conversation
+.agents
+.replit
+.replitignore
+data
+*.db
+*.db-shm
+*.db-wal
+docs

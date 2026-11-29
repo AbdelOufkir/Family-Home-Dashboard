@@ -1,12 +1,13 @@
-import { pgTable, serial, text, integer, timestamp, boolean, index } from "drizzle-orm/pg-core";
+import { sqliteTable, integer, text, index } from "drizzle-orm/sqlite-core";
 import { members } from "./members";
-export const events = pgTable("family_events", {
-  id: serial("id").primaryKey(),
-  householdId: text("household_id").notNull().default("demo"),
+// start/end are always stored as UTC ISO-8601 strings ("...Z") so text ordering is chronological.
+export const events = sqliteTable("family_events", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  householdId: text("household_id").notNull().default("home"),
   title: text("title").notNull(),
-  startAt: timestamp("start_at", { withTimezone: true, mode: "string" }).notNull(),
-  endAt: timestamp("end_at", { withTimezone: true, mode: "string" }).notNull(),
-  allDay: boolean("all_day").notNull().default(false),
+  startAt: text("start_at").notNull(),
+  endAt: text("end_at").notNull(),
+  allDay: integer("all_day", { mode: "boolean" }).notNull().default(false),
   memberId: integer("member_id").references(() => members.id, { onDelete: "set null" }),
   location: text("location").notNull().default(""),
   notes: text("notes").notNull().default(""),

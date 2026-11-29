@@ -26,6 +26,24 @@ const reminderConfig = z.object({
   language: z.string().min(2).max(35).regex(/^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$/),
 }).strict();
 
+const httpUrl = z.string().trim().max(500).refine(v => {
+  try { const u = new URL(v); return u.protocol === "https:" || u.protocol === "http:"; } catch { return false; }
+}, "Use a full http or https web address.");
+const weatherConfig = z.object({
+  units: z.enum(["imperial", "metric"]), days: z.number().int().min(1).max(7),
+}).strict();
+const newsConfig = z.object({
+  feeds: z.array(z.object({ name: z.string().trim().min(1).max(60), url: httpUrl }).strict()).max(5),
+  maxItems: z.number().int().min(1).max(20),
+  rotationSeconds: z.number().int().min(10).max(3600),
+}).strict();
+const PATH_STATIONS = ["NWK", "HAR", "JSQ", "GRV", "NEW", "EXP", "HOB", "WTC", "CHR", "09S", "14S", "23S", "33S"] as const;
+const commuteConfig = z.object({
+  pathStation: z.enum(PATH_STATIONS), pathDirection: z.enum(["ToNY", "ToNJ"]),
+  keywords: z.array(z.string().trim().min(1).max(40)).max(10),
+  hideElevator: z.boolean(), maxItems: z.number().int().min(1).max(10),
+}).strict();
+
 function core(id: string, name: string, description: string, capabilities: string[]): Definition {
   return { id, name, description, category: id === "prayer-times" ? "faith" : "essentials", version: 1,
     availability: "available", defaultEnabled: true, defaultConfig: {}, configKind: "none",
@@ -62,6 +80,41 @@ export const pluginDefinitions: readonly Definition[] = [
     validateConfig: v => reminderConfig.parse(v),
   },
   {
+    id: "weather", name: "Weather",
+    description: "Current conditions and a short forecast for your household location, from Open-Meteo. No account or key needed.",
+    category: "information", version: 1, availability: "available", defaultEnabled: false,
+    defaultConfig: { units: "imperial", days: 5 }, configKind: "weather",
+    capabilities: ["display.weather", "network.open-meteo"], dependencies: [],
+    validateConfig: v => weatherConfig.parse(v),
+  },
+  {
+    id: "local-news", name: "Local news",
+    description: "Headlines from the RSS or Atom feeds you choose. Sakina ships no feeds; add the sources you trust.",
+    category: "information", version: 1, availability: "available", defaultEnabled: false,
+    defaultConfig: { feeds: [], maxItems: 10, rotationSeconds: 15 }, configKind: "news",
+    capabilities: ["display.news", "network.rss"], dependencies: [],
+    validateConfig: v => newsConfig.parse(v),
+  },
+  {
+    id: "commute", name: "Commute",
+    description: "Live PATH arrivals from your station, plus NJ TRANSIT Northeast Corridor advisories filtered to your stations. Live NJ TRANSIT train times need NJ TRANSIT developer credentials and are not included.",
+    category: "information", version: 1, availability: "available", defaultEnabled: false,
+    defaultConfig: {
+      pathStation: "NWK", pathDirection: "ToNY",
+      keywords: ["Northeast Corridor", "Edison", "Metuchen", "Metropark", "Rahway", "Linden", "Elizabeth", "Newark Airport", "Newark Penn"],
+      hideElevator: true, maxItems: 3,
+    },
+    configKind: "commute", capabilities: ["display.commute", "network.path", "network.njtransit"], dependencies: [],
+    validateConfig: v => commuteConfig.parse(v),
+  },
+  {
+    id: "ai-assistant", name: "AI assistant",
+    description: "A planned module for an AI helper on the dashboard. The model, its credentials and what it can see are not set up yet.",
+    category: "information", version: 1, availability: "planned", defaultEnabled: false,
+    defaultConfig: {}, configKind: "none", capabilities: ["ai.assist"], dependencies: [],
+    validateConfig: v => noConfig.parse(v),
+  },
+  {
     id: "quran-recitation", name: "Quran recitations",
     description: "A future audio plugin for short recitations. Reciter selection and licensed audio sourcing are not implemented yet.",
     category: "audio", version: 1, availability: "planned", defaultEnabled: false,
@@ -93,6 +146,9 @@ export function validatePluginUpdate(def: Definition, config: Config, enabled: b
   const parsed = def.validateConfig(config);
   if (enabled && def.configKind === "content" && !parsed.items?.length) {
     throw inputError("Add at least one text with a source before enabling this plugin.");
+  }
+  if (enabled && def.configKind === "news" && !parsed.feeds?.length) {
+    throw inputError("Add at least one news feed before enabling this plugin.");
   }
   return parsed;
 }

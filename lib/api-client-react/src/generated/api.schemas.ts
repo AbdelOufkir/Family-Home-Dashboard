@@ -114,6 +114,145 @@ export interface ContentItem {
   translation?: string;
 }
 
+export interface WeatherCurrent {
+  temperature: number;
+  feelsLike: number;
+  code: number;
+  description: string;
+  isDay: boolean;
+  windSpeed: number;
+  humidity: number;
+}
+
+export interface WeatherDay {
+  date: string;
+  high: number;
+  low: number;
+  code: number;
+  description: string;
+  precipitationChance: number;
+}
+
+export type WeatherUnits = typeof WeatherUnits[keyof typeof WeatherUnits];
+
+
+export const WeatherUnits = {
+  imperial: 'imperial',
+  metric: 'metric',
+} as const;
+
+export interface Weather {
+  location: string;
+  units: WeatherUnits;
+  current: WeatherCurrent;
+  daily: WeatherDay[];
+  updatedAt: string;
+}
+
+export interface NewsItem {
+  title: string;
+  source: string;
+  link: string;
+  /** @nullable */
+  publishedAt?: string | null;
+}
+
+export interface NewsFeedStatus {
+  name: string;
+  ok: boolean;
+}
+
+export interface News {
+  items: NewsItem[];
+  feeds: NewsFeedStatus[];
+  updatedAt: string;
+}
+
+export interface PathArrival {
+  headSign: string;
+  lineColor: string;
+  arrivalAt: string;
+}
+
+export type PathBoardDirection = typeof PathBoardDirection[keyof typeof PathBoardDirection];
+
+
+export const PathBoardDirection = {
+  ToNY: 'ToNY',
+  ToNJ: 'ToNJ',
+} as const;
+
+export interface PathBoard {
+  ok: boolean;
+  station: string;
+  stationName: string;
+  direction: PathBoardDirection;
+  arrivals: PathArrival[];
+}
+
+export interface NjtAdvisory {
+  text: string;
+  link: string;
+  /** @nullable */
+  publishedAt?: string | null;
+}
+
+export interface NjtBoard {
+  ok: boolean;
+  advisories: NjtAdvisory[];
+}
+
+export interface Commute {
+  path: PathBoard;
+  njt: NjtBoard;
+  updatedAt: string;
+}
+
+export interface FeedSource {
+  /**
+     * @minLength 1
+     * @maxLength 60
+     */
+  name: string;
+  /** @maxLength 500 */
+  url: string;
+}
+
+export type PluginConfigUnits = typeof PluginConfigUnits[keyof typeof PluginConfigUnits];
+
+
+export const PluginConfigUnits = {
+  imperial: 'imperial',
+  metric: 'metric',
+} as const;
+
+export type PluginConfigPathStation = typeof PluginConfigPathStation[keyof typeof PluginConfigPathStation];
+
+
+export const PluginConfigPathStation = {
+  NWK: 'NWK',
+  HAR: 'HAR',
+  JSQ: 'JSQ',
+  GRV: 'GRV',
+  NEW: 'NEW',
+  EXP: 'EXP',
+  HOB: 'HOB',
+  WTC: 'WTC',
+  CHR: 'CHR',
+  '09S': '09S',
+  '14S': '14S',
+  '23S': '23S',
+  '33S': '33S',
+} as const;
+
+export type PluginConfigPathDirection = typeof PluginConfigPathDirection[keyof typeof PluginConfigPathDirection];
+
+
+export const PluginConfigPathDirection = {
+  ToNY: 'ToNY',
+  ToNJ: 'ToNJ',
+} as const;
+
 export interface PluginConfig {
   /** @maxItems 30 */
   items?: ContentItem[];
@@ -134,6 +273,28 @@ export interface PluginConfig {
   volume?: number;
   /** @maxLength 35 */
   language?: string;
+  units?: PluginConfigUnits;
+  /**
+     * @minimum 1
+     * @maximum 7
+     */
+  days?: number;
+  /** @maxItems 5 */
+  feeds?: FeedSource[];
+  /**
+     * @minimum 1
+     * @maximum 20
+     */
+  maxItems?: number;
+  pathStation?: PluginConfigPathStation;
+  pathDirection?: PluginConfigPathDirection;
+  /**
+     * @maxItems 10
+     * @items.minLength 1
+     * @items.maxLength 40
+     */
+  keywords?: string[];
+  hideElevator?: boolean;
 }
 
 export interface PluginUpdate {
@@ -154,6 +315,7 @@ export const DashboardPluginCategory = {
   faith: 'faith',
   inspiration: 'inspiration',
   audio: 'audio',
+  information: 'information',
 } as const;
 
 export type DashboardPluginAvailability = typeof DashboardPluginAvailability[keyof typeof DashboardPluginAvailability];
@@ -171,6 +333,9 @@ export const DashboardPluginConfigKind = {
   none: 'none',
   content: 'content',
   reminders: 'reminders',
+  weather: 'weather',
+  news: 'news',
+  commute: 'commute',
 } as const;
 
 export interface DashboardPlugin {

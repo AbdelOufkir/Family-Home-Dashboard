@@ -99,9 +99,9 @@ export async function finishClassroomConsent(householdId: string, state: string,
   const account = z.object({ sub: z.string(), email: z.string().email(), email_verified: z.boolean() }).parse(await response.json());
   if (!account.email_verified) throw classroomFailure("Use a verified school Google account.", "permissions");
   await db.transaction(async tx => {
-    await tx.select().from(households).where(eq(households.id, householdId)).for("update");
+    await tx.select().from(households).where(eq(households.id, householdId));
     await requireClassroom(householdId);
-    const [member] = await tx.select().from(members).where(and(eq(members.householdId, householdId), eq(members.id, pending.memberId))).for("update");
+    const [member] = await tx.select().from(members).where(and(eq(members.householdId, householdId), eq(members.id, pending.memberId)));
     if (!member) throw classroomFailure("The selected child no longer exists.", "expired");
     const [other] = await tx.select().from(classroomConnections).where(and(
       eq(classroomConnections.householdId, householdId), eq(classroomConnections.accountId, account.sub),

@@ -351,6 +351,33 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/PrayerSchedule" }
+  /weather:
+    get:
+      operationId: getWeather
+      responses:
+        "200":
+          description: Current conditions and forecast for the household location
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Weather" }
+  /news:
+    get:
+      operationId: getNews
+      responses:
+        "200":
+          description: Recent headlines from the household's configured feeds
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/News" }
+  /commute:
+    get:
+      operationId: getCommute
+      responses:
+        "200":
+          description: Live PATH arrivals and NJ TRANSIT advisories for the household commute
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Commute" }
 components:
   schemas:
     ClassroomConnectInput:
@@ -407,6 +434,109 @@ components:
         text: { type: string, minLength: 1, maxLength: 3000 }
         source: { type: string, maxLength: 300 }
         translation: { type: string, maxLength: 3000 }
+    WeatherCurrent:
+      type: object
+      required: [temperature, feelsLike, code, description, isDay, windSpeed, humidity]
+      properties:
+        temperature: { type: number }
+        feelsLike: { type: number }
+        code: { type: integer }
+        description: { type: string }
+        isDay: { type: boolean }
+        windSpeed: { type: number }
+        humidity: { type: number }
+    WeatherDay:
+      type: object
+      required: [date, high, low, code, description, precipitationChance]
+      properties:
+        date: { type: string }
+        high: { type: number }
+        low: { type: number }
+        code: { type: integer }
+        description: { type: string }
+        precipitationChance: { type: number }
+    Weather:
+      type: object
+      required: [location, units, current, daily, updatedAt]
+      properties:
+        location: { type: string }
+        units: { type: string, enum: [imperial, metric] }
+        current: { $ref: "#/components/schemas/WeatherCurrent" }
+        daily:
+          type: array
+          items: { $ref: "#/components/schemas/WeatherDay" }
+        updatedAt: { type: string, format: date-time }
+    NewsItem:
+      type: object
+      required: [title, source, link]
+      properties:
+        title: { type: string }
+        source: { type: string }
+        link: { type: string }
+        publishedAt: { type: [string, "null"], format: date-time }
+    NewsFeedStatus:
+      type: object
+      required: [name, ok]
+      properties:
+        name: { type: string }
+        ok: { type: boolean }
+    News:
+      type: object
+      required: [items, feeds, updatedAt]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/NewsItem" }
+        feeds:
+          type: array
+          items: { $ref: "#/components/schemas/NewsFeedStatus" }
+        updatedAt: { type: string, format: date-time }
+    PathArrival:
+      type: object
+      required: [headSign, lineColor, arrivalAt]
+      properties:
+        headSign: { type: string }
+        lineColor: { type: string }
+        arrivalAt: { type: string, format: date-time }
+    PathBoard:
+      type: object
+      required: [ok, station, stationName, direction, arrivals]
+      properties:
+        ok: { type: boolean }
+        station: { type: string }
+        stationName: { type: string }
+        direction: { type: string, enum: [ToNY, ToNJ] }
+        arrivals:
+          type: array
+          items: { $ref: "#/components/schemas/PathArrival" }
+    NjtAdvisory:
+      type: object
+      required: [text, link]
+      properties:
+        text: { type: string }
+        link: { type: string }
+        publishedAt: { type: [string, "null"], format: date-time }
+    NjtBoard:
+      type: object
+      required: [ok, advisories]
+      properties:
+        ok: { type: boolean }
+        advisories:
+          type: array
+          items: { $ref: "#/components/schemas/NjtAdvisory" }
+    Commute:
+      type: object
+      required: [path, njt, updatedAt]
+      properties:
+        path: { $ref: "#/components/schemas/PathBoard" }
+        njt: { $ref: "#/components/schemas/NjtBoard" }
+        updatedAt: { type: string, format: date-time }
+    FeedSource:
+      type: object
+      required: [name, url]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+        url: { type: string, maxLength: 500 }
     PluginConfig:
       type: object
       properties:
@@ -418,6 +548,20 @@ components:
         leadMinutes: { type: integer, minimum: 0, maximum: 60 }
         volume: { type: number, minimum: 0, maximum: 1 }
         language: { type: string, maxLength: 35 }
+        units: { type: string, enum: [imperial, metric] }
+        days: { type: integer, minimum: 1, maximum: 7 }
+        feeds:
+          type: array
+          maxItems: 5
+          items: { $ref: "#/components/schemas/FeedSource" }
+        maxItems: { type: integer, minimum: 1, maximum: 20 }
+        pathStation: { type: string, enum: [NWK, HAR, JSQ, GRV, NEW, EXP, HOB, WTC, CHR, "09S", "14S", "23S", "33S"] }
+        pathDirection: { type: string, enum: [ToNY, ToNJ] }
+        keywords:
+          type: array
+          maxItems: 10
+          items: { type: string, minLength: 1, maxLength: 40 }
+        hideElevator: { type: boolean }
     PluginUpdate:
       type: object
       required: [enabled, config]
@@ -439,13 +583,13 @@ components:
         id: { type: string }
         name: { type: string }
         description: { type: string }
-        category: { type: string, enum: [essentials, faith, inspiration, audio] }
+        category: { type: string, enum: [essentials, faith, inspiration, audio, information] }
         version: { type: integer }
         availability: { type: string, enum: [available, planned] }
         enabled: { type: boolean }
         order: { type: integer }
         config: { $ref: "#/components/schemas/PluginConfig" }
-        configKind: { type: string, enum: [none, content, reminders] }
+        configKind: { type: string, enum: [none, content, reminders, weather, news, commute] }
         capabilities:
           type: array
           items: { type: string }

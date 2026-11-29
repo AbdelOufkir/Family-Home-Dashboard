@@ -1,5 +1,5 @@
-import { pgTable, integer, jsonb } from "drizzle-orm/pg-core";
-export const settings = pgTable("household_settings", {
+import { sqliteTable, integer, text } from "drizzle-orm/sqlite-core";
+export const settings = sqliteTable("household_settings", {
   id: integer("id").primaryKey().default(1),
-  value: jsonb("value").notNull(),
+  value: text("value", { mode: "json" }).notNull(),
 });

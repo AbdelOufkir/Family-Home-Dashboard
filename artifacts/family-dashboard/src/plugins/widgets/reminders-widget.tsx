@@ -1,4 +1,4 @@
-import { useAuth } from "@clerk/react";
+import { useAuth } from "@/lib/auth";
 import { useEventsQ, useTz } from "@/hooks/use-family";
 import { useAudioDevice } from "@/lib/audio";
 import { useEventReminders } from "@/lib/reminders";

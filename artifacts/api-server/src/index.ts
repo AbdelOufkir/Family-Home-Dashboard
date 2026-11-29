@@ -1,18 +1,30 @@
+import fs from "node:fs";
+import path from "node:path";
+import express from "express";
+import { runMigrations } from "@workspace/db";
 import app from "./app";
 import { logger } from "./lib/logger";
+import { pinConfigured } from "./lib/parent-auth";
 
-const rawPort = process.env["PORT"];
+const port = Number(process.env["PORT"] ?? 5000);
+if (Number.isNaN(port) || port <= 0) throw new Error(`Invalid PORT value: "${process.env["PORT"]}"`);
 
-if (!rawPort) {
-  throw new Error(
-    "PORT environment variable is required but was not provided.",
-  );
+// The bundle lives in artifacts/api-server/dist; migrations and the web build sit beside it in the repo.
+const here = typeof __dirname === "string" ? __dirname : process.cwd();
+const migrations = process.env.MIGRATIONS_DIR ?? path.resolve(here, "../../../lib/db/drizzle");
+const web = process.env.WEB_DIR ?? path.resolve(here, "../../family-dashboard/dist/public");
+
+await runMigrations(migrations);
+
+// One process serves the API and the dashboard, so the Pi needs no separate web server.
+if (fs.existsSync(path.join(web, "index.html"))) {
+  app.use(express.static(web, { index: false, maxAge: "1h" }));
+  app.get(/^\/(?!api\/).*/, (_req, res) => { res.sendFile(path.join(web, "index.html")); });
+  logger.info({ web }, "Serving dashboard");
 }
 
-const port = Number(rawPort);
-
-if (Number.isNaN(port) || port <= 0) {
-  throw new Error(`Invalid PORT value: "${rawPort}"`);
+if (!pinConfigured()) {
+  logger.warn("PARENT_PIN is not set: anyone on your network can change the dashboard. Set PARENT_PIN to require a PIN.");
 }
 
 app.listen(port, (err) => {
@@ -20,6 +32,5 @@ app.listen(port, (err) => {
     logger.error({ err }, "Error listening on port");
     process.exit(1);
   }
-
   logger.info({ port }, "Server listening");
 });

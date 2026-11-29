@@ -121,13 +121,27 @@ export const listPluginsResponseConfigVolumeMax = 1;
 
 export const listPluginsResponseConfigLanguageMax = 35;
 
+export const listPluginsResponseConfigDaysMax = 7;
+
+export const listPluginsResponseConfigFeedsItemNameMax = 60;
+
+export const listPluginsResponseConfigFeedsItemUrlMax = 500;
+
+export const listPluginsResponseConfigFeedsMax = 5;
+
+export const listPluginsResponseConfigMaxItemsMax = 20;
+
+export const listPluginsResponseConfigKeywordsItemMax = 40;
+
+export const listPluginsResponseConfigKeywordsMax = 10;
+
 
 
 export const ListPluginsResponseItem = zod.object({
   "id": zod.string(),
   "name": zod.string(),
   "description": zod.string(),
-  "category": zod.enum(['essentials', 'faith', 'inspiration', 'audio']),
+  "category": zod.enum(['essentials', 'faith', 'inspiration', 'audio', 'information']),
   "version": zod.number().int(),
   "availability": zod.enum(['available', 'planned']),
   "enabled": zod.boolean(),
@@ -141,9 +155,20 @@ export const ListPluginsResponseItem = zod.object({
   "rotationSeconds": zod.number().int().min(listPluginsResponseConfigRotationSecondsMin).max(listPluginsResponseConfigRotationSecondsMax).optional(),
   "leadMinutes": zod.number().int().min(listPluginsResponseConfigLeadMinutesMin).max(listPluginsResponseConfigLeadMinutesMax).optional(),
   "volume": zod.number().min(listPluginsResponseConfigVolumeMin).max(listPluginsResponseConfigVolumeMax).optional(),
-  "language": zod.string().max(listPluginsResponseConfigLanguageMax).optional()
+  "language": zod.string().max(listPluginsResponseConfigLanguageMax).optional(),
+  "units": zod.enum(['imperial', 'metric']).optional(),
+  "days": zod.number().int().min(1).max(listPluginsResponseConfigDaysMax).optional(),
+  "feeds": zod.array(zod.object({
+  "name": zod.string().min(1).max(listPluginsResponseConfigFeedsItemNameMax),
+  "url": zod.string().max(listPluginsResponseConfigFeedsItemUrlMax)
+})).max(listPluginsResponseConfigFeedsMax).optional(),
+  "maxItems": zod.number().int().min(1).max(listPluginsResponseConfigMaxItemsMax).optional(),
+  "pathStation": zod.enum(['NWK', 'HAR', 'JSQ', 'GRV', 'NEW', 'EXP', 'HOB', 'WTC', 'CHR', '09S', '14S', '23S', '33S']).optional(),
+  "pathDirection": zod.enum(['ToNY', 'ToNJ']).optional(),
+  "keywords": zod.array(zod.string().min(1).max(listPluginsResponseConfigKeywordsItemMax)).max(listPluginsResponseConfigKeywordsMax).optional(),
+  "hideElevator": zod.boolean().optional()
 }),
-  "configKind": zod.enum(['none', 'content', 'reminders']),
+  "configKind": zod.enum(['none', 'content', 'reminders', 'weather', 'news', 'commute']),
   "capabilities": zod.array(zod.string()),
   "dependencies": zod.array(zod.string())
 })
@@ -177,13 +202,27 @@ export const reorderPluginsResponseConfigVolumeMax = 1;
 
 export const reorderPluginsResponseConfigLanguageMax = 35;
 
+export const reorderPluginsResponseConfigDaysMax = 7;
+
+export const reorderPluginsResponseConfigFeedsItemNameMax = 60;
+
+export const reorderPluginsResponseConfigFeedsItemUrlMax = 500;
+
+export const reorderPluginsResponseConfigFeedsMax = 5;
+
+export const reorderPluginsResponseConfigMaxItemsMax = 20;
+
+export const reorderPluginsResponseConfigKeywordsItemMax = 40;
+
+export const reorderPluginsResponseConfigKeywordsMax = 10;
+
 
 
 export const ReorderPluginsResponseItem = zod.object({
   "id": zod.string(),
   "name": zod.string(),
   "description": zod.string(),
-  "category": zod.enum(['essentials', 'faith', 'inspiration', 'audio']),
+  "category": zod.enum(['essentials', 'faith', 'inspiration', 'audio', 'information']),
   "version": zod.number().int(),
   "availability": zod.enum(['available', 'planned']),
   "enabled": zod.boolean(),
@@ -197,9 +236,20 @@ export const ReorderPluginsResponseItem = zod.object({
   "rotationSeconds": zod.number().int().min(reorderPluginsResponseConfigRotationSecondsMin).max(reorderPluginsResponseConfigRotationSecondsMax).optional(),
   "leadMinutes": zod.number().int().min(reorderPluginsResponseConfigLeadMinutesMin).max(reorderPluginsResponseConfigLeadMinutesMax).optional(),
   "volume": zod.number().min(reorderPluginsResponseConfigVolumeMin).max(reorderPluginsResponseConfigVolumeMax).optional(),
-  "language": zod.string().max(reorderPluginsResponseConfigLanguageMax).optional()
+  "language": zod.string().max(reorderPluginsResponseConfigLanguageMax).optional(),
+  "units": zod.enum(['imperial', 'metric']).optional(),
+  "days": zod.number().int().min(1).max(reorderPluginsResponseConfigDaysMax).optional(),
+  "feeds": zod.array(zod.object({
+  "name": zod.string().min(1).max(reorderPluginsResponseConfigFeedsItemNameMax),
+  "url": zod.string().max(reorderPluginsResponseConfigFeedsItemUrlMax)
+})).max(reorderPluginsResponseConfigFeedsMax).optional(),
+  "maxItems": zod.number().int().min(1).max(reorderPluginsResponseConfigMaxItemsMax).optional(),
+  "pathStation": zod.enum(['NWK', 'HAR', 'JSQ', 'GRV', 'NEW', 'EXP', 'HOB', 'WTC', 'CHR', '09S', '14S', '23S', '33S']).optional(),
+  "pathDirection": zod.enum(['ToNY', 'ToNJ']).optional(),
+  "keywords": zod.array(zod.string().min(1).max(reorderPluginsResponseConfigKeywordsItemMax)).max(reorderPluginsResponseConfigKeywordsMax).optional(),
+  "hideElevator": zod.boolean().optional()
 }),
-  "configKind": zod.enum(['none', 'content', 'reminders']),
+  "configKind": zod.enum(['none', 'content', 'reminders', 'weather', 'news', 'commute']),
   "capabilities": zod.array(zod.string()),
   "dependencies": zod.array(zod.string())
 })
@@ -229,6 +279,20 @@ export const updatePluginBodyConfigVolumeMax = 1;
 
 export const updatePluginBodyConfigLanguageMax = 35;
 
+export const updatePluginBodyConfigDaysMax = 7;
+
+export const updatePluginBodyConfigFeedsItemNameMax = 60;
+
+export const updatePluginBodyConfigFeedsItemUrlMax = 500;
+
+export const updatePluginBodyConfigFeedsMax = 5;
+
+export const updatePluginBodyConfigMaxItemsMax = 20;
+
+export const updatePluginBodyConfigKeywordsItemMax = 40;
+
+export const updatePluginBodyConfigKeywordsMax = 10;
+
 
 
 export const UpdatePluginBody = zod.object({
@@ -242,7 +306,18 @@ export const UpdatePluginBody = zod.object({
   "rotationSeconds": zod.number().int().min(updatePluginBodyConfigRotationSecondsMin).max(updatePluginBodyConfigRotationSecondsMax).optional(),
   "leadMinutes": zod.number().int().min(updatePluginBodyConfigLeadMinutesMin).max(updatePluginBodyConfigLeadMinutesMax).optional(),
   "volume": zod.number().min(updatePluginBodyConfigVolumeMin).max(updatePluginBodyConfigVolumeMax).optional(),
-  "language": zod.string().max(updatePluginBodyConfigLanguageMax).optional()
+  "language": zod.string().max(updatePluginBodyConfigLanguageMax).optional(),
+  "units": zod.enum(['imperial', 'metric']).optional(),
+  "days": zod.number().int().min(1).max(updatePluginBodyConfigDaysMax).optional(),
+  "feeds": zod.array(zod.object({
+  "name": zod.string().min(1).max(updatePluginBodyConfigFeedsItemNameMax),
+  "url": zod.string().max(updatePluginBodyConfigFeedsItemUrlMax)
+})).max(updatePluginBodyConfigFeedsMax).optional(),
+  "maxItems": zod.number().int().min(1).max(updatePluginBodyConfigMaxItemsMax).optional(),
+  "pathStation": zod.enum(['NWK', 'HAR', 'JSQ', 'GRV', 'NEW', 'EXP', 'HOB', 'WTC', 'CHR', '09S', '14S', '23S', '33S']).optional(),
+  "pathDirection": zod.enum(['ToNY', 'ToNJ']).optional(),
+  "keywords": zod.array(zod.string().min(1).max(updatePluginBodyConfigKeywordsItemMax)).max(updatePluginBodyConfigKeywordsMax).optional(),
+  "hideElevator": zod.boolean().optional()
 })
 })
 
@@ -265,13 +340,27 @@ export const updatePluginResponseConfigVolumeMax = 1;
 
 export const updatePluginResponseConfigLanguageMax = 35;
 
+export const updatePluginResponseConfigDaysMax = 7;
+
+export const updatePluginResponseConfigFeedsItemNameMax = 60;
+
+export const updatePluginResponseConfigFeedsItemUrlMax = 500;
+
+export const updatePluginResponseConfigFeedsMax = 5;
+
+export const updatePluginResponseConfigMaxItemsMax = 20;
+
+export const updatePluginResponseConfigKeywordsItemMax = 40;
+
+export const updatePluginResponseConfigKeywordsMax = 10;
+
 
 
 export const UpdatePluginResponse = zod.object({
   "id": zod.string(),
   "name": zod.string(),
   "description": zod.string(),
-  "category": zod.enum(['essentials', 'faith', 'inspiration', 'audio']),
+  "category": zod.enum(['essentials', 'faith', 'inspiration', 'audio', 'information']),
   "version": zod.number().int(),
   "availability": zod.enum(['available', 'planned']),
   "enabled": zod.boolean(),
@@ -285,9 +374,20 @@ export const UpdatePluginResponse = zod.object({
   "rotationSeconds": zod.number().int().min(updatePluginResponseConfigRotationSecondsMin).max(updatePluginResponseConfigRotationSecondsMax).optional(),
   "leadMinutes": zod.number().int().min(updatePluginResponseConfigLeadMinutesMin).max(updatePluginResponseConfigLeadMinutesMax).optional(),
   "volume": zod.number().min(updatePluginResponseConfigVolumeMin).max(updatePluginResponseConfigVolumeMax).optional(),
-  "language": zod.string().max(updatePluginResponseConfigLanguageMax).optional()
+  "language": zod.string().max(updatePluginResponseConfigLanguageMax).optional(),
+  "units": zod.enum(['imperial', 'metric']).optional(),
+  "days": zod.number().int().min(1).max(updatePluginResponseConfigDaysMax).optional(),
+  "feeds": zod.array(zod.object({
+  "name": zod.string().min(1).max(updatePluginResponseConfigFeedsItemNameMax),
+  "url": zod.string().max(updatePluginResponseConfigFeedsItemUrlMax)
+})).max(updatePluginResponseConfigFeedsMax).optional(),
+  "maxItems": zod.number().int().min(1).max(updatePluginResponseConfigMaxItemsMax).optional(),
+  "pathStation": zod.enum(['NWK', 'HAR', 'JSQ', 'GRV', 'NEW', 'EXP', 'HOB', 'WTC', 'CHR', '09S', '14S', '23S', '33S']).optional(),
+  "pathDirection": zod.enum(['ToNY', 'ToNJ']).optional(),
+  "keywords": zod.array(zod.string().min(1).max(updatePluginResponseConfigKeywordsItemMax)).max(updatePluginResponseConfigKeywordsMax).optional(),
+  "hideElevator": zod.boolean().optional()
 }),
-  "configKind": zod.enum(['none', 'content', 'reminders']),
+  "configKind": zod.enum(['none', 'content', 'reminders', 'weather', 'news', 'commute']),
   "capabilities": zod.array(zod.string()),
   "dependencies": zod.array(zod.string())
 })
@@ -769,6 +869,69 @@ export const GetPrayersResponse = zod.object({
   "nextPrayerAt": zod.string().datetime({"offset":true}),
   "sunrise": zod.string().datetime({"offset":true}),
   "hijriDate": zod.string()
+})
+
+
+export const GetWeatherResponse = zod.object({
+  "location": zod.string(),
+  "units": zod.enum(['imperial', 'metric']),
+  "current": zod.object({
+  "temperature": zod.number(),
+  "feelsLike": zod.number(),
+  "code": zod.number().int(),
+  "description": zod.string(),
+  "isDay": zod.boolean(),
+  "windSpeed": zod.number(),
+  "humidity": zod.number()
+}),
+  "daily": zod.array(zod.object({
+  "date": zod.string(),
+  "high": zod.number(),
+  "low": zod.number(),
+  "code": zod.number().int(),
+  "description": zod.string(),
+  "precipitationChance": zod.number()
+})),
+  "updatedAt": zod.string().datetime({"offset":true})
+})
+
+
+export const GetNewsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "title": zod.string(),
+  "source": zod.string(),
+  "link": zod.string(),
+  "publishedAt": zod.string().datetime({"offset":true}).nullish()
+})),
+  "feeds": zod.array(zod.object({
+  "name": zod.string(),
+  "ok": zod.boolean()
+})),
+  "updatedAt": zod.string().datetime({"offset":true})
+})
+
+
+export const GetCommuteResponse = zod.object({
+  "path": zod.object({
+  "ok": zod.boolean(),
+  "station": zod.string(),
+  "stationName": zod.string(),
+  "direction": zod.enum(['ToNY', 'ToNJ']),
+  "arrivals": zod.array(zod.object({
+  "headSign": zod.string(),
+  "lineColor": zod.string(),
+  "arrivalAt": zod.string().datetime({"offset":true})
+}))
+}),
+  "njt": zod.object({
+  "ok": zod.boolean(),
+  "advisories": zod.array(zod.object({
+  "text": zod.string(),
+  "link": zod.string(),
+  "publishedAt": zod.string().datetime({"offset":true}).nullish()
+}))
+}),
+  "updatedAt": zod.string().datetime({"offset":true})
 })
 
 

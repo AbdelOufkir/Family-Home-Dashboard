@@ -1,7 +1,7 @@
-import { pgTable, text, jsonb, boolean, timestamp } from "drizzle-orm/pg-core";
-export const households = pgTable("households", {
+import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
+export const households = sqliteTable("households", {
   id: text("id").primaryKey(),
-  preferences: jsonb("preferences").notNull(),
-  onboarded: boolean("onboarded").notNull().default(false),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  preferences: text("preferences", { mode: "json" }).notNull(),
+  onboarded: integer("onboarded", { mode: "boolean" }).notNull().default(false),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
 });

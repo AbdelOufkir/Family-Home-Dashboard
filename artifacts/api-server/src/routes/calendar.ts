@@ -22,7 +22,7 @@ router.post("/events", async (req, res): Promise<void> => {
   if (p.data.memberId !== null && !(await db.select().from(members).where(and(eq(members.id, p.data.memberId), eq(members.householdId, req.householdId)))).length) {
     res.status(400).json({ error: "Choose an existing family member." }); return;
   }
-  const [row] = await db.insert(events).values({ ...p.data, householdId: req.householdId }).returning();
+  const [row] = await db.insert(events).values({ ...p.data, startAt: new Date(p.data.startAt).toISOString(), endAt: new Date(p.data.endAt).toISOString(), householdId: req.householdId }).returning();
   res.status(201).json(s.CreateEventResponse.parse(eventJson(row!)));
 });
 router.put("/events/:id", async (req, res): Promise<void> => {
@@ -35,7 +35,7 @@ router.put("/events/:id", async (req, res): Promise<void> => {
   if (p.data.memberId !== null && !(await db.select().from(members).where(and(eq(members.id, p.data.memberId), eq(members.householdId, req.householdId)))).length) {
     res.status(400).json({ error: "Choose an existing family member." }); return;
   }
-  const [row] = await db.update(events).set(p.data).where(and(eq(events.id, id.data.id), eq(events.householdId, req.householdId))).returning();
+  const [row] = await db.update(events).set({ ...p.data, startAt: new Date(p.data.startAt).toISOString(), endAt: new Date(p.data.endAt).toISOString() }).where(and(eq(events.id, id.data.id), eq(events.householdId, req.householdId))).returning();
   if (!row) { res.status(404).json({ error: "Event not found." }); return; }
   res.json(s.UpdateEventResponse.parse(eventJson(row)));
 });
