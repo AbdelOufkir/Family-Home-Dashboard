@@ -1,9 +1,9 @@
 # Google Classroom homework plugin
 
-> **Deployed in the cloud:** use your own service address wherever a
-> callback address is needed (see "Google Classroom" in `docs/DEPLOY.md`).
-> The Replit addresses in older text below are examples only. Sakina has one
-> household and a parent PIN, so "sign in" below means entering the parent PIN.
+> Google only redirects to an `https` address, so this needs the app deployed
+> at a public address (see `docs/DEPLOY.md`). Sakina has one household and a
+> parent PIN, so "sign in" below means entering the parent PIN. Replace
+> `YOUR-SERVICE.onrender.com` with your own address throughout.
 
 Classroom is an optional plugin that feeds Schoolwork. Each child's school
 Google account is authorized separately from the parent Gmail/Calendar
@@ -32,7 +32,7 @@ configured for Sakina. No additional client secret is needed.
    minors, can require approval from the school's Google Workspace
    administrator. Test-user registration does not override school policy.
 5. General public availability may require Google OAuth app verification.
-   Replit publishing does not grant Google approval.
+   Deploying the app does not grant Google approval.
 
 ## Household setup
 
@@ -77,10 +77,10 @@ Tokens and PKCE verifiers are encrypted with household/member-specific
 authenticated context. OAuth state is single-use, short-lived and bound to
 the signed-in household and selected child.
 
-## Production
+## Redirect address
 
-After obtaining the verified published URL, register its
-`/api/integrations/classroom/callback` as an additional redirect URI. Classroom
-derives its callback from the **production** `GOOGLE_REDIRECT_URI` configured
-for the existing Google connection; never point production at the development
-callback.
+Classroom's callback is your deployed service address plus
+`/api/integrations/classroom/callback`. Register it as an additional redirect
+URI on the same OAuth client. The app derives it from `GOOGLE_REDIRECT_URI`, so
+set that variable to your deployed address first. If the service address
+changes, register the new callbacks and update the variable.

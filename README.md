@@ -1,15 +1,15 @@
 # Sakina family dashboard
 
-A self-hosted household display for a wall-mounted screen, built to run on a
-Raspberry Pi. One Node process serves the API and the dashboard, and all data
-lives in one SQLite file.
+A household display for a wall-mounted screen. One Node process serves the API
+and the dashboard, with all data in one SQLite (libsql) database. Deploy it to a
+host and show it on a Raspberry Pi's browser, or run the whole thing on the Pi.
 
 **Modules** (each can be switched on or off in Settings, and reordered):
 
 - Clock and Hijri date, and calculated **prayer times** with a next-prayer countdown
 - **Family calendar** (daily and weekly, `.ics` import) and audible event reminders
 - **Schoolwork** per child, with deadlines and urgency
-- **Google Calendar** and **Google Classroom** (per-child, read-only). Needs Google setup, and does not yet work on a Pi. See [docs/RASPBERRY-PI.md](docs/RASPBERRY-PI.md#google-sign-in).
+- **Google Calendar** and **Google Classroom** (per-child, read-only). Needs Google setup and a public `https` address. See [docs/DEPLOY.md](docs/DEPLOY.md#google-classroom-and-calendar).
 - **Weather** (Open-Meteo), **local news** (RSS/Atom feeds you add) and a **commute board**: live PATH arrivals plus NJ TRANSIT Northeast Corridor advisories
 - Text collections (adhkar, Islamic texts, book quotes)
 - An **AI assistant** slot, planned and not yet functional
@@ -40,6 +40,7 @@ pnpm --filter @workspace/api-server run test      # API tests, on a throwaway da
 
 ## Documentation
 
+- [docs/DEPLOY.md](docs/DEPLOY.md): deploy to the cloud, show it on the Pi, Google Classroom
 - [docs/RASPBERRY-PI.md](docs/RASPBERRY-PI.md): install, service, kiosk, backups, known limits
 - [docs/PLUGIN-DEVELOPMENT.md](docs/PLUGIN-DEVELOPMENT.md): architecture, access rules, how to add a module
 - [docs/GOOGLE-SETUP.md](docs/GOOGLE-SETUP.md) and [docs/CLASSROOM-SETUP.md](docs/CLASSROOM-SETUP.md): Google credentials

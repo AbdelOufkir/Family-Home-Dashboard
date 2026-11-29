@@ -114,9 +114,9 @@ Microsoft is still planned. To add another live provider:
 8. Test two different households, expired authorization, reconnection,
    disconnection, and attempted cross-household record access.
 
-Do not use the project owner's Replit connector as the account for all
-dashboard users. A developer connection does not establish an end user's
-authorization.
+Do not use the developer's or project owner's own Google connection as the
+account for all dashboard users. A developer connection does not establish an
+end user's authorization.
 
 ## Access and isolation rules
 

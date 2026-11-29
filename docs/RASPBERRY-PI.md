@@ -129,22 +129,12 @@ To run the app in the cloud and use the Pi only as a display, see `docs/DEPLOY.m
 
 ## Google sign-in
 
-Calendar and Classroom use Google OAuth, and **this is not solved on the Pi**.
-Google only accepts an `https` redirect address (the code enforces it), and
-`http://raspberrypi.local:5000` is not one. The options, none implemented yet:
-
-1. Give the Pi a real `https` address, for example a domain pointing at it
-   through a tunnel such as Cloudflare Tunnel, and register that callback
-   address with Google. Publicly exposing only the OAuth callback path, not the
-   whole dashboard, is the safer shape.
-2. Use Google's "desktop app" OAuth flow, which allows `http://localhost`
-   redirects, and complete consent in a browser on the Pi itself.
-3. Use iCalendar (`.ics`) import for the calendar in the meantime. That works
-   with no Google setup. Classroom has no equivalent.
-
-Whichever you choose, the credentials (`GOOGLE_CLIENT_ID`,
-`GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`) go in `/etc/sakina.env`, and
-`docs/GOOGLE-SETUP.md` and `docs/CLASSROOM-SETUP.md` describe the Google side.
+Calendar and Classroom use Google OAuth, which only accepts an `https` redirect
+address (the code enforces it). A Pi serving `http://raspberrypi.local:5000`
+cannot use it. Deploy the app at a public `https` address as described in
+`docs/DEPLOY.md` and use the Pi as the display for that address. If you must
+run it on the Pi itself, the options are an `https` tunnel (for example
+Cloudflare Tunnel) or `.ics` calendar import. Classroom has no equivalent.
 
 ## Backups and updates
 
