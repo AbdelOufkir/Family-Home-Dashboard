@@ -53,3 +53,9 @@ Thumbs.db
 # Replit
 .cache/
 .local/
+
+.test-build
+.test-data
+data/
+*.db
+*.db-*

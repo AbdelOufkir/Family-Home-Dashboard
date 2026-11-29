@@ -57,7 +57,7 @@ router.delete("/integrations/classroom/:memberId", async (req, res): Promise<voi
   if (!p.success) throw inputError("Choose a valid family member.");
   await requireClassroomMember(req.householdId, p.data.memberId);
   await db.transaction(async tx => {
-    await tx.select().from(households).where(eq(households.id, req.householdId)).for("update");
+    await tx.select().from(households).where(eq(households.id, req.householdId));
     await tx.delete(classroomConnections).where(and(
       eq(classroomConnections.householdId, req.householdId), eq(classroomConnections.memberId, p.data.memberId),
     ));

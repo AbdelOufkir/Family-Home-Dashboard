@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Loader2, Plus, Trash2 } from "lucide-react";
-import type { ContentItem, DashboardPlugin, PluginConfig } from "@workspace/api-client-react";
+import type { ContentItem, DashboardPlugin, FeedSource, PluginConfig } from "@workspace/api-client-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -100,8 +100,152 @@ function ReminderEditor({ plugin, pending, onSave }: { plugin: DashboardPlugin; 
   );
 }
 
+const SELECT = "w-full rounded-md border border-input bg-background px-3 py-2 text-sm";
+
+function WeatherEditor({ plugin, pending, onSave }: { plugin: DashboardPlugin; pending: boolean; onSave: Save }) {
+  const [units, setUnits] = useState<"imperial" | "metric">(plugin.config.units ?? "imperial");
+  const [days, setDays] = useState(String(plugin.config.days ?? 5));
+  const [err, setErr] = useState("");
+  const save = () => {
+    const d = Number(days);
+    if (!Number.isInteger(d) || d < 1 || d > 7) return setErr("Forecast days must be a whole number from 1 to 7.");
+    setErr("");
+    onSave({ units, days: d });
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-xs text-muted-foreground">Weather comes from Open-Meteo for the location in your household settings. Change the location there, not here.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <F label="Units">
+          <select className={SELECT} value={units} onChange={(e) => setUnits(e.target.value as "imperial" | "metric")} data-testid="select-weather-units">
+            <option value="imperial">°F, mph</option>
+            <option value="metric">°C, km/h</option>
+          </select>
+        </F>
+        <F label="Forecast days">
+          <Input inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} data-testid="input-weather-days" />
+        </F>
+        <div className="flex items-end">
+          <Button type="button" onClick={save} disabled={pending} className="w-full" data-testid="button-save-config-weather">
+            {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save weather settings"}
+          </Button>
+        </div>
+      </div>
+      {err && <p className="text-sm text-destructive">{err}</p>}
+    </div>
+  );
+}
+
+function NewsEditor({ plugin, pending, onSave }: { plugin: DashboardPlugin; pending: boolean; onSave: Save }) {
+  const [feeds, setFeeds] = useState<FeedSource[]>(plugin.config.feeds ?? []);
+  const [maxItems, setMaxItems] = useState(String(plugin.config.maxItems ?? 10));
+  const [rotation, setRotation] = useState(String(plugin.config.rotationSeconds ?? 15));
+  const [err, setErr] = useState("");
+  const patch = (i: number, k: keyof FeedSource, v: string) => setFeeds((xs) => xs.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
+  const save = () => {
+    const m = Number(maxItems), r = Number(rotation);
+    if (!Number.isInteger(m) || m < 1 || m > 20) return setErr("Headlines must be a whole number from 1 to 20.");
+    if (!Number.isInteger(r) || r < 10 || r > 3600) return setErr("Rotation must be between 10 and 3600 seconds.");
+    const clean = feeds.map((f) => ({ name: f.name.trim(), url: f.url.trim() })).filter((f) => f.name || f.url);
+    if (clean.some((f) => !f.name || !/^https?:\/\//i.test(f.url))) return setErr("Give every feed a name and a full web address starting with https://.");
+    if (plugin.enabled && clean.length === 0) return setErr("An enabled module needs at least one feed. Add one or switch the module off first.");
+    setErr("");
+    onSave({ feeds: clean, maxItems: m, rotationSeconds: r });
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-xs text-muted-foreground">Add up to 5 RSS or Atom feeds. Sakina fetches them from the server and shows plain-text headlines only. For example, a Google News search feed: https://news.google.com/rss/search?q=Jersey+City+NJ&amp;hl=en-US&amp;gl=US&amp;ceid=US:en</p>
+      {feeds.length === 0 && <div className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">No feeds yet.</div>}
+      {feeds.map((f, i) => (
+        <div key={i} className="grid gap-2 rounded-xl border border-border bg-background/40 p-3 sm:grid-cols-[1fr_2fr_auto]" data-testid={`row-feed-${i}`}>
+          <Input maxLength={60} placeholder="Name" value={f.name} onChange={(e) => patch(i, "name", e.target.value)} data-testid={`input-feed-name-${i}`} />
+          <Input maxLength={500} placeholder="https://…" value={f.url} onChange={(e) => patch(i, "url", e.target.value)} data-testid={`input-feed-url-${i}`} />
+          <button type="button" onClick={() => setFeeds((xs) => xs.filter((_, j) => j !== i))} className="justify-self-end rounded-full p-2 text-muted-foreground hover:bg-muted hover:text-destructive" aria-label="Remove feed" data-testid={`button-remove-feed-${i}`}>
+            <Trash2 className="h-4 w-4" />
+          </button>
+        </div>
+      ))}
+      <div className="flex flex-wrap items-end gap-3">
+        <Button type="button" variant="outline" disabled={feeds.length >= 5} onClick={() => setFeeds((xs) => [...xs, { name: "", url: "" }])} data-testid="button-add-feed">
+          <Plus className="h-4 w-4" /> Add feed
+        </Button>
+        <div className="w-32"><F label="Headlines"><Input inputMode="numeric" value={maxItems} onChange={(e) => setMaxItems(e.target.value)} data-testid="input-news-max" /></F></div>
+        <div className="w-40"><F label="Rotate every (s)"><Input inputMode="numeric" value={rotation} onChange={(e) => setRotation(e.target.value)} data-testid="input-news-rotation" /></F></div>
+        <Button type="button" onClick={save} disabled={pending} className="ml-auto" data-testid="button-save-config-local-news">
+          {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save news settings"}
+        </Button>
+      </div>
+      {err && <p className="text-sm text-destructive">{err}</p>}
+    </div>
+  );
+}
+
+const PATH_STATIONS = [
+  ["NWK", "Newark"], ["HAR", "Harrison"], ["JSQ", "Journal Square"], ["GRV", "Grove Street"], ["NEW", "Newport"],
+  ["EXP", "Exchange Place"], ["HOB", "Hoboken"], ["WTC", "World Trade Center"], ["CHR", "Christopher Street"],
+  ["09S", "9th Street"], ["14S", "14th Street"], ["23S", "23rd Street"], ["33S", "33rd Street"],
+] as const;
+
+function CommuteEditor({ plugin, pending, onSave }: { plugin: DashboardPlugin; pending: boolean; onSave: Save }) {
+  const [station, setStation] = useState<string>(plugin.config.pathStation ?? "NWK");
+  const [direction, setDirection] = useState<"ToNY" | "ToNJ">(plugin.config.pathDirection ?? "ToNY");
+  const [keywords, setKeywords] = useState((plugin.config.keywords ?? []).join(", "));
+  const [hideElevator, setHideElevator] = useState(plugin.config.hideElevator ?? true);
+  const [maxItems, setMaxItems] = useState(String(plugin.config.maxItems ?? 3));
+  const [err, setErr] = useState("");
+  const save = () => {
+    const words = keywords.split(",").map((k) => k.trim()).filter(Boolean);
+    const n = Number(maxItems);
+    if (words.length > 10 || words.some((w) => w.length > 40)) return setErr("Use up to 10 keywords of at most 40 characters.");
+    if (!Number.isInteger(n) || n < 1 || n > 10) return setErr("Advisories must be a whole number from 1 to 10.");
+    setErr("");
+    onSave({ pathStation: station as (typeof PATH_STATIONS)[number][0], pathDirection: direction, keywords: words, hideElevator, maxItems: n });
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-xs text-muted-foreground">
+        PATH shows live arrivals from the Port Authority's own public feed. It is not an official, documented service and could change. NJ TRANSIT shows service advisories that mention your keywords, such as your line and stations. NJ TRANSIT live train times are not included; they need NJ TRANSIT developer credentials.
+      </p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <F label="PATH station">
+          <select className={SELECT} value={station} onChange={(e) => setStation(e.target.value)} data-testid="select-path-station">
+            {PATH_STATIONS.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+          </select>
+        </F>
+        <F label="Direction">
+          <select className={SELECT} value={direction} onChange={(e) => setDirection(e.target.value as "ToNY" | "ToNJ")} data-testid="select-path-direction">
+            <option value="ToNY">Toward New York</option>
+            <option value="ToNJ">Toward New Jersey</option>
+          </select>
+        </F>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-[2fr_1fr]">
+        <F label="NJ TRANSIT keywords (comma separated)">
+          <Input value={keywords} onChange={(e) => setKeywords(e.target.value)} placeholder="Northeast Corridor, Edison, Newark Penn" data-testid="input-commute-keywords" />
+        </F>
+        <F label="Advisories">
+          <Input inputMode="numeric" value={maxItems} onChange={(e) => setMaxItems(e.target.value)} data-testid="input-commute-max" />
+        </F>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <label className="inline-flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={hideElevator} onChange={(e) => setHideElevator(e.target.checked)} className="h-4 w-4 accent-[hsl(var(--primary))]" data-testid="check-hide-elevator" />
+          Hide elevator and escalator notices
+        </label>
+        <Button type="button" onClick={save} disabled={pending} data-testid="button-save-config-commute">
+          {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save commute settings"}
+        </Button>
+      </div>
+      {err && <p className="text-sm text-destructive">{err}</p>}
+    </div>
+  );
+}
+
 export function PluginConfigEditor(props: { plugin: DashboardPlugin; pending: boolean; onSave: Save }) {
   if (props.plugin.configKind === "content") return <ContentEditor {...props} />;
   if (props.plugin.configKind === "reminders") return <ReminderEditor {...props} />;
+  if (props.plugin.configKind === "weather") return <WeatherEditor {...props} />;
+  if (props.plugin.configKind === "news") return <NewsEditor {...props} />;
+  if (props.plugin.configKind === "commute") return <CommuteEditor {...props} />;
   return null;
 }

@@ -3,13 +3,14 @@
 ## Product contract
 
 Sakina is a household dashboard assembled from optional plugins, rather than
-a fixed page with feature flags scattered throughout it. A user signs in,
-sets up a household, chooses modules, and uses that same account on a display
-and a phone. Separate users do not share settings, events, assignments,
-members, plugin configuration, or imported calendar records.
+a fixed page with feature flags scattered throughout it. It is self-hosted on
+one device (a Raspberry Pi or any computer) and serves **one household**. A
+parent sets up the household, chooses modules, and uses the same dashboard on
+a wall display and a phone.
 
-The public sample household is read-only. Existing sample data is preserved.
-New accounts start without the sample family's events or schoolwork.
+Anyone on the network can view the dashboard. Changing anything requires the
+parent PIN (`PARENT_PIN`). With no PIN configured the device is open to
+everyone on the network, and the server logs a warning at start-up.
 Household invitations and parent/child account permissions are not implemented;
 the family-member records are labels, not login accounts.
 
@@ -21,7 +22,10 @@ the family-member records are labels, not login accounts.
   event reminders without deleting events.
 - Reviewed, bundled widget implementations. This is not a marketplace for
   installing arbitrary third-party JavaScript or server code.
-- Account-scoped persistence and session-derived database filtering.
+- A single local household, with every record still carrying a household
+  predicate so data can never be read across scopes.
+- Information plugins fetched on the server and cached: weather, local news
+  and a commute board with live PATH arrivals (see below).
 - A separate provider-adapter contract for integrations.
 - Text collections for adhkar, Islamic texts and book quotes.
 - Browser speech reminders, subject to browser permission and page lifecycle.
@@ -114,23 +118,78 @@ Do not use the project owner's Replit connector as the account for all
 dashboard users. A developer connection does not establish an end user's
 authorization.
 
-## Isolation rules
+## Access and isolation rules
 
-- Clerk verifies the session. Middleware derives the household ID from the
-  verified user, never from a query parameter, form value, or custom header.
-- Every member, event and assignment query and mutation includes the household
-  predicate. A valid record ID alone is not authorization.
+- The server fixes the household ID (`home`) in middleware. It never comes
+  from a query parameter, form value, or custom header.
+- Reads are open to the network. Every non-read request needs the parent
+  session, a signed cookie issued after the PIN is entered
+  (`POST /api/auth/login`). PIN guessing is limited to 5 failures per client
+  per 15 minutes. Sessions last 30 days and are signed with `SESSION_SECRET`.
+- Every member, event and assignment query and mutation still includes the
+  household predicate. A valid record ID alone is not authorization.
 - Validate referenced member IDs within the same household.
-- The old singleton preferences are only the public demo's preferences.
-  Real users use their private household profile.
-- Clear and remount user-scoped client caches on account changes; abort old
-  in-flight requests so an earlier session cannot populate the next session.
-- Keep private responses `no-store` and do not cache them at a public CDN.
+- Clear and remount client caches when the parent signs in or out.
+- Keep responses `no-store`.
 - New tables, exports, background jobs and integration callbacks must carry
-  the same isolation boundary.
+  the same household predicate.
+
+## Information plugins
+
+`weather`, `local-news` and `commute` show data that lives outside the
+household. They share these rules:
+
+- **The browser never calls a third party.** The server fetches, validates and
+  caches the data (weather 10 minutes, news 10 minutes, PATH 20 seconds, NJ
+  TRANSIT advisories 5 minutes) and the widget reads `/api/weather`, `/api/news`
+  and `/api/commute`. If an
+  upstream fails, the last good answer up to an hour old is served instead.
+- **Outbound fetches are guarded** (`lib/external.ts`). Only http(s) addresses
+  with no embedded credentials are allowed. Every address and every redirect
+  hop is resolved and refused if it points at a loopback, private, link-local
+  or otherwise non-public range, so a configured feed cannot probe the home
+  network. Responses are capped at 2 MB with a 10 second timeout. Feed
+  addresses are checked when saved and again when fetched.
+- **Feed content is text.** Titles and advisories are reduced to plain text,
+  and links must be http(s). Nothing from a feed is rendered as HTML.
+- **No credentials in plugin configuration.** None of these plugins needs a key.
+
+| Plugin | Source | Configuration |
+|---|---|---|
+| `weather` | Open-Meteo, using the household latitude, longitude and time zone | `units`, `days` (1 to 7) |
+| `local-news` | RSS 2.0 or Atom feeds you add (up to 5). None are bundled. | `feeds`, `maxItems`, `rotationSeconds` |
+| `commute` | Live PATH arrivals for one station and direction, plus NJ TRANSIT rail advisories filtered by keyword | `pathStation`, `pathDirection`, `keywords`, `hideElevator`, `maxItems` |
+
+The commute board has two parts, each with its own status, so one failing does
+not hide the other:
+
+- **PATH** uses `https://www.panynj.gov/bin/portauthority/ridepath.json`, the
+  JSON the Port Authority's own website uses. It is public and needs no key,
+  but it is **not a documented or supported API** and may change or disappear.
+  The payload is validated, and an unexpected shape is reported as unavailable
+  instead of being shown. Each arrival time is the feed's own timestamp plus
+  its countdown, so the on-screen minutes stay correct between refreshes. The
+  defaults are Newark toward New York, which currently lists only World Trade
+  Center trains.
+- **NJ TRANSIT** is the public rail advisory RSS feed, filtered to the
+  keywords you set (the defaults name the Northeast Corridor and the stations
+  from Edison to Newark Penn). That feed carries **advisories, not live train
+  times or delays**, and is mostly long-running station notices. It dates
+  items like `Nov 28, 2026 11:44:17 AM` in Eastern time. Elevator and escalator
+  notices are hidden by default.
+
+**Live NJ TRANSIT departures are not implemented.** They need NJ TRANSIT
+developer credentials (free registration with NJ TRANSIT). Without them there is
+no public source of live Northeast Corridor times, and this project does not
+scrape NJ TRANSIT's website. Credentials would belong in the server
+environment, never in plugin configuration.
+
+`ai-assistant` is a **planned** manifest. It cannot be enabled until a model,
+its credentials and the data it may see are designed and implemented.
 
 ## Next implementation areas
 
-Google provider setup and verification, scheduled synchronization, Quran
-audio, household invitations, and offline/Pi service operation are separate
-extensions. The current foundation does not claim they are already working.
+Google sign-in on the Pi (see `docs/RASPBERRY-PI.md`), scheduled
+synchronization, live NJ TRANSIT departures (needs developer credentials), the AI assistant, and Quran audio
+are separate extensions. The current foundation does not claim they are
+already working.

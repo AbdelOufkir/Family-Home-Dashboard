@@ -87,7 +87,7 @@ export async function syncGoogleHousehold(householdId: string) {
     const summary = { unreadCount: unread.messagesUnread ?? 0, messages };
     const syncedAt = new Date();
     await db.transaction(async tx => {
-      const [active] = await tx.select().from(googleConnections).where(eq(googleConnections.householdId, householdId)).for("update");
+      const [active] = await tx.select().from(googleConnections).where(eq(googleConnections.householdId, householdId));
       if (!active || active.revision !== lease.revision ||
           active.leaseUntil?.getTime() !== lease.leaseUntil?.getTime()) {
         throw inputError("The Google connection changed or the synchronization lease expired.", 409);
@@ -97,7 +97,7 @@ export async function syncGoogleHousehold(householdId: string) {
       // window are reconciled. Manual and .ics events are never removed here.
       await tx.delete(events).where(and(
         eq(events.householdId, householdId), eq(events.source, "Google Calendar"),
-        sql`starts_with(${events.importKey}, ${prefix})`,
+        sql`substr(${events.importKey}, 1, ${prefix.length}) = ${prefix}`,
         gt(events.endAt, from.toISOString()), lt(events.startAt, to.toISOString()),
         records.length ? notInArray(events.importKey, records.map(r => r.importKey!)) : undefined,
       ));

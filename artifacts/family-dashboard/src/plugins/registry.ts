@@ -13,5 +13,8 @@ export const PLUGIN_REGISTRY: Record<string, PluginRenderer> = {
   adhkar: { component: content, span: { dashboard: "lg:col-span-6", display: "lg:col-span-6" } },
   "islamic-texts": { component: content, span: { dashboard: "lg:col-span-6", display: "lg:col-span-6" } },
   "book-quotes": { component: content, span: { dashboard: "lg:col-span-6", display: "lg:col-span-6" } },
+  weather: { component: lazy(() => import("./widgets/weather-widget")), span: { dashboard: "lg:col-span-6", display: "lg:col-span-5 xl:col-span-4" } },
+  "local-news": { component: lazy(() => import("./widgets/news-widget")), span: { dashboard: "lg:col-span-6", display: "lg:col-span-7 xl:col-span-5" } },
+  commute: { component: lazy(() => import("./widgets/commute-widget")), span: { dashboard: "lg:col-span-6", display: "lg:col-span-7 xl:col-span-4" } },
   "event-reminders": { component: lazy(() => import("./widgets/reminders-widget")), span: { dashboard: "lg:col-span-12", display: "lg:col-span-12" } },
 };

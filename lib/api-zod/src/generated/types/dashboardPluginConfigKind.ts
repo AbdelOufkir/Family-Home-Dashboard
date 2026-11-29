@@ -13,4 +13,7 @@ export const DashboardPluginConfigKind = {
   none: 'none',
   content: 'content',
   reminders: 'reminders',
+  weather: 'weather',
+  news: 'news',
+  commute: 'commute',
 } as const;

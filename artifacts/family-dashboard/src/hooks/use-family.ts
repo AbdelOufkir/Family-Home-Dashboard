@@ -7,12 +7,18 @@ import {
   useListAssignments,
   useListEvents,
   useGetPrayers,
+  useGetWeather,
+  useGetNews,
+  useGetCommute,
   getGetDashboardQueryKey,
   getGetSettingsQueryKey,
   getListMembersQueryKey,
   getListAssignmentsQueryKey,
   getListEventsQueryKey,
   getGetPrayersQueryKey,
+  getGetWeatherQueryKey,
+  getGetNewsQueryKey,
+  getGetCommuteQueryKey,
 } from "@workspace/api-client-react";
 import type { FamilyEvent } from "@workspace/api-client-react";
 import { dayKey, safeTz } from "@/lib/time";
@@ -32,6 +38,15 @@ export const usePrayersQ = (enabled = true) =>
 export const useDashboardQ = (enabled = true) =>
   useGetDashboard({ query: { enabled, refetchInterval: enabled ? SHARED : false, queryKey: getGetDashboardQueryKey() } });
 
+// Information modules poll slowly: the server caches upstream data, and a failed request keeps the last good answer on screen.
+const slow = (enabled: boolean, ms: number) => ({ enabled, refetchInterval: enabled ? ms : (false as const), retry: 1, staleTime: ms / 2 });
+export const useWeatherQ = (enabled = true) =>
+  useGetWeather({ query: { ...slow(enabled, 10 * 60_000), queryKey: getGetWeatherQueryKey() } });
+export const useNewsQ = (enabled = true) =>
+  useGetNews({ query: { ...slow(enabled, 10 * 60_000), queryKey: getGetNewsQueryKey() } });
+export const useCommuteQ = (enabled = true) =>
+  useGetCommute({ query: { ...slow(enabled, 60_000), queryKey: getGetCommuteQueryKey() } });
+
 export function useTz() {
   const { data } = useSettingsQ();
   return safeTz(data?.timezone);
@@ -39,13 +54,14 @@ export function useTz() {
 
 export function useInvalidate() {
   const qc = useQueryClient();
-  return (which: Array<"settings" | "members" | "assignments" | "events" | "prayers">) => {
+  return (which: Array<"settings" | "members" | "assignments" | "events" | "prayers" | "weather">) => {
     const map = {
       settings: getGetSettingsQueryKey(),
       members: getListMembersQueryKey(),
       assignments: getListAssignmentsQueryKey(),
       events: getListEventsQueryKey(),
       prayers: getGetPrayersQueryKey(),
+      weather: getGetWeatherQueryKey(),
     };
     which.forEach((w) => qc.invalidateQueries({ queryKey: map[w] }));
     qc.invalidateQueries({ queryKey: getGetDashboardQueryKey() });

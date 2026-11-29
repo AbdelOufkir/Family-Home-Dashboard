@@ -2,10 +2,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { eq, and } from "drizzle-orm";
-import { db, pool, households, householdPlugins, members, assignments, classroomConnections, classroomOAuthStates, googleConnections } from "@workspace/db";
+import { db, client, runMigrations, households, householdPlugins, members, assignments, classroomConnections, classroomOAuthStates, googleConnections } from "@workspace/db";
 import { beginClassroomConsent, finishClassroomConsent, CLASSROOM_SCOPES, classroomAccess } from "./classroom-auth";
 import { defaultSettings } from "./household";
 import { syncClassroomHomework } from "./classroom-sync";
+
+await runMigrations();
 
 test("Classroom consent, import, isolation, idempotency, failure atomicity and disconnect retention", async () => {
   const householdId = `test-classroom:${randomUUID()}`;
@@ -92,6 +94,6 @@ test("Classroom consent, import, isolation, idempotency, failure atomicity and d
   } finally {
     globalThis.fetch = originalFetch;
     await cleanup();
-    await pool.end();
+    client.close();
   }
 });

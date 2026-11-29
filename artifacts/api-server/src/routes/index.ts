@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
 import healthRouter from "./health";
+import authRouter from "./auth";
 import householdRouter from "./household";
 import schoolworkRouter from "./schoolwork";
 import calendarRouter from "./calendar";
@@ -7,10 +8,12 @@ import { householdScope } from "../middlewares/household";
 import pluginsRouter from "./plugins";
 import googleRouter from "./google";
 import classroomRouter from "./classroom";
+import feedsRouter from "./feeds";
 
 const router: IRouter = Router();
 
 router.use(healthRouter);
+router.use(authRouter);
 router.use(householdScope);
 router.use(pluginsRouter);
 router.use(googleRouter);
@@ -18,5 +21,6 @@ router.use(classroomRouter);
 router.use(householdRouter);
 router.use(schoolworkRouter);
 router.use(calendarRouter);
+router.use(feedsRouter);
 
 export default router;

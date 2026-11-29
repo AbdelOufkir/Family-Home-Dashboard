@@ -1,5 +1,5 @@
 import { isNotNull } from "drizzle-orm";
-import { db, googleConnections, pool } from "@workspace/db";
+import { db, googleConnections, client } from "@workspace/db";
 import { getGoogleAccess } from "../lib/google-auth";
 import { googleJson, GoogleApiError } from "../lib/google-http";
 import { logger } from "../lib/logger";
@@ -37,7 +37,7 @@ async function main() {
     logger.error("Google access check could not load the saved authorization. No credentials or account data were logged.");
     process.exitCode = 1;
   } finally {
-    await pool.end();
+    client.close();
   }
 }
 

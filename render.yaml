@@ -1,0 +1,21 @@
+# Render Blueprint: New > Blueprint, pick this repo. Render builds the Dockerfile
+# and redeploys on every push to the branch it is connected to.
+services:
+  - type: web
+    name: sakina-dashboard
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/healthz
+    autoDeploy: true
+    envVars:
+      - key: SESSION_SECRET
+        generateValue: true
+      # Asked for when the blueprint is created. Choose a PIN you will not forget.
+      - key: PARENT_PIN
+        sync: false
+      # The free plan has no persistent disk, so use a hosted libsql database
+      # (Turso). See docs/DEPLOY.md.
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_AUTH_TOKEN
+        sync: false

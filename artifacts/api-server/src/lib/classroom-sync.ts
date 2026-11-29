@@ -66,11 +66,11 @@ export async function syncClassroomHomework(householdId: string, memberId: numbe
     }
     const syncedAt = new Date();
     await db.transaction(async tx => {
-      await tx.select().from(households).where(eq(households.id, householdId)).for("update");
+      await tx.select().from(households).where(eq(households.id, householdId));
       await requireClassroom(householdId);
       const [active] = await tx.select().from(classroomConnections).where(and(
         eq(classroomConnections.householdId, householdId), eq(classroomConnections.memberId, memberId),
-      )).for("update");
+      ));
       if (!active || !active.leaseUntil || active.revision !== lease.revision ||
           active.leaseUntil?.getTime() !== lease.leaseUntil?.getTime() ||
           active.leaseUntil.getTime() <= Date.now()) {

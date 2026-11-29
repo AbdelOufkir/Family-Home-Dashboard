@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { useAuth, useClerk } from "@clerk/react";
+import { useAuth } from "@/lib/auth";
 import { CalendarDays, Eye, GraduationCap, LayoutGrid, LogOut, Maximize, Moon, Settings2, SlidersHorizontal, Sun } from "lucide-react";
 import { useSettingsQ } from "@/hooks/use-family";
 import { useActivePlugins } from "@/hooks/use-plugins";
@@ -32,19 +32,19 @@ function useNav(signedIn: boolean) {
 }
 
 export function SignOutButton({ className }: { className?: string }) {
-  const { signOut } = useClerk();
+  const { signOut } = useAuth();
   return (
     <button
       type="button"
       onClick={() => {
         lockAudio();
-        void signOut({ redirectUrl: basePath || "/" });
+        void signOut();
       }}
       className={className}
       data-testid="button-sign-out"
     >
       <LogOut className="h-4 w-4" />
-      <span className="hidden sm:inline">Sign out</span>
+      <span className="hidden sm:inline">Lock</span>
     </button>
   );
 }
@@ -95,7 +95,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <SignOutButton className={ghost} />
             ) : (
               <Link href="/sign-in" className="rounded-full px-3 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground" data-testid="link-sign-in">
-                Sign in
+                Parent PIN
               </Link>
             )}
             <Link href="/display" className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90 active:scale-95" data-testid="link-display">

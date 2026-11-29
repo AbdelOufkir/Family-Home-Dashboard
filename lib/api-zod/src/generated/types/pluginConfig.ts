@@ -6,6 +6,10 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { ContentItem } from './contentItem';
+import type { FeedSource } from './feedSource';
+import type { PluginConfigPathDirection } from './pluginConfigPathDirection';
+import type { PluginConfigPathStation } from './pluginConfigPathStation';
+import type { PluginConfigUnits } from './pluginConfigUnits';
 
 export interface PluginConfig {
   /** @maxItems 30 */
@@ -27,4 +31,26 @@ export interface PluginConfig {
   volume?: number;
   /** @maxLength 35 */
   language?: string;
+  units?: PluginConfigUnits;
+  /**
+     * @minimum 1
+     * @maximum 7
+     */
+  days?: number;
+  /** @maxItems 5 */
+  feeds?: FeedSource[];
+  /**
+     * @minimum 1
+     * @maximum 20
+     */
+  maxItems?: number;
+  pathStation?: PluginConfigPathStation;
+  pathDirection?: PluginConfigPathDirection;
+  /**
+     * @maxItems 10
+     * @items.minLength 1
+     * @items.maxLength 40
+     */
+  keywords?: string[];
+  hideElevator?: boolean;
 }

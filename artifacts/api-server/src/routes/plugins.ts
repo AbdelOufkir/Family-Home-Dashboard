@@ -4,6 +4,7 @@ import { db, householdPlugins, households } from "@workspace/db";
 import * as s from "@workspace/api-zod";
 import { defaultSettings, getHousehold } from "../lib/household";
 import { inputError, listHouseholdPlugins, pluginDefinitions, validatePluginUpdate } from "../lib/plugins";
+import { assertPublicUrl } from "../lib/external";
 import { getIntegrationStates } from "../lib/integrations";
 
 const router: IRouter = Router();
@@ -31,7 +32,7 @@ router.post("/onboarding", async (req, res): Promise<void> => {
   catch { throw inputError("Choose a valid IANA timezone."); }
   const preferences = { ...p.data.settings, demo: false };
   await db.transaction(async tx => {
-    const [existing] = await tx.select().from(households).where(eq(households.id, req.householdId)).for("update");
+    const [existing] = await tx.select().from(households).where(eq(households.id, req.householdId));
     if (existing?.onboarded) throw inputError("This household is already set up. Use Settings to make changes.", 409);
     await tx.insert(households).values({ id: req.householdId, preferences, onboarded: true })
       .onConflictDoUpdate({ target: households.id, set: { preferences, onboarded: true } });
@@ -77,10 +78,12 @@ router.put("/plugins/:id", async (req, res): Promise<void> => {
   const def = pluginDefinitions.find(d => d.id === params.data.id);
   if (!def) throw inputError("Plugin not found.", 404);
   const config = validatePluginUpdate(def, p.data.config, p.data.enabled);
+  // Reject feed addresses that point at this network before saving them, not later when fetching.
+  for (const feed of config.feeds ?? []) await assertPublicUrl(feed.url);
   // Serialize settings updates by household so a calendar/reminder dependency cannot race.
   await db.transaction(async tx => {
     await tx.insert(households).values({ id: req.householdId, preferences: defaultSettings }).onConflictDoNothing();
-    await tx.select().from(households).where(eq(households.id, req.householdId)).for("update");
+    await tx.select().from(households).where(eq(households.id, req.householdId));
     const stored = await tx.select().from(householdPlugins).where(eq(householdPlugins.householdId, req.householdId));
     if (p.data.enabled) {
       for (const dep of def.dependencies) {
