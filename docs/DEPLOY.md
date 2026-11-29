@@ -65,6 +65,43 @@ The Pi needs a recent Chromium and nothing else: no Node and no database.
 Open `https://<your-service>.onrender.com/sign-in` on your phone, enter the PIN,
 and change settings. Saving anything makes the display reload.
 
+## Google Classroom (and Calendar)
+
+Google only talks to an `https` address, which is why this needs the cloud
+deployment. Do this once, in a browser:
+
+1. **Google Cloud Console**: create a project and enable the **Google Classroom
+   API** (and the Calendar and Gmail APIs if you want those).
+2. **Auth Platform > Branding / Audience**: choose **External**. Add yourself
+   and each child's school account as **test users**.
+3. **Data Access**: add these scopes:
+   `classroom.courses.readonly`, `classroom.coursework.me.readonly`
+   (plus `calendar.readonly` if you use Calendar).
+4. **Clients > Create client > Web application**, with two authorized redirect
+   addresses, using your own service address:
+   - `https://<your-service>.onrender.com/api/integrations/google/callback`
+   - `https://<your-service>.onrender.com/api/integrations/classroom/callback`
+5. In Render, add three environment variables, then let it redeploy:
+   - `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` from the client
+   - `GOOGLE_REDIRECT_URI` = the first address above
+   Never put the secret in the repo or in chat. Do not change `SESSION_SECRET`
+   afterwards: it protects the saved Google tokens.
+6. In the app: add each child as a family member, turn on **Schoolwork** and
+   **Google Classroom** under Modules, then Settings > Connections > Google
+   Classroom > Connect for each child, with that child's school account.
+
+Things that commonly go wrong:
+
+- **Testing mode tokens expire after about 7 days**, so a child's connection
+  stops working weekly until you reconnect. Publishing the Google app ("In
+  production") avoids that, but an unverified app shows a warning screen and is
+  limited to 100 users. That is fine for a family; check Google's current rules.
+- **School accounts may be blocked.** Many schools stop students (especially
+  minors) from authorizing outside apps. The error mentions admin policy. The
+  school's Google Workspace administrator can allow the app by its client ID.
+  Nothing in this app can get around that.
+- **Sync is manual** ("Sync now") for now. A scheduled sync is planned.
+
 ## Known limits
 
 - **Anyone with the address can view `/display`.** The PIN only protects changes.

@@ -33,7 +33,7 @@ A self-hosted household display for prayer times, family events, children's scho
 
 ## Architecture decisions
 
-- The dashboard is self-hosted on the Raspberry Pi, as the original brief asked: one Node process, one SQLite file. It was first built hosted on Replit with Postgres and Clerk; that was replaced on the `pi-local` branch.
+- One Node process serves the API and the web app, with all data in one SQLite (libsql) database: a file when self-hosted, or a hosted libsql database (Turso) in the cloud. It was first built on Replit with Postgres and Clerk; that was replaced by SQLite and a parent PIN. The intended setup is to deploy it to a host (see `docs/DEPLOY.md`) and use the Raspberry Pi only as a browser showing `/display`; running it on the Pi itself is also possible.
 - One household per device. `household_id` stays on every table and every query, fixed to `home`, so the isolation predicate is preserved.
 - Anyone on the network can view. Changes need the parent PIN (`PARENT_PIN`), checked server-side with a signed cookie. With no PIN set the device is open and the server warns. Family-member labels do not grant login access.
 - Weather, news, PATH and NJ TRANSIT advisories are fetched and cached by the server, never by the browser, through a guard that refuses private-network addresses.

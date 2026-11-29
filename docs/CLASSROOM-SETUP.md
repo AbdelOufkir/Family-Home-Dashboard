@@ -1,11 +1,9 @@
 # Google Classroom homework plugin
 
-> **Self-hosted on a Raspberry Pi:** Google requires an `https` redirect
-> address, and the Pi's local address (`http://raspberrypi.local`) is not one.
-> The steps below were written for the Replit-hosted version. See the "Google
-> sign-in" section of `docs/RASPBERRY-PI.md` for what is and is not solved.
-> Sakina now has one household and a parent PIN, so "sign in" below means
-> entering the parent PIN.
+> Google only redirects to an `https` address, so this needs the app deployed
+> at a public address (see `docs/DEPLOY.md`). Sakina has one household and a
+> parent PIN, so "sign in" below means entering the parent PIN. Replace
+> `YOUR-SERVICE.onrender.com` with your own address throughout.
 
 Classroom is an optional plugin that feeds Schoolwork. Each child's school
 Google account is authorized separately from the parent Gmail/Calendar
@@ -21,7 +19,7 @@ configured for Sakina. No additional client secret is needed.
    https://console.cloud.google.com/apis/library/classroom.googleapis.com
 2. Add this additional **Authorized redirect URI** to that OAuth client:
 
-   `https://a41d24fe-6dfb-403c-a033-035202789f3c-00-1t7j1y2flwdhx.janeway.replit.dev/api/integrations/classroom/callback`
+   `https://YOUR-SERVICE.onrender.com/api/integrations/classroom/callback`
 
    Keep the existing Gmail/Calendar callback too. Settings shows the Classroom
    callback derived from the environment's configured Google callback.
@@ -34,7 +32,7 @@ configured for Sakina. No additional client secret is needed.
    minors, can require approval from the school's Google Workspace
    administrator. Test-user registration does not override school policy.
 5. General public availability may require Google OAuth app verification.
-   Replit publishing does not grant Google approval.
+   Deploying the app does not grant Google approval.
 
 ## Household setup
 
@@ -79,10 +77,10 @@ Tokens and PKCE verifiers are encrypted with household/member-specific
 authenticated context. OAuth state is single-use, short-lived and bound to
 the signed-in household and selected child.
 
-## Production
+## Redirect address
 
-After obtaining the verified published URL, register its
-`/api/integrations/classroom/callback` as an additional redirect URI. Classroom
-derives its callback from the **production** `GOOGLE_REDIRECT_URI` configured
-for the existing Google connection; never point production at the development
-callback.
+Classroom's callback is your deployed service address plus
+`/api/integrations/classroom/callback`. Register it as an additional redirect
+URI on the same OAuth client. The app derives it from `GOOGLE_REDIRECT_URI`, so
+set that variable to your deployed address first. If the service address
+changes, register the new callbacks and update the variable.
