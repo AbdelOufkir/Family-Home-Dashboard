@@ -37,16 +37,16 @@ export async function assertPublicUrl(raw: string): Promise<URL> {
   return url;
 }
 
-export interface FetchOptions { timeoutMs?: number; maxBytes?: number; accept?: string }
+export interface FetchOptions { timeoutMs?: number; maxBytes?: number; accept?: string; userAgent?: string }
 
 /** Fetches public text with a timeout, a size cap and revalidation on every redirect hop. */
 export async function fetchPublicText(raw: string, opts: FetchOptions = {}): Promise<string> {
-  const { timeoutMs = 10_000, maxBytes = 2_000_000, accept = "*/*" } = opts;
+  const { timeoutMs = 10_000, maxBytes = 2_000_000, accept = "*/*", userAgent = "Mozilla/5.0 (Sakina family dashboard)" } = opts;
   let url = await assertPublicUrl(raw);
   for (let hop = 0; hop <= 3; hop++) {
     const res = await fetch(url, {
       redirect: "manual", signal: AbortSignal.timeout(timeoutMs),
-      headers: { Accept: accept, "User-Agent": "Mozilla/5.0 (Sakina family dashboard)" },
+      headers: { Accept: accept, "User-Agent": userAgent },
     });
     if (res.status >= 300 && res.status < 400 && res.headers.get("location")) {
       url = await assertPublicUrl(new URL(res.headers.get("location")!, url).toString());
