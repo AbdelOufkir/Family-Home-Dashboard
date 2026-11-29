@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { assertPublicUrl, cached, clearCache, isPrivateAddress } from "./external";
 import { parseFeed, plainText } from "./news";
 import { filterAdvisories, parseAdvisories, parseNjtDate } from "./transit";
-import { describeWeather } from "./weather";
+import { describeWeather, metSymbolToWmo, parseMetNorway, type WeatherQuery } from "./weather";
 import { arrivalsFor, parsePathFeed } from "./path";
 
 test("private, loopback and link-local addresses are refused; public ones are not", () => {
@@ -114,4 +114,59 @@ test("PATH arrivals that have already left or have unreadable times are dropped"
 test("an unexpected PATH payload is rejected instead of shown", () => {
   assert.throws(() => parsePathFeed(JSON.stringify({ results: "nope" })));
   assert.throws(() => parsePathFeed("<html>maintenance</html>"));
+});
+
+// MET Norway fallback. 36 hourly entries from 10:00 New York time on 1 Dec 2026 (15:00 UTC, UTC-5).
+function metFixture(first1h = "lightrain_day") {
+  const start = Date.parse("2026-12-01T15:00:00Z");
+  const timeseries = Array.from({ length: 36 }, (_, i) => ({
+    time: new Date(start + i * 3_600_000).toISOString(),
+    data: {
+      instant: { details: { air_temperature: i, relative_humidity: 80, wind_speed: 5 } },
+      ...(i === 0 ? { next_1_hours: { summary: { symbol_code: first1h } } } : {}),
+      next_6_hours: { summary: { symbol_code: i === 26 ? "snow" : "clearsky_day" }, details: { probability_of_precipitation: i === 26 ? 70 : 10 } },
+    },
+  }));
+  return { properties: { timeseries } };
+}
+const nj: WeatherQuery = { latitude: 40.54, longitude: -74.42, timezone: "America/New_York", units: "imperial", days: 5, city: "Piscataway" };
+
+test("MET Norway fallback: current conditions and unit conversion", () => {
+  const w = parseMetNorway(metFixture(), nj);
+  assert.equal(w.current.temperature, 32);          // 0 C
+  assert.equal(w.current.code, 61);
+  assert.equal(w.current.description, "Light rain");
+  assert.equal(w.current.windSpeed, 11);            // 5 m/s in mph
+  assert.equal(w.current.humidity, 80);
+  assert.equal(w.current.isDay, true);
+  const metric = parseMetNorway(metFixture(), { ...nj, units: "metric" });
+  assert.equal(metric.current.temperature, 0);
+  assert.equal(metric.current.windSpeed, 18);       // 5 m/s in km/h
+  assert.equal(parseMetNorway(metFixture("cloudy_night"), nj).current.isDay, false);
+});
+
+test("MET Norway fallback: days are split by the household's local date", () => {
+  const w = parseMetNorway(metFixture(), nj);
+  assert.deepEqual(w.daily.map(d => d.date), ["2026-12-01", "2026-12-02"]);
+  assert.deepEqual([w.daily[0]!.low, w.daily[0]!.high], [32, 55]);   // entries 0..13 = 0..13 C
+  assert.deepEqual([w.daily[1]!.low, w.daily[1]!.high], [57, 95]);   // entries 14..35 = 14..35 C
+  assert.equal(w.daily[0]!.description, "Clear");
+  assert.equal(w.daily[1]!.code, 73);               // the midday entry says snow
+  assert.equal(w.daily[1]!.precipitationChance, 70);
+  assert.equal(parseMetNorway(metFixture(), { ...nj, days: 1 }).daily.length, 1);
+});
+
+test("MET Norway symbols map to readable weather", () => {
+  const cases: Record<string, number> = {
+    clearsky_day: 0, fair_night: 1, partlycloudy_day: 2, cloudy: 3, fog: 45,
+    lightrain: 61, rain: 63, heavyrain: 65, lightrainshowers_day: 80, heavyrainshowers_night: 82,
+    lightsnow: 71, snow: 73, heavysnow: 75, snowshowers_day: 85, sleet: 67,
+    rainandthunder: 95, heavysnowandthunder: 95, somethingnew: 3,
+  };
+  for (const [symbol, code] of Object.entries(cases)) assert.equal(metSymbolToWmo(symbol), code, symbol);
+});
+
+test("an unexpected MET Norway payload is rejected", () => {
+  assert.throws(() => parseMetNorway({ properties: { timeseries: [] } }, nj));
+  assert.throws(() => parseMetNorway({ nope: true }, nj));
 });
