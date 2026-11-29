@@ -1,11 +1,9 @@
 # Google Classroom homework plugin
 
-> **Self-hosted on a Raspberry Pi:** Google requires an `https` redirect
-> address, and the Pi's local address (`http://raspberrypi.local`) is not one.
-> The steps below were written for the Replit-hosted version. See the "Google
-> sign-in" section of `docs/RASPBERRY-PI.md` for what is and is not solved.
-> Sakina now has one household and a parent PIN, so "sign in" below means
-> entering the parent PIN.
+> **Deployed in the cloud:** use your own service address wherever a
+> callback address is needed (see "Google Classroom" in `docs/DEPLOY.md`).
+> The Replit addresses in older text below are examples only. Sakina has one
+> household and a parent PIN, so "sign in" below means entering the parent PIN.
 
 Classroom is an optional plugin that feeds Schoolwork. Each child's school
 Google account is authorized separately from the parent Gmail/Calendar
@@ -21,7 +19,7 @@ configured for Sakina. No additional client secret is needed.
    https://console.cloud.google.com/apis/library/classroom.googleapis.com
 2. Add this additional **Authorized redirect URI** to that OAuth client:
 
-   `https://a41d24fe-6dfb-403c-a033-035202789f3c-00-1t7j1y2flwdhx.janeway.replit.dev/api/integrations/classroom/callback`
+   `https://YOUR-SERVICE.onrender.com/api/integrations/classroom/callback`
 
    Keep the existing Gmail/Calendar callback too. Settings shows the Classroom
    callback derived from the environment's configured Google callback.

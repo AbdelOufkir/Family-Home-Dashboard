@@ -1,11 +1,9 @@
 # Google connection setup
 
-> **Self-hosted on a Raspberry Pi:** Google requires an `https` redirect
-> address, and the Pi's local address (`http://raspberrypi.local`) is not one.
-> The steps below were written for the Replit-hosted version. See the "Google
-> sign-in" section of `docs/RASPBERRY-PI.md` for what is and is not solved.
-> Sakina now has one household and a parent PIN, so "sign in" below means
-> entering the parent PIN.
+> **Deployed in the cloud:** use your own service address wherever a
+> callback address is needed (see "Google Classroom" in `docs/DEPLOY.md`).
+> The Replit addresses in older text below are examples only. Sakina has one
+> household and a parent PIN, so "sign in" below means entering the parent PIN.
 
 Each Sakina user authorizes their own account. These application credentials
 are not a Gmail password and do not grant the app access to anyone's data by
@@ -19,7 +17,7 @@ themselves.
 3. Create an OAuth client of type **Web application**.
 4. Register this exact development redirect URI:
 
-   `https://a41d24fe-6dfb-403c-a033-035202789f3c-00-1t7j1y2flwdhx.janeway.replit.dev/api/integrations/google/callback`
+   `https://YOUR-SERVICE.onrender.com/api/integrations/google/callback`
 
 5. Save `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` through Replit Secrets.
    The development `GOOGLE_REDIRECT_URI` has been configured separately.

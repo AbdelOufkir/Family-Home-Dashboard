@@ -19,3 +19,11 @@ services:
         sync: false
       - key: DATABASE_AUTH_TOKEN
         sync: false
+      # Google Calendar / Classroom. Leave them empty to run without Google.
+      # See docs/DEPLOY.md, "Google Classroom".
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_REDIRECT_URI
+        sync: false
