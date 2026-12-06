@@ -186,26 +186,63 @@ const PATH_STATIONS = [
   ["09S", "9th Street"], ["14S", "14th Street"], ["23S", "23rd Street"], ["33S", "33rd Street"],
 ] as const;
 
+// Northeast Corridor stations, with NJ TRANSIT's own 2-letter codes.
+const NJT_STATIONS = [
+  ["TR", "Trenton"], ["HL", "Hamilton"], ["PJ", "Princeton Junction"], ["JA", "Jersey Avenue"], ["NB", "New Brunswick"],
+  ["ED", "Edison"], ["MU", "Metuchen"], ["MP", "Metropark"], ["RH", "Rahway"], ["LI", "Linden"], ["EZ", "Elizabeth"],
+  ["NZ", "North Elizabeth"], ["NA", "Newark Airport"], ["NP", "Newark Penn"], ["SE", "Secaucus"], ["NY", "New York Penn"],
+] as const;
+const njtName = (code: string) => NJT_STATIONS.find(([c]) => c === code)?.[1] ?? code;
+
 function CommuteEditor({ plugin, pending, onSave }: { plugin: DashboardPlugin; pending: boolean; onSave: Save }) {
   const [station, setStation] = useState<string>(plugin.config.pathStation ?? "NWK");
   const [direction, setDirection] = useState<"ToNY" | "ToNJ">(plugin.config.pathDirection ?? "ToNY");
   const [keywords, setKeywords] = useState((plugin.config.keywords ?? []).join(", "));
   const [hideElevator, setHideElevator] = useState(plugin.config.hideElevator ?? true);
   const [maxItems, setMaxItems] = useState(String(plugin.config.maxItems ?? 3));
+  const [njtFrom, setNjtFrom] = useState<string>(plugin.config.njtFrom ?? "ED");
+  const [njtTo, setNjtTo] = useState<string>(plugin.config.njtTo ?? "NP");
+  const [njtTrains, setNjtTrains] = useState(String(plugin.config.njtTrains ?? 3));
+  const [njtDirections, setNjtDirections] = useState<"both" | "outbound" | "return">(plugin.config.njtDirections ?? "both");
   const [err, setErr] = useState("");
   const save = () => {
     const words = keywords.split(",").map((k) => k.trim()).filter(Boolean);
     const n = Number(maxItems);
     if (words.length > 10 || words.some((w) => w.length > 40)) return setErr("Use up to 10 keywords of at most 40 characters.");
     if (!Number.isInteger(n) || n < 1 || n > 10) return setErr("Advisories must be a whole number from 1 to 10.");
+    const trains = Number(njtTrains);
+    if (njtFrom === njtTo) return setErr("Pick two different NJ TRANSIT stations.");
+    if (!Number.isInteger(trains) || trains < 1 || trains > 6) return setErr("Trains each way must be a whole number from 1 to 6.");
     setErr("");
-    onSave({ pathStation: station as (typeof PATH_STATIONS)[number][0], pathDirection: direction, keywords: words, hideElevator, maxItems: n });
+    onSave({ pathStation: station as (typeof PATH_STATIONS)[number][0], pathDirection: direction, keywords: words, hideElevator, maxItems: n, njtFrom, njtTo, njtTrains: trains, njtDirections });
   };
   return (
     <div className="space-y-4">
       <p className="text-xs text-muted-foreground">
-        PATH shows live arrivals from the Port Authority's own public feed. It is not an official, documented service and could change. NJ TRANSIT shows service advisories that mention your keywords, such as your line and stations. NJ TRANSIT live train times are not included; they need NJ TRANSIT developer credentials.
+        NJ TRANSIT trains are live from NJ TRANSIT's developer API, both ways between your two stations, and need the developer credentials set on the server. Amtrak trains are not shown. PATH shows live arrivals from the Port Authority's own public feed, which is not an official, documented service and could change. NJ TRANSIT advisories are the ones that mention your keywords.
       </p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <F label="NJ TRANSIT station">
+          <select className={SELECT} value={njtFrom} onChange={(e) => setNjtFrom(e.target.value)} data-testid="select-njt-from">
+            {NJT_STATIONS.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+          </select>
+        </F>
+        <F label="And back from">
+          <select className={SELECT} value={njtTo} onChange={(e) => setNjtTo(e.target.value)} data-testid="select-njt-to">
+            {NJT_STATIONS.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+          </select>
+        </F>
+        <F label="Trains each way">
+          <Input inputMode="numeric" value={njtTrains} onChange={(e) => setNjtTrains(e.target.value)} data-testid="input-njt-trains" />
+        </F>
+      </div>
+      <F label="Show">
+        <select className={SELECT} value={njtDirections} onChange={(e) => setNjtDirections(e.target.value as "both" | "outbound" | "return")} data-testid="select-njt-directions">
+          <option value="both">Both ways</option>
+          <option value="outbound">Only {njtName(njtFrom)} → {njtName(njtTo)}</option>
+          <option value="return">Only {njtName(njtTo)} → {njtName(njtFrom)}</option>
+        </select>
+      </F>
       <div className="grid gap-3 sm:grid-cols-2">
         <F label="PATH station">
           <select className={SELECT} value={station} onChange={(e) => setStation(e.target.value)} data-testid="select-path-station">

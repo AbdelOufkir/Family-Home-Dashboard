@@ -158,7 +158,7 @@ household. They share these rules:
 |---|---|---|
 | `weather` | Open-Meteo, using the household latitude, longitude and time zone | `units`, `days` (1 to 7) |
 | `local-news` | RSS 2.0 or Atom feeds you add (up to 5). None are bundled. | `feeds`, `maxItems`, `rotationSeconds` |
-| `commute` | Live PATH arrivals for one station and direction, plus NJ TRANSIT rail advisories filtered by keyword | `pathStation`, `pathDirection`, `keywords`, `hideElevator`, `maxItems` |
+| `commute` | Live NJ TRANSIT trains both ways between two stations, live PATH arrivals for one station and direction, and NJ TRANSIT rail advisories filtered by keyword | `njtFrom`, `njtTo`, `njtTrains`, `pathStation`, `pathDirection`, `keywords`, `hideElevator`, `maxItems` |
 
 The commute board has two parts, each with its own status, so one failing does
 not hide the other:
@@ -178,11 +178,23 @@ not hide the other:
   items like `Nov 28, 2026 11:44:17 AM` in Eastern time. Elevator and escalator
   notices are hidden by default.
 
-**Live NJ TRANSIT departures are not implemented.** They need NJ TRANSIT
-developer credentials (free registration with NJ TRANSIT). Without them there is
-no public source of live Northeast Corridor times, and this project does not
-scrape NJ TRANSIT's website. Credentials would belong in the server
-environment, never in plugin configuration.
+- **Live NJ TRANSIT trains** come from NJ TRANSIT's RailData API
+  (`artifacts/api-server/src/lib/njt-rail.ts`), both ways between two stations
+  (`njtFrom`, `njtTo`, default Edison `ED` and Newark Penn `NP`). It calls
+  `getTrainSchedule` for each station, which returns that station's next 19
+  departures with each train's stop list, and keeps the trains that stop at the
+  other station later on the same run. Amtrak trains are left out, because
+  NJ TRANSIT fares are not valid on them. Each station is fetched at most once a
+  minute, far under NJ TRANSIT's 40,000-a-day limit. Because the list is only
+  the next 19 departures, a busy station such as Newark Penn may show just one
+  or two trains toward a smaller one.
+- **Credentials** are the household's own NJ TRANSIT developer account, set in
+  the server environment as `NJT_RAILDATA_USERNAME` and `NJT_RAILDATA_PASSWORD`,
+  never in plugin configuration. NJ TRANSIT allows only 10 logins (`getToken`)
+  a day, so the token is stored, encrypted with `SESSION_SECRET`, in the
+  `service_tokens` table and reused across restarts and deploys. The server
+  logs in again only after the token is rejected, and at most once every three
+  hours. Without credentials the card says so and the rest of the board works.
 
 `ai-assistant` is a **planned** manifest. It cannot be enabled until a model,
 its credentials and the data it may see are designed and implemented.
@@ -190,6 +202,6 @@ its credentials and the data it may see are designed and implemented.
 ## Next implementation areas
 
 Google sign-in on the Pi (see `docs/RASPBERRY-PI.md`), scheduled
-synchronization, live NJ TRANSIT departures (needs developer credentials), the AI assistant, and Quran audio
+synchronization, the AI assistant, and Quran audio
 are separate extensions. The current foundation does not claim they are
 already working.

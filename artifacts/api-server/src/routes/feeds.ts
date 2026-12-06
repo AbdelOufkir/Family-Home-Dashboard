@@ -4,6 +4,7 @@ import { getHousehold } from "../lib/household";
 import { getNews } from "../lib/news";
 import { inputError, listHouseholdPlugins } from "../lib/plugins";
 import { getNjtBoard } from "../lib/transit";
+import { getNjtLive } from "../lib/njt-rail";
 import { getPathBoard, type PathDirection, type PathStation } from "../lib/path";
 import { getWeather } from "../lib/weather";
 
@@ -39,14 +40,15 @@ router.get("/news", async (req, res): Promise<void> => {
 
 router.get("/commute", async (req, res): Promise<void> => {
   const plugin = await activePlugin(req.householdId, "commute");
-  const [path, njt] = await Promise.all([
+  const [path, njt, njtLive] = await Promise.all([
     getPathBoard((plugin.config.pathStation ?? "NWK") as PathStation, (plugin.config.pathDirection ?? "ToNY") as PathDirection),
     getNjtBoard({
       keywords: plugin.config.keywords ?? [], hideElevator: plugin.config.hideElevator ?? true,
       maxItems: plugin.config.maxItems ?? 3,
     }),
+    getNjtLive(plugin.config.njtFrom ?? "ED", plugin.config.njtTo ?? "NP", plugin.config.njtTrains ?? 3, plugin.config.njtDirections ?? "both", req.log),
   ]);
-  if (!path.ok && !njt.ok) throw upstream("Commute information is unavailable");
-  res.json(GetCommuteResponse.parse({ path, njt, updatedAt: new Date().toISOString() }));
+  if (!path.ok && !njt.ok && !njtLive.ok) throw upstream("Commute information is unavailable");
+  res.json(GetCommuteResponse.parse({ path, njt, njtLive, updatedAt: new Date().toISOString() }));
 });
 export default router;

@@ -202,9 +202,43 @@ export interface NjtBoard {
   advisories: NjtAdvisory[];
 }
 
+export interface NjtTrain {
+  trainId: string;
+  line: string;
+  destination: string;
+  /** @nullable */
+  track: string | null;
+  /** @nullable */
+  status: string | null;
+  /** Scheduled departure from the first station */
+  departAt: string;
+  delayMinutes: number;
+  /**
+     * Expected arrival at the second station
+     * @nullable
+     */
+  arriveAt: string | null;
+}
+
+export interface NjtDirection {
+  from: string;
+  fromName: string;
+  to: string;
+  toName: string;
+  trains: NjtTrain[];
+}
+
+export interface NjtLiveBoard {
+  /** False when the server has no NJ TRANSIT developer credentials */
+  configured: boolean;
+  ok: boolean;
+  directions: NjtDirection[];
+}
+
 export interface Commute {
   path: PathBoard;
   njt: NjtBoard;
+  njtLive: NjtLiveBoard;
   updatedAt: string;
 }
 
@@ -253,6 +287,18 @@ export const PluginConfigPathDirection = {
   ToNJ: 'ToNJ',
 } as const;
 
+/**
+ * both ways, only njtFrom to njtTo (outbound), or only njtTo to njtFrom (return)
+ */
+export type PluginConfigNjtDirections = typeof PluginConfigNjtDirections[keyof typeof PluginConfigNjtDirections];
+
+
+export const PluginConfigNjtDirections = {
+  both: 'both',
+  outbound: 'outbound',
+  return: 'return',
+} as const;
+
 export interface PluginConfig {
   /** @maxItems 30 */
   items?: ContentItem[];
@@ -295,6 +341,17 @@ export interface PluginConfig {
      */
   keywords?: string[];
   hideElevator?: boolean;
+  /** @pattern ^[A-Z0-9]{2}$ */
+  njtFrom?: string;
+  /** @pattern ^[A-Z0-9]{2}$ */
+  njtTo?: string;
+  /**
+     * @minimum 1
+     * @maximum 6
+     */
+  njtTrains?: number;
+  /** both ways, only njtFrom to njtTo (outbound), or only njtTo to njtFrom (return) */
+  njtDirections?: PluginConfigNjtDirections;
 }
 
 export interface PluginUpdate {

@@ -86,7 +86,7 @@ deployment. Do this once, in a browser:
    - `GOOGLE_REDIRECT_URI` = the first address above
    Never put the secret in the repo or in chat. Do not change `SESSION_SECRET`
    afterwards: it protects the saved Google tokens.
-6. In the app: add each child as a family member, turn on **Schoolwork** and
+6. In the app: add each child as a family member (Manage > Family tab > +), turn on **Schoolwork** and
    **Google Classroom** under Modules, then Settings > Connections > Google
    Classroom > Connect for each child, with that child's school account.
 
@@ -101,6 +101,22 @@ Things that commonly go wrong:
   school's Google Workspace administrator can allow the app by its client ID.
   Nothing in this app can get around that.
 - **Sync is manual** ("Sync now") for now. A scheduled sync is planned.
+
+## Live NJ TRANSIT trains
+
+The commute card shows live NJ TRANSIT trains both ways between two stations
+(Edison and Newark Penn by default; change them in Settings > Modules >
+Commute). It needs your own NJ TRANSIT developer account, from
+https://developer.njtransit.com/registration. In Render, open the service >
+**Environment** and set the **Production** credentials from NJ TRANSIT's email:
+
+- `NJT_RAILDATA_USERNAME`
+- `NJT_RAILDATA_PASSWORD`
+
+NJ TRANSIT allows only 10 logins a day. The app logs in once, keeps the token
+in the database (encrypted with `SESSION_SECRET`) and reuses it across deploys,
+so redeploying does not use up logins. Without the credentials the card says
+they are missing and shows PATH and advisories as before.
 
 ## Known limits
 

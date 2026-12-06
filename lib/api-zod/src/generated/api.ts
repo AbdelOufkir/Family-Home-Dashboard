@@ -135,6 +135,10 @@ export const listPluginsResponseConfigKeywordsItemMax = 40;
 
 export const listPluginsResponseConfigKeywordsMax = 10;
 
+export const listPluginsResponseConfigNjtFromRegExp = new RegExp('^[A-Z0-9]{2}$');
+export const listPluginsResponseConfigNjtToRegExp = new RegExp('^[A-Z0-9]{2}$');
+export const listPluginsResponseConfigNjtTrainsMax = 6;
+
 
 
 export const ListPluginsResponseItem = zod.object({
@@ -166,7 +170,11 @@ export const ListPluginsResponseItem = zod.object({
   "pathStation": zod.enum(['NWK', 'HAR', 'JSQ', 'GRV', 'NEW', 'EXP', 'HOB', 'WTC', 'CHR', '09S', '14S', '23S', '33S']).optional(),
   "pathDirection": zod.enum(['ToNY', 'ToNJ']).optional(),
   "keywords": zod.array(zod.string().min(1).max(listPluginsResponseConfigKeywordsItemMax)).max(listPluginsResponseConfigKeywordsMax).optional(),
-  "hideElevator": zod.boolean().optional()
+  "hideElevator": zod.boolean().optional(),
+  "njtFrom": zod.string().regex(listPluginsResponseConfigNjtFromRegExp).optional(),
+  "njtTo": zod.string().regex(listPluginsResponseConfigNjtToRegExp).optional(),
+  "njtTrains": zod.number().int().min(1).max(listPluginsResponseConfigNjtTrainsMax).optional(),
+  "njtDirections": zod.enum(['both', 'outbound', 'return']).optional().describe('both ways, only njtFrom to njtTo (outbound), or only njtTo to njtFrom (return)')
 }),
   "configKind": zod.enum(['none', 'content', 'reminders', 'weather', 'news', 'commute']),
   "capabilities": zod.array(zod.string()),
@@ -216,6 +224,10 @@ export const reorderPluginsResponseConfigKeywordsItemMax = 40;
 
 export const reorderPluginsResponseConfigKeywordsMax = 10;
 
+export const reorderPluginsResponseConfigNjtFromRegExp = new RegExp('^[A-Z0-9]{2}$');
+export const reorderPluginsResponseConfigNjtToRegExp = new RegExp('^[A-Z0-9]{2}$');
+export const reorderPluginsResponseConfigNjtTrainsMax = 6;
+
 
 
 export const ReorderPluginsResponseItem = zod.object({
@@ -247,7 +259,11 @@ export const ReorderPluginsResponseItem = zod.object({
   "pathStation": zod.enum(['NWK', 'HAR', 'JSQ', 'GRV', 'NEW', 'EXP', 'HOB', 'WTC', 'CHR', '09S', '14S', '23S', '33S']).optional(),
   "pathDirection": zod.enum(['ToNY', 'ToNJ']).optional(),
   "keywords": zod.array(zod.string().min(1).max(reorderPluginsResponseConfigKeywordsItemMax)).max(reorderPluginsResponseConfigKeywordsMax).optional(),
-  "hideElevator": zod.boolean().optional()
+  "hideElevator": zod.boolean().optional(),
+  "njtFrom": zod.string().regex(reorderPluginsResponseConfigNjtFromRegExp).optional(),
+  "njtTo": zod.string().regex(reorderPluginsResponseConfigNjtToRegExp).optional(),
+  "njtTrains": zod.number().int().min(1).max(reorderPluginsResponseConfigNjtTrainsMax).optional(),
+  "njtDirections": zod.enum(['both', 'outbound', 'return']).optional().describe('both ways, only njtFrom to njtTo (outbound), or only njtTo to njtFrom (return)')
 }),
   "configKind": zod.enum(['none', 'content', 'reminders', 'weather', 'news', 'commute']),
   "capabilities": zod.array(zod.string()),
@@ -293,6 +309,10 @@ export const updatePluginBodyConfigKeywordsItemMax = 40;
 
 export const updatePluginBodyConfigKeywordsMax = 10;
 
+export const updatePluginBodyConfigNjtFromRegExp = new RegExp('^[A-Z0-9]{2}$');
+export const updatePluginBodyConfigNjtToRegExp = new RegExp('^[A-Z0-9]{2}$');
+export const updatePluginBodyConfigNjtTrainsMax = 6;
+
 
 
 export const UpdatePluginBody = zod.object({
@@ -317,7 +337,11 @@ export const UpdatePluginBody = zod.object({
   "pathStation": zod.enum(['NWK', 'HAR', 'JSQ', 'GRV', 'NEW', 'EXP', 'HOB', 'WTC', 'CHR', '09S', '14S', '23S', '33S']).optional(),
   "pathDirection": zod.enum(['ToNY', 'ToNJ']).optional(),
   "keywords": zod.array(zod.string().min(1).max(updatePluginBodyConfigKeywordsItemMax)).max(updatePluginBodyConfigKeywordsMax).optional(),
-  "hideElevator": zod.boolean().optional()
+  "hideElevator": zod.boolean().optional(),
+  "njtFrom": zod.string().regex(updatePluginBodyConfigNjtFromRegExp).optional(),
+  "njtTo": zod.string().regex(updatePluginBodyConfigNjtToRegExp).optional(),
+  "njtTrains": zod.number().int().min(1).max(updatePluginBodyConfigNjtTrainsMax).optional(),
+  "njtDirections": zod.enum(['both', 'outbound', 'return']).optional().describe('both ways, only njtFrom to njtTo (outbound), or only njtTo to njtFrom (return)')
 })
 })
 
@@ -354,6 +378,10 @@ export const updatePluginResponseConfigKeywordsItemMax = 40;
 
 export const updatePluginResponseConfigKeywordsMax = 10;
 
+export const updatePluginResponseConfigNjtFromRegExp = new RegExp('^[A-Z0-9]{2}$');
+export const updatePluginResponseConfigNjtToRegExp = new RegExp('^[A-Z0-9]{2}$');
+export const updatePluginResponseConfigNjtTrainsMax = 6;
+
 
 
 export const UpdatePluginResponse = zod.object({
@@ -385,7 +413,11 @@ export const UpdatePluginResponse = zod.object({
   "pathStation": zod.enum(['NWK', 'HAR', 'JSQ', 'GRV', 'NEW', 'EXP', 'HOB', 'WTC', 'CHR', '09S', '14S', '23S', '33S']).optional(),
   "pathDirection": zod.enum(['ToNY', 'ToNJ']).optional(),
   "keywords": zod.array(zod.string().min(1).max(updatePluginResponseConfigKeywordsItemMax)).max(updatePluginResponseConfigKeywordsMax).optional(),
-  "hideElevator": zod.boolean().optional()
+  "hideElevator": zod.boolean().optional(),
+  "njtFrom": zod.string().regex(updatePluginResponseConfigNjtFromRegExp).optional(),
+  "njtTo": zod.string().regex(updatePluginResponseConfigNjtToRegExp).optional(),
+  "njtTrains": zod.number().int().min(1).max(updatePluginResponseConfigNjtTrainsMax).optional(),
+  "njtDirections": zod.enum(['both', 'outbound', 'return']).optional().describe('both ways, only njtFrom to njtTo (outbound), or only njtTo to njtFrom (return)')
 }),
   "configKind": zod.enum(['none', 'content', 'reminders', 'weather', 'news', 'commute']),
   "capabilities": zod.array(zod.string()),
@@ -929,6 +961,26 @@ export const GetCommuteResponse = zod.object({
   "text": zod.string(),
   "link": zod.string(),
   "publishedAt": zod.string().datetime({"offset":true}).nullish()
+}))
+}),
+  "njtLive": zod.object({
+  "configured": zod.boolean().describe('False when the server has no NJ TRANSIT developer credentials'),
+  "ok": zod.boolean(),
+  "directions": zod.array(zod.object({
+  "from": zod.string(),
+  "fromName": zod.string(),
+  "to": zod.string(),
+  "toName": zod.string(),
+  "trains": zod.array(zod.object({
+  "trainId": zod.string(),
+  "line": zod.string(),
+  "destination": zod.string(),
+  "track": zod.string().nullable(),
+  "status": zod.string().nullable(),
+  "departAt": zod.string().datetime({"offset":true}).describe('Scheduled departure from the first station'),
+  "delayMinutes": zod.number().int(),
+  "arriveAt": zod.string().datetime({"offset":true}).nullable().describe('Expected arrival at the second station')
+}))
 }))
 }),
   "updatedAt": zod.string().datetime({"offset":true})

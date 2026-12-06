@@ -374,7 +374,7 @@ paths:
       operationId: getCommute
       responses:
         "200":
-          description: Live PATH arrivals and NJ TRANSIT advisories for the household commute
+          description: Live NJ TRANSIT trains, PATH arrivals and NJ TRANSIT advisories for the household commute
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Commute" }
@@ -524,12 +524,45 @@ components:
         advisories:
           type: array
           items: { $ref: "#/components/schemas/NjtAdvisory" }
+    NjtTrain:
+      type: object
+      required: [trainId, line, destination, track, status, departAt, delayMinutes, arriveAt]
+      properties:
+        trainId: { type: string }
+        line: { type: string }
+        destination: { type: string }
+        track: { type: [string, "null"] }
+        status: { type: [string, "null"] }
+        departAt: { type: string, format: date-time, description: Scheduled departure from the first station }
+        delayMinutes: { type: integer }
+        arriveAt: { type: [string, "null"], format: date-time, description: Expected arrival at the second station, delay included }
+    NjtDirection:
+      type: object
+      required: [from, fromName, to, toName, trains]
+      properties:
+        from: { type: string }
+        fromName: { type: string }
+        to: { type: string }
+        toName: { type: string }
+        trains:
+          type: array
+          items: { $ref: "#/components/schemas/NjtTrain" }
+    NjtLiveBoard:
+      type: object
+      required: [configured, ok, directions]
+      properties:
+        configured: { type: boolean, description: False when the server has no NJ TRANSIT developer credentials }
+        ok: { type: boolean }
+        directions:
+          type: array
+          items: { $ref: "#/components/schemas/NjtDirection" }
     Commute:
       type: object
-      required: [path, njt, updatedAt]
+      required: [path, njt, njtLive, updatedAt]
       properties:
         path: { $ref: "#/components/schemas/PathBoard" }
         njt: { $ref: "#/components/schemas/NjtBoard" }
+        njtLive: { $ref: "#/components/schemas/NjtLiveBoard" }
         updatedAt: { type: string, format: date-time }
     FeedSource:
       type: object
@@ -562,6 +595,13 @@ components:
           maxItems: 10
           items: { type: string, minLength: 1, maxLength: 40 }
         hideElevator: { type: boolean }
+        njtFrom: { type: string, pattern: "^[A-Z0-9]{2}$" }
+        njtTo: { type: string, pattern: "^[A-Z0-9]{2}$" }
+        njtTrains: { type: integer, minimum: 1, maximum: 6 }
+        njtDirections:
+          type: string
+          enum: [both, outbound, return]
+          description: both ways, only njtFrom to njtTo (outbound), or only njtTo to njtFrom (return)
     PluginUpdate:
       type: object
       required: [enabled, config]

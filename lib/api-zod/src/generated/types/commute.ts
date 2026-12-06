@@ -6,10 +6,12 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { NjtBoard } from './njtBoard';
+import type { NjtLiveBoard } from './njtLiveBoard';
 import type { PathBoard } from './pathBoard';
 
 export interface Commute {
   path: PathBoard;
   njt: NjtBoard;
+  njtLive: NjtLiveBoard;
   updatedAt: string;
 }
