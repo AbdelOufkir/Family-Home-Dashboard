@@ -215,20 +215,21 @@ export const NJT_STATION_NAMES: Record<string, string> = {
 };
 
 /** Live trains both ways between two stations. Two API calls a minute at most, well under the daily limit. */
-export async function getNjtLive(a: string, b: string, count: number, log?: { warn: (o: object, m: string) => void }): Promise<NjtLiveBoard> {
+/** Which way to show: both, only `from` → `to`, or only the return trip `to` → `from`. */
+export type NjtDirections = "both" | "outbound" | "return";
+
+/** Live trains between two stations. One API call per shown direction a minute at most, well under the daily limit. */
+export async function getNjtLive(a: string, b: string, count: number, which: NjtDirections = "both", log?: { warn: (o: object, m: string) => void }): Promise<NjtLiveBoard> {
   const names = (c: string) => NJT_STATION_NAMES[c] ?? c;
-  const empty = (ok: boolean): NjtLiveBoard => ({ configured: njtConfigured(), ok, directions: [
-    { from: a, fromName: names(a), to: b, toName: names(b), trains: [] },
-    { from: b, fromName: names(b), to: a, toName: names(a), trains: [] },
-  ] });
+  const legs: [string, string][] = which === "outbound" ? [[a, b]] : which === "return" ? [[b, a]] : [[a, b], [b, a]];
+  const direction = (from: string, to: string, trains: NjtTrain[]): NjtDirection => ({ from, fromName: names(from), to, toName: names(to), trains });
+  const empty = (ok: boolean): NjtLiveBoard => ({ configured: njtConfigured(), ok, directions: legs.map(([f, t]) => direction(f, t, [])) });
   if (!njtConfigured()) return empty(false);
   try {
-    const [boardA, boardB] = await Promise.all([a, b].map(s => cached(`njt:live:${s}`, 60_000, () => fetchSchedule(s), 10 * 60_000)));
+    // Only the departure station of each shown direction is fetched.
+    const boards = await Promise.all(legs.map(([f]) => cached(`njt:live:${f}`, 60_000, () => fetchSchedule(f), 10 * 60_000)));
     const now = Date.now();
-    return { configured: true, ok: true, directions: [
-      { from: a, fromName: names(a), to: b, toName: names(b), trains: trainsBetween(boardA!, a, b, now, count) },
-      { from: b, fromName: names(b), to: a, toName: names(a), trains: trainsBetween(boardB!, b, a, now, count) },
-    ] };
+    return { configured: true, ok: true, directions: legs.map(([f, t], i) => direction(f, t, trainsBetween(boards[i]!, f, t, now, count))) };
   } catch (err) {
     log?.warn({ err }, "NJ TRANSIT live trains failed");
     return empty(false);

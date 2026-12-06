@@ -50,6 +50,7 @@ export * from './pathArrival';
 export * from './pathBoard';
 export * from './pathBoardDirection';
 export * from './pluginConfig';
+export * from './pluginConfigNjtDirections';
 export * from './pluginConfigPathDirection';
 export * from './pluginConfigPathStation';
 export * from './pluginConfigUnits';

@@ -192,6 +192,7 @@ const NJT_STATIONS = [
   ["ED", "Edison"], ["MU", "Metuchen"], ["MP", "Metropark"], ["RH", "Rahway"], ["LI", "Linden"], ["EZ", "Elizabeth"],
   ["NZ", "North Elizabeth"], ["NA", "Newark Airport"], ["NP", "Newark Penn"], ["SE", "Secaucus"], ["NY", "New York Penn"],
 ] as const;
+const njtName = (code: string) => NJT_STATIONS.find(([c]) => c === code)?.[1] ?? code;
 
 function CommuteEditor({ plugin, pending, onSave }: { plugin: DashboardPlugin; pending: boolean; onSave: Save }) {
   const [station, setStation] = useState<string>(plugin.config.pathStation ?? "NWK");
@@ -202,6 +203,7 @@ function CommuteEditor({ plugin, pending, onSave }: { plugin: DashboardPlugin; p
   const [njtFrom, setNjtFrom] = useState<string>(plugin.config.njtFrom ?? "ED");
   const [njtTo, setNjtTo] = useState<string>(plugin.config.njtTo ?? "NP");
   const [njtTrains, setNjtTrains] = useState(String(plugin.config.njtTrains ?? 3));
+  const [njtDirections, setNjtDirections] = useState<"both" | "outbound" | "return">(plugin.config.njtDirections ?? "both");
   const [err, setErr] = useState("");
   const save = () => {
     const words = keywords.split(",").map((k) => k.trim()).filter(Boolean);
@@ -212,7 +214,7 @@ function CommuteEditor({ plugin, pending, onSave }: { plugin: DashboardPlugin; p
     if (njtFrom === njtTo) return setErr("Pick two different NJ TRANSIT stations.");
     if (!Number.isInteger(trains) || trains < 1 || trains > 6) return setErr("Trains each way must be a whole number from 1 to 6.");
     setErr("");
-    onSave({ pathStation: station as (typeof PATH_STATIONS)[number][0], pathDirection: direction, keywords: words, hideElevator, maxItems: n, njtFrom, njtTo, njtTrains: trains });
+    onSave({ pathStation: station as (typeof PATH_STATIONS)[number][0], pathDirection: direction, keywords: words, hideElevator, maxItems: n, njtFrom, njtTo, njtTrains: trains, njtDirections });
   };
   return (
     <div className="space-y-4">
@@ -234,6 +236,13 @@ function CommuteEditor({ plugin, pending, onSave }: { plugin: DashboardPlugin; p
           <Input inputMode="numeric" value={njtTrains} onChange={(e) => setNjtTrains(e.target.value)} data-testid="input-njt-trains" />
         </F>
       </div>
+      <F label="Show">
+        <select className={SELECT} value={njtDirections} onChange={(e) => setNjtDirections(e.target.value as "both" | "outbound" | "return")} data-testid="select-njt-directions">
+          <option value="both">Both ways</option>
+          <option value="outbound">Only {njtName(njtFrom)} → {njtName(njtTo)}</option>
+          <option value="return">Only {njtName(njtTo)} → {njtName(njtFrom)}</option>
+        </select>
+      </F>
       <div className="grid gap-3 sm:grid-cols-2">
         <F label="PATH station">
           <select className={SELECT} value={station} onChange={(e) => setStation(e.target.value)} data-testid="select-path-station">

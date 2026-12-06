@@ -173,7 +173,8 @@ export const ListPluginsResponseItem = zod.object({
   "hideElevator": zod.boolean().optional(),
   "njtFrom": zod.string().regex(listPluginsResponseConfigNjtFromRegExp).optional(),
   "njtTo": zod.string().regex(listPluginsResponseConfigNjtToRegExp).optional(),
-  "njtTrains": zod.number().int().min(1).max(listPluginsResponseConfigNjtTrainsMax).optional()
+  "njtTrains": zod.number().int().min(1).max(listPluginsResponseConfigNjtTrainsMax).optional(),
+  "njtDirections": zod.enum(['both', 'outbound', 'return']).optional().describe('both ways, only njtFrom to njtTo (outbound), or only njtTo to njtFrom (return)')
 }),
   "configKind": zod.enum(['none', 'content', 'reminders', 'weather', 'news', 'commute']),
   "capabilities": zod.array(zod.string()),
@@ -261,7 +262,8 @@ export const ReorderPluginsResponseItem = zod.object({
   "hideElevator": zod.boolean().optional(),
   "njtFrom": zod.string().regex(reorderPluginsResponseConfigNjtFromRegExp).optional(),
   "njtTo": zod.string().regex(reorderPluginsResponseConfigNjtToRegExp).optional(),
-  "njtTrains": zod.number().int().min(1).max(reorderPluginsResponseConfigNjtTrainsMax).optional()
+  "njtTrains": zod.number().int().min(1).max(reorderPluginsResponseConfigNjtTrainsMax).optional(),
+  "njtDirections": zod.enum(['both', 'outbound', 'return']).optional().describe('both ways, only njtFrom to njtTo (outbound), or only njtTo to njtFrom (return)')
 }),
   "configKind": zod.enum(['none', 'content', 'reminders', 'weather', 'news', 'commute']),
   "capabilities": zod.array(zod.string()),
@@ -338,7 +340,8 @@ export const UpdatePluginBody = zod.object({
   "hideElevator": zod.boolean().optional(),
   "njtFrom": zod.string().regex(updatePluginBodyConfigNjtFromRegExp).optional(),
   "njtTo": zod.string().regex(updatePluginBodyConfigNjtToRegExp).optional(),
-  "njtTrains": zod.number().int().min(1).max(updatePluginBodyConfigNjtTrainsMax).optional()
+  "njtTrains": zod.number().int().min(1).max(updatePluginBodyConfigNjtTrainsMax).optional(),
+  "njtDirections": zod.enum(['both', 'outbound', 'return']).optional().describe('both ways, only njtFrom to njtTo (outbound), or only njtTo to njtFrom (return)')
 })
 })
 
@@ -413,7 +416,8 @@ export const UpdatePluginResponse = zod.object({
   "hideElevator": zod.boolean().optional(),
   "njtFrom": zod.string().regex(updatePluginResponseConfigNjtFromRegExp).optional(),
   "njtTo": zod.string().regex(updatePluginResponseConfigNjtToRegExp).optional(),
-  "njtTrains": zod.number().int().min(1).max(updatePluginResponseConfigNjtTrainsMax).optional()
+  "njtTrains": zod.number().int().min(1).max(updatePluginResponseConfigNjtTrainsMax).optional(),
+  "njtDirections": zod.enum(['both', 'outbound', 'return']).optional().describe('both ways, only njtFrom to njtTo (outbound), or only njtTo to njtFrom (return)')
 }),
   "configKind": zod.enum(['none', 'content', 'reminders', 'weather', 'news', 'commute']),
   "capabilities": zod.array(zod.string()),

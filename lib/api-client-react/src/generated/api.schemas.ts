@@ -287,6 +287,18 @@ export const PluginConfigPathDirection = {
   ToNJ: 'ToNJ',
 } as const;
 
+/**
+ * both ways, only njtFrom to njtTo (outbound), or only njtTo to njtFrom (return)
+ */
+export type PluginConfigNjtDirections = typeof PluginConfigNjtDirections[keyof typeof PluginConfigNjtDirections];
+
+
+export const PluginConfigNjtDirections = {
+  both: 'both',
+  outbound: 'outbound',
+  return: 'return',
+} as const;
+
 export interface PluginConfig {
   /** @maxItems 30 */
   items?: ContentItem[];
@@ -338,6 +350,8 @@ export interface PluginConfig {
      * @maximum 6
      */
   njtTrains?: number;
+  /** both ways, only njtFrom to njtTo (outbound), or only njtTo to njtFrom (return) */
+  njtDirections?: PluginConfigNjtDirections;
 }
 
 export interface PluginUpdate {

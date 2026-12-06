@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cleanDestination, parseRailSchedule, parseRailTime, trainsBetween, type RailSchedule } from "./njt-rail";
+import { cleanDestination, getNjtLive, parseRailSchedule, parseRailTime, trainsBetween, type RailSchedule } from "./njt-rail";
 
 const stop = (code: string, time: string, departed = "NO") => ({ STATION_2CHAR: code, TIME: `06-Dec-2026 ${time}`, DEPARTED: departed });
 const train = (over: Record<string, unknown>) => ({
@@ -64,4 +64,13 @@ test("a reply with Amtrak stops that have no station code is still read", () => 
   ] });
   assert.equal(board.ITEMS?.length, 1);
   assert.deepEqual(trainsBetween(board, "NP", "ED", Date.parse("2026-12-06T17:48:00Z")), []);
+});
+
+test("one direction or both can be shown, and only those are listed", async () => {
+  // No credentials in tests, so nothing is fetched; the shape still follows the choice.
+  const legs = async (which: "both" | "outbound" | "return") =>
+    (await getNjtLive("ED", "NP", 3, which)).directions.map(d => `${d.from}>${d.to}`);
+  assert.deepEqual(await legs("both"), ["ED>NP", "NP>ED"]);
+  assert.deepEqual(await legs("outbound"), ["ED>NP"]);
+  assert.deepEqual(await legs("return"), ["NP>ED"]);
 });

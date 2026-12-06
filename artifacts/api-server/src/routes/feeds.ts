@@ -46,7 +46,7 @@ router.get("/commute", async (req, res): Promise<void> => {
       keywords: plugin.config.keywords ?? [], hideElevator: plugin.config.hideElevator ?? true,
       maxItems: plugin.config.maxItems ?? 3,
     }),
-    getNjtLive(plugin.config.njtFrom ?? "ED", plugin.config.njtTo ?? "NP", plugin.config.njtTrains ?? 3, req.log),
+    getNjtLive(plugin.config.njtFrom ?? "ED", plugin.config.njtTo ?? "NP", plugin.config.njtTrains ?? 3, plugin.config.njtDirections ?? "both", req.log),
   ]);
   if (!path.ok && !njt.ok && !njtLive.ok) throw upstream("Commute information is unavailable");
   res.json(GetCommuteResponse.parse({ path, njt, njtLive, updatedAt: new Date().toISOString() }));

@@ -98,7 +98,7 @@ function NjtLive({ live, now, clock, readOnly, wide }: { live: Live; now: Date; 
     );
   }
   return (
-    <div className={cn("grid gap-3", wide && "lg:grid-cols-2")} data-testid="njt-live">
+    <div className={cn("grid gap-3", wide && live.directions.length > 1 && "lg:grid-cols-2")} data-testid="njt-live">
       {live.directions.map((d) => {
         const trains = d.trains.filter((t) => minutesUntil(t.departAt, now) + t.delayMinutes >= 0);
         return (
