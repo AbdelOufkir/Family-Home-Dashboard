@@ -70,7 +70,7 @@ A self-hosted household display for prayer times, family events, children's scho
 - Google setup: `docs/GOOGLE-SETUP.md`. Google needs an `https` callback, which a Pi on a home network does not have. **Unsolved**; see `docs/RASPBERRY-PI.md`. Do not expose tokens in client plugin settings.
 - Platform binaries: do not re-add the pnpm overrides that strip esbuild, rollup, lightningcss and tailwind builds for other platforms. They break installs on Mac and on the Pi (arm64).
 - The company npm mirror blocks some versions (React 19.1.0 and others). The workspace pins React 19.1.4, which it allows.
-- Commute: PATH uses the Port Authority website's unofficial JSON feed (may change). NJ TRANSIT is advisories only, from a public RSS feed. Live NJ TRANSIT departures need developer credentials and are not implemented.
+- Commute: PATH uses the Port Authority website's unofficial JSON feed (may change). NJ TRANSIT advisories come from a public RSS feed. Live NJ TRANSIT trains (both ways between two stations, Edison and Newark Penn by default) come from NJ TRANSIT's RailData API with the credentials in NJT_RAILDATA_USERNAME and NJT_RAILDATA_PASSWORD; see docs/PLUGIN-DEVELOPMENT.md.
 - Classroom homework is a separate optional plugin with one school-account authorization per child, not guardian access through the parent Gmail connection. Setup: `docs/CLASSROOM-SETUP.md`.
 
 ## Pointers

@@ -53,4 +53,13 @@ export interface PluginConfig {
      */
   keywords?: string[];
   hideElevator?: boolean;
+  /** @pattern ^[A-Z0-9]{2}$ */
+  njtFrom?: string;
+  /** @pattern ^[A-Z0-9]{2}$ */
+  njtTo?: string;
+  /**
+     * @minimum 1
+     * @maximum 6
+     */
+  njtTrains?: number;
 }

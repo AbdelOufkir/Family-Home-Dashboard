@@ -202,9 +202,43 @@ export interface NjtBoard {
   advisories: NjtAdvisory[];
 }
 
+export interface NjtTrain {
+  trainId: string;
+  line: string;
+  destination: string;
+  /** @nullable */
+  track: string | null;
+  /** @nullable */
+  status: string | null;
+  /** Scheduled departure from the first station */
+  departAt: string;
+  delayMinutes: number;
+  /**
+     * Expected arrival at the second station
+     * @nullable
+     */
+  arriveAt: string | null;
+}
+
+export interface NjtDirection {
+  from: string;
+  fromName: string;
+  to: string;
+  toName: string;
+  trains: NjtTrain[];
+}
+
+export interface NjtLiveBoard {
+  /** False when the server has no NJ TRANSIT developer credentials */
+  configured: boolean;
+  ok: boolean;
+  directions: NjtDirection[];
+}
+
 export interface Commute {
   path: PathBoard;
   njt: NjtBoard;
+  njtLive: NjtLiveBoard;
   updatedAt: string;
 }
 
@@ -295,6 +329,15 @@ export interface PluginConfig {
      */
   keywords?: string[];
   hideElevator?: boolean;
+  /** @pattern ^[A-Z0-9]{2}$ */
+  njtFrom?: string;
+  /** @pattern ^[A-Z0-9]{2}$ */
+  njtTo?: string;
+  /**
+     * @minimum 1
+     * @maximum 6
+     */
+  njtTrains?: number;
 }
 
 export interface PluginUpdate {

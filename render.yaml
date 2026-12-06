@@ -27,3 +27,9 @@ services:
         sync: false
       - key: GOOGLE_REDIRECT_URI
         sync: false
+      # Live NJ TRANSIT trains: your NJ TRANSIT developer account (Production
+      # credentials). Leave them empty to show advisories only.
+      - key: NJT_RAILDATA_USERNAME
+        sync: false
+      - key: NJT_RAILDATA_PASSWORD
+        sync: false

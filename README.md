@@ -10,7 +10,7 @@ host and show it on a Raspberry Pi's browser, or run the whole thing on the Pi.
 - **Family calendar** (daily and weekly, `.ics` import) and audible event reminders
 - **Schoolwork** per child, with deadlines and urgency
 - **Google Calendar** and **Google Classroom** (per-child, read-only). Needs Google setup and a public `https` address. See [docs/DEPLOY.md](docs/DEPLOY.md#google-classroom-and-calendar).
-- **Weather** (Open-Meteo), **local news** (RSS/Atom feeds you add) and a **commute board**: live PATH arrivals plus NJ TRANSIT Northeast Corridor advisories
+- **Weather** (Open-Meteo), **local news** (RSS/Atom feeds you add) and a **commute board**: live NJ TRANSIT trains between two stations (Edison ⇄ Newark Penn by default, needs NJ TRANSIT developer credentials), live PATH arrivals and NJ TRANSIT advisories
 - Text collections (adhkar, Islamic texts, book quotes)
 - An **AI assistant** slot, planned and not yet functional
 
@@ -50,4 +50,5 @@ pnpm --filter @workspace/api-server run test      # API tests, on a throwaway da
 
 Built and tested on a Mac. **Not yet run on a Raspberry Pi.** Google sign-in on
 a home network is unsolved. The commute board's PATH times come from an
-unofficial feed, and NJ TRANSIT shows advisories only, not live departures.
+unofficial feed. Live NJ TRANSIT trains need your own NJ TRANSIT developer
+credentials (`NJT_RAILDATA_USERNAME`, `NJT_RAILDATA_PASSWORD`).

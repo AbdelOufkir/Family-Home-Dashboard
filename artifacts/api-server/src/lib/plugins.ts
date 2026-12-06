@@ -42,7 +42,11 @@ const commuteConfig = z.object({
   pathStation: z.enum(PATH_STATIONS), pathDirection: z.enum(["ToNY", "ToNJ"]),
   keywords: z.array(z.string().trim().min(1).max(40)).max(10),
   hideElevator: z.boolean(), maxItems: z.number().int().min(1).max(10),
-}).strict();
+  // Live NJ TRANSIT trains, both ways between two stations. Optional so configs saved before this existed still load.
+  njtFrom: z.string().regex(/^[A-Z0-9]{2}$/, "Use a 2-letter NJ TRANSIT station code.").default("ED"),
+  njtTo: z.string().regex(/^[A-Z0-9]{2}$/, "Use a 2-letter NJ TRANSIT station code.").default("NP"),
+  njtTrains: z.number().int().min(1).max(6).default(3),
+}).strict().refine(c => c.njtFrom !== c.njtTo, { message: "Pick two different NJ TRANSIT stations.", path: ["njtTo"] });
 
 function core(id: string, name: string, description: string, capabilities: string[]): Definition {
   return { id, name, description, category: id === "prayer-times" ? "faith" : "essentials", version: 1,
@@ -97,12 +101,12 @@ export const pluginDefinitions: readonly Definition[] = [
   },
   {
     id: "commute", name: "Commute",
-    description: "Live PATH arrivals from your station, plus NJ TRANSIT Northeast Corridor advisories filtered to your stations. Live NJ TRANSIT train times need NJ TRANSIT developer credentials and are not included.",
+    description: "Live NJ TRANSIT trains both ways between your two stations, live PATH arrivals, and NJ TRANSIT advisories filtered to your stations. Live NJ TRANSIT times need the NJ TRANSIT developer credentials set on the server.",
     category: "information", version: 1, availability: "available", defaultEnabled: false,
     defaultConfig: {
       pathStation: "NWK", pathDirection: "ToNY",
       keywords: ["Northeast Corridor", "Edison", "Metuchen", "Metropark", "Rahway", "Linden", "Elizabeth", "Newark Airport", "Newark Penn"],
-      hideElevator: true, maxItems: 3,
+      hideElevator: true, maxItems: 3, njtFrom: "ED", njtTo: "NP", njtTrains: 3,
     },
     configKind: "commute", capabilities: ["display.commute", "network.path", "network.njtransit"], dependencies: [],
     validateConfig: v => commuteConfig.parse(v),

@@ -154,7 +154,7 @@ Cloudflare Tunnel) or `.ics` calendar import. Classroom has no equivalent.
   restart the service.
 - **The service is plain HTTP on your local network.** The PIN and session
   cookie are not encrypted in transit. Do not expose the port to the internet.
-- **Commute:** PATH times come from the Port Authority website's unofficial feed and could change. NJ TRANSIT shows service advisories only, not live departures.
+- **Commute:** PATH times come from the Port Authority website's unofficial feed and could change. Live NJ TRANSIT trains need `NJT_RAILDATA_USERNAME` and `NJT_RAILDATA_PASSWORD` in `/etc/sakina.env` (your NJ TRANSIT developer account); without them only advisories are shown.
 - **The AI assistant** is a placeholder and does nothing yet.
 - **Weather, news and transit data come from third parties.** If they are
   down, the dashboard shows the last good answer for up to an hour, then an

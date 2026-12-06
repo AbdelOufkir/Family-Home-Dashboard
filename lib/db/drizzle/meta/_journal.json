@@ -8,6 +8,13 @@
       "when": 1795898582370,
       "tag": "0000_narrow_hedge_knight",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796579400813,
+      "tag": "0001_omniscient_kid_colt",
+      "breakpoints": true
     }
   ]
 }
