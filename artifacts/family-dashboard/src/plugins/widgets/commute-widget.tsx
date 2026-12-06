@@ -24,7 +24,7 @@ type Train = Live["directions"][number]["trains"][number];
 /** NJ TRANSIT's Northeast Corridor line color. */
 const NEC_RED = "#EE3A43";
 /** Columns shared by the column labels and every train row, so labels sit over the dots they name. */
-const RUN_GRID = "grid grid-cols-[5.5rem_minmax(4rem,1fr)_5.5rem_4.25rem] items-center gap-x-4";
+const RUN_GRID = "grid grid-cols-[5rem_minmax(5rem,1fr)_5rem_4rem] items-center gap-x-3";
 /** Northeast Corridor stations from south to north, to label a direction. */
 const NEC_ORDER = ["TR", "HL", "PJ", "JA", "NB", "ED", "MU", "MP", "RH", "LI", "EZ", "NZ", "NA", "NP", "SE", "NY"];
 function bound(from: string, to: string) {
@@ -76,7 +76,7 @@ function TrainRun({ t, now, clock, first }: { t: Train; now: Date; clock: (iso: 
       </div>
 
       <div className="text-right" data-testid={first ? "njt-next" : undefined}>
-        {cancelled ? <span className="text-sm font-semibold text-destructive">Cancelled</span>
+        {cancelled ? <span className="text-xs font-semibold text-destructive">Cancelled</span>
           : leaves <= 0 || boarding ? <span className="font-display text-2xl" style={{ color: NEC_RED }}>{boarding ? "Board" : "Due"}</span>
           : (
             <span className={cn("tnum font-display leading-none", first ? "text-4xl" : "text-2xl text-muted-foreground")}>
@@ -98,7 +98,9 @@ function NjtLive({ live, now, clock, readOnly, wide }: { live: Live; now: Date; 
     );
   }
   return (
-    <div className={cn("grid gap-3", wide && live.directions.length > 1 && "lg:grid-cols-2")} data-testid="njt-live">
+    // Side by side only when the card itself is wide enough (container query), not merely the window.
+    <div className="@container" data-testid="njt-live">
+    <div className={cn("grid gap-3", wide && live.directions.length > 1 && "@[56rem]:grid-cols-2")}>
       {live.directions.map((d) => {
         const trains = d.trains.filter((t) => minutesUntil(t.departAt, now) + t.delayMinutes >= 0);
         return (
@@ -127,8 +129,9 @@ function NjtLive({ live, now, clock, readOnly, wide }: { live: Live; now: Date; 
         );
       })}
       {!readOnly && live.ok && (
-        <Link href="/settings#modules" className="text-xs font-semibold text-primary hover:underline lg:col-span-2">Change stations</Link>
+        <Link href="/settings#modules" className="text-xs font-semibold text-primary hover:underline @[56rem]:col-span-2">Change stations</Link>
       )}
+    </div>
     </div>
   );
 }
