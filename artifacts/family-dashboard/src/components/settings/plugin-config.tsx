@@ -23,6 +23,8 @@ function ContentEditor({ plugin, pending, onSave }: { plugin: DashboardPlugin; p
   const [morningSeconds, setMorningSeconds] = useState(plugin.config.morningAdhkarSeconds ?? 0);
   const [eveningSeconds, setEveningSeconds] = useState(plugin.config.eveningAdhkarSeconds ?? 0);
   const [adhkarVolume, setAdhkarVolume] = useState(plugin.config.adhkarVolume ?? 0.6);
+  const [custom, setCustom] = useState(plugin.config.customAdhkar ?? []);
+  const patchCustom = (id: string, patch: Partial<(typeof custom)[number]>) => setCustom(xs => xs.map(x => x.id === id ? { ...x, ...patch } : x));
   const patch = (i: number, k: keyof ContentItem, v: string) => setItems((xs) => xs.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
 
   const save = () => {
@@ -37,11 +39,13 @@ function ContentEditor({ plugin, pending, onSave }: { plugin: DashboardPlugin; p
       return onSave({ items: clean, rotationSeconds: r });
     }
     if ([morningUrl, eveningUrl].some((u) => u.trim() && !parseMediaUrl(u))) return setErr("Fix the adhkar links first, or clear them.");
-    if (plugin.enabled && clean.length === 0 && !morningUrl.trim() && !eveningUrl.trim()) return setErr("Adhkar needs at least one entry or one adhkar link while it is switched on.");
+    if (custom.some(x => !x.title.trim() || !parseMediaUrl(x.url) || !/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(x.time))) return setErr("Give each custom recording a name, valid HTTPS link and playback time.");
+    if (plugin.enabled && clean.length === 0 && !morningUrl.trim() && !eveningUrl.trim() && !custom.length) return setErr("Adhkar needs at least one entry or one adhkar link while it is switched on.");
     onSave({
       items: clean, rotationSeconds: r,
       morningAdhkarUrl: morningUrl.trim(), eveningAdhkarUrl: eveningUrl.trim(),
       morningAdhkarSeconds: morningSeconds, eveningAdhkarSeconds: eveningSeconds, adhkarVolume,
+      customAdhkar: custom.map(x => ({ ...x, title: x.title.trim(), url: x.url.trim() })),
     });
   };
 
@@ -88,6 +92,17 @@ function ContentEditor({ plugin, pending, onSave }: { plugin: DashboardPlugin; p
           volume={adhkarVolume} testId="morning-adhkar" when={() => "starts at sunrise"} />
         <AdhkarLink label="Evening adhkar link" url={eveningUrl} setUrl={setEveningUrl} seconds={eveningSeconds} setSeconds={setEveningSeconds}
           volume={adhkarVolume} testId="evening-adhkar" when={(sec) => `starts ${Math.ceil(sec / 60) + 1} min before Maghrib`} />
+        <div className="space-y-3 border-t border-border pt-4">
+          <div className="text-sm font-semibold">Custom recordings</div>
+          <p className="text-xs text-muted-foreground">Schedule additional YouTube videos or direct HTTPS audio links every day in your household timezone. Adhan takes priority.</p>
+          {custom.map(x => <div key={x.id} className="space-y-2 rounded-xl border border-border p-3">
+            <F label="Recording name"><Input maxLength={100} value={x.title} onChange={e => patchCustom(x.id, { title: e.target.value })} /></F>
+            <F label="Recording link"><Input maxLength={500} placeholder="https://…" value={x.url} onChange={e => patchCustom(x.id, { url: e.target.value })} /></F>
+            <F label="Daily playback time"><Input type="time" value={x.time} onChange={e => patchCustom(x.id, { time: e.target.value })} /></F>
+            <Button type="button" variant="outline" onClick={() => setCustom(xs => xs.filter(y => y.id !== x.id))}><Trash2 className="h-4 w-4" /> Remove recording</Button>
+          </div>)}
+          <Button type="button" variant="outline" disabled={custom.length >= 20} onClick={() => setCustom(xs => [...xs, { id: crypto.randomUUID(), title: "", url: "", time: "12:00" }])}><Plus className="h-4 w-4" /> Add recording</Button>
+        </div>
         <F label={`Adhkar volume ${Math.round(adhkarVolume * 100)}%`}>
           <input type="range" min={0} max={1} step={0.05} value={adhkarVolume} onChange={(e) => setAdhkarVolume(Number(e.target.value))} className="mt-3 w-full max-w-sm accent-[hsl(var(--primary))]" data-testid="input-adhkar-volume" />
         </F>
