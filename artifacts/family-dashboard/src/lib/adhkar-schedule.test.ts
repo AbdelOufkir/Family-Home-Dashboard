@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ADHKAR_FALLBACK_SECONDS, adhkarPlans, dueAdhkar, parseMediaUrl } from "./adhkar-schedule.ts";
+import { ADHKAR_FALLBACK_SECONDS, customAdhkarPlans, adhkarPlans, dueAdhkar, parseMediaUrl } from "./adhkar-schedule.ts";
 
 test("YouTube video links in their usual shapes are recognized, with a start time", () => {
   const id = "dQw4w9WgXcQ";
@@ -42,4 +42,13 @@ test("adhkar start on time, a little late, never well late, and only once", () =
   assert.equal(dueAdhkar(plans, both, start + 10_000, [plans[1]!.key]), null);
   assert.equal(dueAdhkar(plans, ["evening"], Date.parse(sunrise) + 5000, []), null);
   assert.equal(dueAdhkar(plans, ["morning"], Date.parse(sunrise) + 5000, [])?.kind, "morning");
+});
+
+test("custom schedules follow household time and daylight saving and play once", () => {
+  const entries = [{ id: "a", title: "After school", url: "https://example.org/a.mp3", time: "16:30" }];
+  const winter = customAdhkarPlans(entries, Date.parse("2026-12-13T12:00:00Z"), "America/New_York");
+  const summer = customAdhkarPlans(entries, Date.parse("2026-07-13T12:00:00Z"), "America/New_York");
+  assert.equal(new Date(winter[0]!.startAt).toISOString(), "2026-12-13T21:30:00.000Z");
+  assert.equal(new Date(summer[0]!.startAt).toISOString(), "2026-07-13T20:30:00.000Z");
+  assert.equal(dueAdhkar(winter, ["custom"], winter[0]!.startAt, [winter[0]!.key]), null);
 });
