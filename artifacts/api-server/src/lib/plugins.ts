@@ -49,6 +49,15 @@ const commuteConfig = z.object({
   njtDirections: z.enum(["both", "outbound", "return"]).default("both"),
 }).strict().refine(c => c.njtFrom !== c.njtTo, { message: "Pick two different NJ TRANSIT stations.", path: ["njtTo"] });
 
+export const PRAYER_NAMES = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"] as const;
+// The Azan plays on the wall display at each chosen prayer. Defaults so configs saved before this existed ({}) still load.
+export const prayerConfig = z.object({
+  azan: z.boolean().default(true),
+  azanPrayers: z.array(z.enum(PRAYER_NAMES)).max(5).default([...PRAYER_NAMES])
+    .transform(list => PRAYER_NAMES.filter(n => list.includes(n))),
+  volume: z.number().min(0).max(1).default(0.8),
+}).strict();
+
 function core(id: string, name: string, description: string, capabilities: string[]): Definition {
   return { id, name, description, category: id === "prayer-times" ? "faith" : "essentials", version: 1,
     availability: "available", defaultEnabled: true, defaultConfig: {}, configKind: "none",
@@ -63,7 +72,14 @@ function content(id: string, name: string, description: string, category: "faith
 // Only reviewed, shipped plugins run in this process. Enabling a plugin never downloads or executes arbitrary code.
 export const pluginDefinitions: readonly Definition[] = [
   core("clock", "Clock & date", "Your household's time, date and optional Hijri date.", ["display.clock"]),
-  core("prayer-times", "Prayer times", "Calculated daily prayers and a countdown using your household settings.", ["display.prayer"]),
+  {
+    id: "prayer-times", name: "Prayer times",
+    description: "Calculated daily prayers and a countdown using your household settings. The wall display can play the Azan when each prayer time arrives.",
+    category: "faith", version: 1, availability: "available", defaultEnabled: true,
+    defaultConfig: { azan: true, azanPrayers: [...PRAYER_NAMES], volume: 0.8 }, configKind: "prayer",
+    capabilities: ["display.prayer", "audio.playback"], dependencies: [],
+    validateConfig: v => prayerConfig.parse(v),
+  },
   core("family-calendar", "Family calendar", "Your family's daily agenda and upcoming events.", ["calendar.read", "display.calendar"]),
   core("schoolwork", "Schoolwork", "Assignments, tests and deadlines, organized by child.", ["schoolwork.read", "display.schoolwork"]),
   {

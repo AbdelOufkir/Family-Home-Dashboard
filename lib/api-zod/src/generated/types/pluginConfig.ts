@@ -7,6 +7,7 @@
  */
 import type { ContentItem } from './contentItem';
 import type { FeedSource } from './feedSource';
+import type { PluginConfigAzanPrayersItem } from './pluginConfigAzanPrayersItem';
 import type { PluginConfigNjtDirections } from './pluginConfigNjtDirections';
 import type { PluginConfigPathDirection } from './pluginConfigPathDirection';
 import type { PluginConfigPathStation } from './pluginConfigPathStation';
@@ -65,4 +66,8 @@ export interface PluginConfig {
   njtTrains?: number;
   /** both ways, only njtFrom to njtTo (outbound), or only njtTo to njtFrom (return) */
   njtDirections?: PluginConfigNjtDirections;
+  /** play the Azan on the wall display when a chosen prayer time arrives */
+  azan?: boolean;
+  /** @maxItems 5 */
+  azanPrayers?: PluginConfigAzanPrayersItem[];
 }

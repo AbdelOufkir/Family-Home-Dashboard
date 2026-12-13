@@ -6,7 +6,7 @@ host and show it on a Raspberry Pi's browser, or run the whole thing on the Pi.
 
 **Modules** (each can be switched on or off in Settings, and reordered):
 
-- Clock and Hijri date, and calculated **prayer times** with a next-prayer countdown
+- Clock and Hijri date, and calculated **prayer times** with a next-prayer countdown, and the **Azan** played on the wall display at each prayer you choose
 - **Family calendar** (daily and weekly, `.ics` import) and audible event reminders
 - **Schoolwork** per child, with deadlines and urgency
 - **Google Calendar** and **Google Classroom** (per-child, read-only). Needs Google setup and a public `https` address. See [docs/DEPLOY.md](docs/DEPLOY.md#google-classroom-and-calendar).

@@ -139,6 +139,8 @@ export const listPluginsResponseConfigNjtFromRegExp = new RegExp('^[A-Z0-9]{2}$'
 export const listPluginsResponseConfigNjtToRegExp = new RegExp('^[A-Z0-9]{2}$');
 export const listPluginsResponseConfigNjtTrainsMax = 6;
 
+export const listPluginsResponseConfigAzanPrayersMax = 5;
+
 
 
 export const ListPluginsResponseItem = zod.object({
@@ -174,9 +176,11 @@ export const ListPluginsResponseItem = zod.object({
   "njtFrom": zod.string().regex(listPluginsResponseConfigNjtFromRegExp).optional(),
   "njtTo": zod.string().regex(listPluginsResponseConfigNjtToRegExp).optional(),
   "njtTrains": zod.number().int().min(1).max(listPluginsResponseConfigNjtTrainsMax).optional(),
-  "njtDirections": zod.enum(['both', 'outbound', 'return']).optional().describe('both ways, only njtFrom to njtTo (outbound), or only njtTo to njtFrom (return)')
+  "njtDirections": zod.enum(['both', 'outbound', 'return']).optional().describe('both ways, only njtFrom to njtTo (outbound), or only njtTo to njtFrom (return)'),
+  "azan": zod.boolean().optional().describe('play the Azan on the wall display when a chosen prayer time arrives'),
+  "azanPrayers": zod.array(zod.enum(['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'])).max(listPluginsResponseConfigAzanPrayersMax).optional()
 }),
-  "configKind": zod.enum(['none', 'content', 'reminders', 'weather', 'news', 'commute']),
+  "configKind": zod.enum(['none', 'content', 'reminders', 'weather', 'news', 'commute', 'prayer']),
   "capabilities": zod.array(zod.string()),
   "dependencies": zod.array(zod.string())
 })
@@ -228,6 +232,8 @@ export const reorderPluginsResponseConfigNjtFromRegExp = new RegExp('^[A-Z0-9]{2
 export const reorderPluginsResponseConfigNjtToRegExp = new RegExp('^[A-Z0-9]{2}$');
 export const reorderPluginsResponseConfigNjtTrainsMax = 6;
 
+export const reorderPluginsResponseConfigAzanPrayersMax = 5;
+
 
 
 export const ReorderPluginsResponseItem = zod.object({
@@ -263,9 +269,11 @@ export const ReorderPluginsResponseItem = zod.object({
   "njtFrom": zod.string().regex(reorderPluginsResponseConfigNjtFromRegExp).optional(),
   "njtTo": zod.string().regex(reorderPluginsResponseConfigNjtToRegExp).optional(),
   "njtTrains": zod.number().int().min(1).max(reorderPluginsResponseConfigNjtTrainsMax).optional(),
-  "njtDirections": zod.enum(['both', 'outbound', 'return']).optional().describe('both ways, only njtFrom to njtTo (outbound), or only njtTo to njtFrom (return)')
+  "njtDirections": zod.enum(['both', 'outbound', 'return']).optional().describe('both ways, only njtFrom to njtTo (outbound), or only njtTo to njtFrom (return)'),
+  "azan": zod.boolean().optional().describe('play the Azan on the wall display when a chosen prayer time arrives'),
+  "azanPrayers": zod.array(zod.enum(['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'])).max(reorderPluginsResponseConfigAzanPrayersMax).optional()
 }),
-  "configKind": zod.enum(['none', 'content', 'reminders', 'weather', 'news', 'commute']),
+  "configKind": zod.enum(['none', 'content', 'reminders', 'weather', 'news', 'commute', 'prayer']),
   "capabilities": zod.array(zod.string()),
   "dependencies": zod.array(zod.string())
 })
@@ -313,6 +321,8 @@ export const updatePluginBodyConfigNjtFromRegExp = new RegExp('^[A-Z0-9]{2}$');
 export const updatePluginBodyConfigNjtToRegExp = new RegExp('^[A-Z0-9]{2}$');
 export const updatePluginBodyConfigNjtTrainsMax = 6;
 
+export const updatePluginBodyConfigAzanPrayersMax = 5;
+
 
 
 export const UpdatePluginBody = zod.object({
@@ -341,7 +351,9 @@ export const UpdatePluginBody = zod.object({
   "njtFrom": zod.string().regex(updatePluginBodyConfigNjtFromRegExp).optional(),
   "njtTo": zod.string().regex(updatePluginBodyConfigNjtToRegExp).optional(),
   "njtTrains": zod.number().int().min(1).max(updatePluginBodyConfigNjtTrainsMax).optional(),
-  "njtDirections": zod.enum(['both', 'outbound', 'return']).optional().describe('both ways, only njtFrom to njtTo (outbound), or only njtTo to njtFrom (return)')
+  "njtDirections": zod.enum(['both', 'outbound', 'return']).optional().describe('both ways, only njtFrom to njtTo (outbound), or only njtTo to njtFrom (return)'),
+  "azan": zod.boolean().optional().describe('play the Azan on the wall display when a chosen prayer time arrives'),
+  "azanPrayers": zod.array(zod.enum(['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'])).max(updatePluginBodyConfigAzanPrayersMax).optional()
 })
 })
 
@@ -382,6 +394,8 @@ export const updatePluginResponseConfigNjtFromRegExp = new RegExp('^[A-Z0-9]{2}$
 export const updatePluginResponseConfigNjtToRegExp = new RegExp('^[A-Z0-9]{2}$');
 export const updatePluginResponseConfigNjtTrainsMax = 6;
 
+export const updatePluginResponseConfigAzanPrayersMax = 5;
+
 
 
 export const UpdatePluginResponse = zod.object({
@@ -417,9 +431,11 @@ export const UpdatePluginResponse = zod.object({
   "njtFrom": zod.string().regex(updatePluginResponseConfigNjtFromRegExp).optional(),
   "njtTo": zod.string().regex(updatePluginResponseConfigNjtToRegExp).optional(),
   "njtTrains": zod.number().int().min(1).max(updatePluginResponseConfigNjtTrainsMax).optional(),
-  "njtDirections": zod.enum(['both', 'outbound', 'return']).optional().describe('both ways, only njtFrom to njtTo (outbound), or only njtTo to njtFrom (return)')
+  "njtDirections": zod.enum(['both', 'outbound', 'return']).optional().describe('both ways, only njtFrom to njtTo (outbound), or only njtTo to njtFrom (return)'),
+  "azan": zod.boolean().optional().describe('play the Azan on the wall display when a chosen prayer time arrives'),
+  "azanPrayers": zod.array(zod.enum(['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'])).max(updatePluginResponseConfigAzanPrayersMax).optional()
 }),
-  "configKind": zod.enum(['none', 'content', 'reminders', 'weather', 'news', 'commute']),
+  "configKind": zod.enum(['none', 'content', 'reminders', 'weather', 'news', 'commute', 'prayer']),
   "capabilities": zod.array(zod.string()),
   "dependencies": zod.array(zod.string())
 })

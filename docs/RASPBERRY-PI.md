@@ -114,8 +114,17 @@ lives depends on the desktop your OS version uses (check which you have):
 
 ```sh
 chromium-browser --kiosk --noerrdialogs --disable-infobars \
-  --password-store=basic http://localhost:5000/display
+  --password-store=basic --autoplay-policy=no-user-gesture-required \
+  http://localhost:5000/display
 ```
+
+`--autoplay-policy=no-user-gesture-required` lets the display play the Azan at
+prayer times without anyone tapping the screen first. Without it, the prayer
+card shows "Tap to turn on the Azan sound" after each page load. Sound goes to
+the Pi's default audio output: HDMI if the monitor has speakers, otherwise the
+3.5 mm jack. Pick it with `raspi-config` (System Options > Audio) or the
+desktop's volume icon, and test with
+`speaker-test -t wav -c 2 -l 1`.
 
 - Wayland (labwc): add the line to `~/.config/labwc/autostart`.
 - X11 (LXDE): add `@chromium-browser --kiosk …` to

@@ -299,6 +299,17 @@ export const PluginConfigNjtDirections = {
   return: 'return',
 } as const;
 
+export type PluginConfigAzanPrayersItem = typeof PluginConfigAzanPrayersItem[keyof typeof PluginConfigAzanPrayersItem];
+
+
+export const PluginConfigAzanPrayersItem = {
+  Fajr: 'Fajr',
+  Dhuhr: 'Dhuhr',
+  Asr: 'Asr',
+  Maghrib: 'Maghrib',
+  Isha: 'Isha',
+} as const;
+
 export interface PluginConfig {
   /** @maxItems 30 */
   items?: ContentItem[];
@@ -352,6 +363,10 @@ export interface PluginConfig {
   njtTrains?: number;
   /** both ways, only njtFrom to njtTo (outbound), or only njtTo to njtFrom (return) */
   njtDirections?: PluginConfigNjtDirections;
+  /** play the Azan on the wall display when a chosen prayer time arrives */
+  azan?: boolean;
+  /** @maxItems 5 */
+  azanPrayers?: PluginConfigAzanPrayersItem[];
 }
 
 export interface PluginUpdate {
@@ -393,6 +408,7 @@ export const DashboardPluginConfigKind = {
   weather: 'weather',
   news: 'news',
   commute: 'commute',
+  prayer: 'prayer',
 } as const;
 
 export interface DashboardPlugin {
