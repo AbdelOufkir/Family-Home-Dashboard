@@ -1,6 +1,6 @@
-import { Moon, Square, Sunrise, VolumeX } from "lucide-react";
+import { Moon, Sunrise, VolumeX } from "lucide-react";
 import { usePrayersQ, useTz } from "@/hooks/use-family";
-import { AdhkarMedia } from "@/components/adhkar-media";
+import { AdhkarStage } from "@/components/adhkar-stage";
 import { adhkarPlans, parseMediaUrl } from "@/lib/adhkar-schedule";
 import { stopAdhkar, useAdhkar, useAdhkarPlaying } from "@/lib/adhkar";
 import { unlockAzan, useAzanState } from "@/lib/azan";
@@ -8,27 +8,14 @@ import { fmtTime } from "@/lib/time";
 import { ContentCard } from "./content-widget";
 import type { PluginWidgetProps } from "../types";
 
-/** The adhkar audio playing on the wall display (with Stop), the day's times, or a tap when sound is blocked. */
-function AdhkarSound({ volume, times }: { volume: number; times: { kind: "morning" | "evening"; at: string }[] }) {
+/** The adhkar playing on the wall display (growing to full screen after 30 seconds), the day's times, or a tap when sound is blocked. */
+function AdhkarSound({ volume, times, maghribAt }: { volume: number; times: { kind: "morning" | "evening"; at: string }[]; maghribAt?: string }) {
   const adhkar = useAdhkarPlaying();
   const { blocked, playing: azan } = useAzanState();
   if (adhkar) {
-    const Icon = adhkar.kind === "morning" ? Sunrise : Moon;
-    return (
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-primary/10 p-4 text-primary" data-testid="adhkar-playing">
-        <div className="space-y-3">
-          <span className="flex items-center gap-3 text-xl font-semibold">
-            <Icon className="h-5 w-5" /> {adhkar.kind === "morning" ? "Morning adhkar" : "Evening adhkar"}
-          </span>
-          <button type="button" onClick={stopAdhkar} className="inline-flex items-center gap-2 rounded-full border border-primary/40 px-4 py-2 text-sm font-semibold hover:bg-primary/10" data-testid="button-stop-adhkar">
-            <Square className="h-3.5 w-3.5 fill-current" /> Stop
-          </button>
-        </div>
-        {/* YouTube asks for a visible player of at least 200x200. key: a new start always gets a fresh player. */}
-        <AdhkarMedia key={`${adhkar.kind}-${JSON.stringify(adhkar.source)}`} source={adhkar.source} autoplay volume={volume}
-          onEnded={stopAdhkar} onError={stopAdhkar} className="h-[200px] w-[356px] max-w-full overflow-hidden rounded-xl bg-black" />
-      </div>
-    );
+    const t = times.find((x) => x.kind === adhkar.kind);
+    const subtitle = adhkar.kind === "evening" ? (maghribAt ? `Before Maghrib at ${maghribAt}` : undefined) : (t ? `After sunrise at ${t.at}` : undefined);
+    return <AdhkarStage key={`${adhkar.kind}-${JSON.stringify(adhkar.source)}`} playing={adhkar} volume={volume} subtitle={subtitle} onStop={stopAdhkar} />;
   }
   return (
     <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground" data-testid="adhkar-times">
@@ -68,7 +55,7 @@ export default function AdhkarWidget(props: PluginWidgetProps) {
         .filter((p) => (p.kind === "morning" ? morning : evening))
         .map((p) => ({ kind: p.kind, at: fmtTime(new Date(p.startAt).toISOString(), tz) }))
     : [];
-  const footer = audioOn ? <AdhkarSound volume={c.adhkarVolume ?? 0.6} times={times} /> : null;
+  const footer = audioOn ? <AdhkarSound volume={c.adhkarVolume ?? 0.6} times={times} maghribAt={maghrib ? fmtTime(maghrib, tz) : undefined} /> : null;
   // With only audio and no texts, the card is just the schedule and the player.
   const empty = audioOn ? <></> : undefined;
   return <ContentCard {...props} footer={footer} empty={empty} />;

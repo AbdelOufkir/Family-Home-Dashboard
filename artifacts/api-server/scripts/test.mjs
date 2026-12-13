@@ -28,7 +28,8 @@ await build({
   bundle: true, platform: "node", format: "esm", external, logLevel: "error",
   banner: { js: "import { createRequire as __cr } from 'node:module'; globalThis.require = __cr(import.meta.url);" },
 });
-const result = spawnSync(process.execPath, ["--test", ...tests.map(f => path.join(outDir, f.replace(/\.ts$/, ".mjs")))], {
+// One file at a time: the test files share one SQLite database, and parallel migrations can collide.
+const result = spawnSync(process.execPath, ["--test", "--test-concurrency=1", ...tests.map(f => path.join(outDir, f.replace(/\.ts$/, ".mjs")))], {
   stdio: "inherit", cwd: pkgDir,
   env: {
     ...process.env,
