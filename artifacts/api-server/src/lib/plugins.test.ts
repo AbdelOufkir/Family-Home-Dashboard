@@ -1,14 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { pluginDefinitions, prayerConfig } from "./plugins";
+import { db, householdPlugins, households, runMigrations } from "@workspace/db";
+import { defaultSettings } from "./household";
+import { adhkarConfig, listHouseholdPlugins, pluginDefinitions, prayerConfig, validatePluginUpdate } from "./plugins";
 
 test("prayer settings saved before the Azan existed load with the Azan on for all five", () => {
-  assert.deepEqual(prayerConfig.parse({}), {
-    azan: true, azanPrayers: ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"], volume: 0.8,
-    morningAdhkarUrl: "", eveningAdhkarUrl: "", morningAdhkarSeconds: 0, eveningAdhkarSeconds: 0, adhkarVolume: 0.6,
-  });
-  // Saved with only the Azan settings, before adhkar existed.
-  assert.equal(prayerConfig.parse({ azan: false, azanPrayers: ["Isha"], volume: 0.5 }).eveningAdhkarUrl, "");
+  assert.deepEqual(prayerConfig.parse({}), { azan: true, azanPrayers: ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"], volume: 0.8 });
 });
 
 test("chosen prayers keep the day's order and unknown names or extra fields are refused", () => {
@@ -18,15 +15,48 @@ test("chosen prayers keep the day's order and unknown names or extra fields are 
   assert.throws(() => prayerConfig.parse({ items: [] }));
 });
 
-test("the prayer-times module is configurable and its defaults are valid", () => {
-  const def = pluginDefinitions.find(d => d.id === "prayer-times")!;
-  assert.equal(def.configKind, "prayer");
-  assert.deepEqual(def.validateConfig(def.defaultConfig), def.defaultConfig);
+test("adhkar links saved in the prayer settings for a while no longer break them", () => {
+  assert.deepEqual(prayerConfig.parse({ azan: true, azanPrayers: ["Asr"], volume: 0.7, morningAdhkarUrl: "https://example.org/m.mp3", eveningAdhkarSeconds: 600, adhkarVolume: 0.5 }),
+    { azan: true, azanPrayers: ["Asr"], volume: 0.7 });
 });
 
-test("adhkar links must be https; empty turns them off", () => {
-  assert.equal(prayerConfig.parse({ morningAdhkarUrl: " https://www.youtube.com/watch?v=abc123DEF45 " }).morningAdhkarUrl, "https://www.youtube.com/watch?v=abc123DEF45");
-  assert.throws(() => prayerConfig.parse({ eveningAdhkarUrl: "http://example.com/a.mp3" }));
-  assert.throws(() => prayerConfig.parse({ eveningAdhkarUrl: "javascript:alert(1)" }));
-  assert.throws(() => prayerConfig.parse({ eveningAdhkarSeconds: -1 }));
+test("adhkar texts saved before audio existed load with audio off; links must be https", () => {
+  const old = { items: [{ text: "سبحان الله", source: "" }], rotationSeconds: 30 };
+  assert.deepEqual(adhkarConfig.parse(old), { ...old, morningAdhkarUrl: "", eveningAdhkarUrl: "", morningAdhkarSeconds: 0, eveningAdhkarSeconds: 0, adhkarVolume: 0.6 });
+  assert.equal(adhkarConfig.parse({ ...old, morningAdhkarUrl: " https://www.youtube.com/watch?v=abc123DEF45 " }).morningAdhkarUrl, "https://www.youtube.com/watch?v=abc123DEF45");
+  assert.throws(() => adhkarConfig.parse({ ...old, eveningAdhkarUrl: "http://example.com/a.mp3" }));
+  assert.throws(() => adhkarConfig.parse({ ...old, eveningAdhkarUrl: "javascript:alert(1)" }));
+});
+
+test("Adhkar can be switched on with only a link, but not with nothing", () => {
+  const def = pluginDefinitions.find(d => d.id === "adhkar")!;
+  assert.equal(def.configKind, "adhkar");
+  assert.throws(() => validatePluginUpdate(def, def.defaultConfig, true), /Add at least one text, or a morning or evening adhkar link/);
+  assert.equal(validatePluginUpdate(def, { ...def.defaultConfig, eveningAdhkarUrl: "https://example.org/e.mp3" }, true).eveningAdhkarUrl, "https://example.org/e.mp3");
+  // Book quotes and the other text modules still need an entry.
+  const quotes = pluginDefinitions.find(d => d.id === "book-quotes")!;
+  assert.throws(() => validatePluginUpdate(quotes, { ...quotes.defaultConfig, eveningAdhkarUrl: "https://example.org/e.mp3" }, true));
+});
+
+test("links saved under prayer times move to the Adhkar module, which then plays them", async () => {
+  await runMigrations();
+  const householdId = "legacy-adhkar";
+  await db.insert(households).values({ id: householdId, preferences: defaultSettings, onboarded: true });
+  await db.insert(householdPlugins).values({ householdId, pluginId: "prayer-times", enabled: true, configVersion: 1, position: 1,
+    config: { azan: true, azanPrayers: ["Maghrib"], volume: 0.8, morningAdhkarUrl: "", eveningAdhkarUrl: "https://example.org/evening.mp3", morningAdhkarSeconds: 0, eveningAdhkarSeconds: 900, adhkarVolume: 0.4 } });
+  let list = await listHouseholdPlugins(householdId);
+  const adhkar = list.find(p => p.id === "adhkar")!;
+  assert.equal(adhkar.enabled, true);
+  assert.equal(adhkar.config.eveningAdhkarUrl, "https://example.org/evening.mp3");
+  assert.equal(adhkar.config.eveningAdhkarSeconds, 900);
+  assert.equal(adhkar.config.adhkarVolume, 0.4);
+  assert.deepEqual(adhkar.config.items, []);
+  assert.deepEqual(list.find(p => p.id === "prayer-times")!.config, { azan: true, azanPrayers: ["Maghrib"], volume: 0.8 });
+
+  // Once the Adhkar module is saved (here: link cleared, switched off), its own settings win.
+  await db.insert(householdPlugins).values({ householdId, pluginId: "adhkar", enabled: false, configVersion: 1, position: 5,
+    config: { items: [], rotationSeconds: 30, morningAdhkarUrl: "", eveningAdhkarUrl: "", morningAdhkarSeconds: 0, eveningAdhkarSeconds: 0, adhkarVolume: 0.6 } });
+  list = await listHouseholdPlugins(householdId);
+  assert.equal(list.find(p => p.id === "adhkar")!.enabled, false);
+  assert.equal(list.find(p => p.id === "adhkar")!.config.eveningAdhkarUrl, "");
 });

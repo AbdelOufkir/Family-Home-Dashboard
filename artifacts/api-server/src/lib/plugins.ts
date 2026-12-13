@@ -57,13 +57,26 @@ const mediaUrl = z.string().trim().max(500).refine(v => {
 
 export const PRAYER_NAMES = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"] as const;
 // The Azan plays on the wall display at each chosen prayer. Defaults so configs saved before this existed ({}) still load.
-export const prayerConfig = z.object({
+/** Adhkar audio settings lived in the prayer module for a short while; they now belong to the Adhkar module. */
+const LEGACY_ADHKAR_KEYS = ["morningAdhkarUrl", "eveningAdhkarUrl", "morningAdhkarSeconds", "eveningAdhkarSeconds", "adhkarVolume"] as const;
+const withoutLegacyAdhkar = (v: unknown) => {
+  if (!v || typeof v !== "object") return v;
+  const copy = { ...(v as Record<string, unknown>) };
+  for (const k of LEGACY_ADHKAR_KEYS) delete copy[k];
+  return copy;
+};
+export const prayerConfig = z.preprocess(withoutLegacyAdhkar, z.object({
   azan: z.boolean().default(true),
   azanPrayers: z.array(z.enum(PRAYER_NAMES)).max(5).default([...PRAYER_NAMES])
     .transform(list => PRAYER_NAMES.filter(n => list.includes(n))),
   volume: z.number().min(0).max(1).default(0.8),
-  // Morning adhkar after sunrise and evening adhkar ending just before Maghrib, from a link the
-  // household chooses: a YouTube video (played in YouTube's own player) or a direct https audio file.
+}).strict());
+
+// The Adhkar module: rotating texts, plus morning adhkar after sunrise and evening adhkar ending just
+// before Maghrib, from a link the household chooses: a YouTube video (played in YouTube's own player)
+// or a direct https audio file. Audio fields default so configs saved before this existed still load.
+export const adhkarConfig = z.object({
+  ...contentConfig.shape,
   morningAdhkarUrl: mediaUrl.default(""),
   eveningAdhkarUrl: mediaUrl.default(""),
   // Length of each recording, read by Settings when the link is checked, so the evening one can end before Maghrib.
@@ -71,6 +84,7 @@ export const prayerConfig = z.object({
   eveningAdhkarSeconds: z.number().int().min(0).max(4 * 3600).default(0),
   adhkarVolume: z.number().min(0).max(1).default(0.6),
 }).strict();
+const hasAdhkarAudio = (c: { morningAdhkarUrl?: string; eveningAdhkarUrl?: string }) => Boolean(c.morningAdhkarUrl || c.eveningAdhkarUrl);
 
 function core(id: string, name: string, description: string, capabilities: string[]): Definition {
   return { id, name, description, category: id === "prayer-times" ? "faith" : "essentials", version: 1,
@@ -88,13 +102,9 @@ export const pluginDefinitions: readonly Definition[] = [
   core("clock", "Clock & date", "Your household's time, date and optional Hijri date.", ["display.clock"]),
   {
     id: "prayer-times", name: "Prayer times",
-    description: "Calculated daily prayers and a countdown using your household settings. The wall display can play the Azan when each prayer time arrives, and morning and evening adhkar from links you choose.",
+    description: "Calculated daily prayers and a countdown using your household settings. The wall display can play the Azan when each prayer time arrives.",
     category: "faith", version: 1, availability: "available", defaultEnabled: true,
-    defaultConfig: {
-      azan: true, azanPrayers: [...PRAYER_NAMES], volume: 0.8,
-      morningAdhkarUrl: "", eveningAdhkarUrl: "", morningAdhkarSeconds: 0, eveningAdhkarSeconds: 0, adhkarVolume: 0.6,
-    },
-    configKind: "prayer",
+    defaultConfig: { azan: true, azanPrayers: [...PRAYER_NAMES], volume: 0.8 }, configKind: "prayer",
     capabilities: ["display.prayer", "audio.playback"], dependencies: [],
     validateConfig: v => prayerConfig.parse(v),
   },
@@ -107,7 +117,14 @@ export const pluginDefinitions: readonly Definition[] = [
     defaultConfig: {}, configKind: "none", capabilities: ["schoolwork.import", "classroom.read"],
     dependencies: ["schoolwork"], validateConfig: v => noConfig.parse(v),
   },
-  content("adhkar", "Adhkar", "Rotate your own remembrance texts, translations and source references.", "faith"),
+  {
+    id: "adhkar", name: "Adhkar",
+    description: "Rotate your own remembrance texts, translations and source references. The wall display can also play morning adhkar after sunrise and evening adhkar before Maghrib, from YouTube or audio links you choose.",
+    category: "faith", version: 1, availability: "available", defaultEnabled: false,
+    defaultConfig: { items: [], rotationSeconds: 30, morningAdhkarUrl: "", eveningAdhkarUrl: "", morningAdhkarSeconds: 0, eveningAdhkarSeconds: 0, adhkarVolume: 0.6 },
+    configKind: "adhkar", capabilities: ["display.text", "audio.playback"], dependencies: [],
+    validateConfig: v => adhkarConfig.parse(v),
+  },
   content("islamic-texts", "Islamic texts", "Display a personal collection of verses, hadith and reflections with attribution.", "faith"),
   content("book-quotes", "Book quotes", "Keep meaningful passages from your books in view, with author and source.", "inspiration"),
   {
@@ -165,8 +182,20 @@ export const pluginDefinitions: readonly Definition[] = [
 export async function listHouseholdPlugins(householdId: string): Promise<Plugin[]> {
   const stored = await db.select().from(householdPlugins).where(eq(householdPlugins.householdId, householdId));
   const byId = new Map(stored.map(row => [row.pluginId, row]));
+  const legacy = legacyAdhkar(byId.get("prayer-times")?.config);
   return pluginDefinitions.map((def, i) => {
     const row = byId.get(def.id);
+    if (def.id === "adhkar" && legacy) {
+      // Links saved under prayer times before adhkar had its own settings. Anything saved in the Adhkar module wins.
+      if (row && row.configVersion !== def.version) throw inputError(`The ${def.name} configuration needs a version migration before this app can read it.`, 409);
+      const { defaultEnabled, defaultConfig, validateConfig, ...manifest } = def;
+      return {
+        ...manifest,
+        enabled: row?.enabled ?? (defaultEnabled || hasAdhkarAudio(legacy)),
+        config: validateConfig({ ...defaultConfig, ...legacy, ...(row?.config as object | undefined) }),
+        order: row?.position ?? i,
+      };
+    }
     if (row && row.configVersion !== def.version) {
       throw inputError(`The ${def.name} configuration needs a version migration before this app can read it.`, 409);
     }
@@ -180,11 +209,22 @@ export async function listHouseholdPlugins(householdId: string): Promise<Plugin[
   }).sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
 }
 
+/** Adhkar audio settings still stored in the prayer module's config, if any. */
+function legacyAdhkar(config: unknown): Record<string, unknown> | null {
+  if (!config || typeof config !== "object") return null;
+  const c = config as Record<string, unknown>;
+  const found = Object.fromEntries(LEGACY_ADHKAR_KEYS.filter(k => k in c).map(k => [k, c[k]]));
+  return Object.keys(found).length ? found : null;
+}
+
 export function validatePluginUpdate(def: Definition, config: Config, enabled: boolean): Config {
   if (def.availability !== "available") throw inputError("This plugin is planned and cannot be enabled or configured yet.");
   const parsed = def.validateConfig(config);
   if (enabled && def.configKind === "content" && !parsed.items?.length) {
     throw inputError("Add at least one text with a source before enabling this plugin.");
+  }
+  if (enabled && def.configKind === "adhkar" && !parsed.items?.length && !hasAdhkarAudio(parsed)) {
+    throw inputError("Add at least one text, or a morning or evening adhkar link, before enabling Adhkar.");
   }
   if (enabled && def.configKind === "news" && !parsed.feeds?.length) {
     throw inputError("Add at least one news feed before enabling this plugin.");

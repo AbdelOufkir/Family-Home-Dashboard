@@ -1,9 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { cn } from "@/lib/utils";
 import type { PluginWidgetProps } from "../types";
 
-export default function ContentWidget({ plugin, variant, readOnly }: PluginWidgetProps) {
+export default function ContentWidget(props: PluginWidgetProps) {
+  return <ContentCard {...props} />;
+}
+
+/** Rotating texts. `footer` sits under them (the Adhkar module's audio); `empty` replaces the "No entries" note. */
+export function ContentCard({ plugin, variant, readOnly, footer, empty }: PluginWidgetProps & { footer?: ReactNode; empty?: ReactNode }) {
   const items = plugin.config.items ?? [];
   const seconds = Math.min(3600, Math.max(10, plugin.config.rotationSeconds ?? 60));
   const [idx, setIdx] = useState(0);
@@ -25,7 +30,7 @@ export default function ContentWidget({ plugin, variant, readOnly }: PluginWidge
         <span>{plugin.name}</span>
         {count > 1 && <span className="font-mono tnum">{(idx % count) + 1}/{count}</span>}
       </div>
-      {!item ? (
+      {!item && empty ? empty : !item ? (
         <div className="text-sm text-muted-foreground">
           No entries yet.{" "}
           {!readOnly && <Link href="/settings#modules" className="font-semibold text-primary hover:underline" data-testid={`link-configure-${plugin.id}`}>Add your own in Settings</Link>}
@@ -47,6 +52,7 @@ export default function ContentWidget({ plugin, variant, readOnly }: PluginWidge
           )}
         </figure>
       )}
+      {footer}
     </section>
   );
 }

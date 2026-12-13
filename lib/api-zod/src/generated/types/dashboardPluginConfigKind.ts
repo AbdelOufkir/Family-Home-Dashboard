@@ -17,4 +17,5 @@ export const DashboardPluginConfigKind = {
   news: 'news',
   commute: 'commute',
   prayer: 'prayer',
+  adhkar: 'adhkar',
 } as const;

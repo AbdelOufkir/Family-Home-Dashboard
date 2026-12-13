@@ -29,7 +29,8 @@ function PluginCard({ p, all, index, total, onMove, moving }: { p: DashboardPlug
   const [err, setErr] = useState("");
   const planned = p.availability === "planned";
   const missing = p.dependencies.filter((d) => !all.find((x) => x.id === d)?.enabled);
-  const needsItems = (p.configKind === "content" && !(p.config.items?.length)) || (p.configKind === "news" && !(p.config.feeds?.length));
+  const needsItems = (p.configKind === "content" && !(p.config.items?.length)) || (p.configKind === "news" && !(p.config.feeds?.length))
+    || (p.configKind === "adhkar" && !(p.config.items?.length) && !p.config.morningAdhkarUrl && !p.config.eveningAdhkarUrl);
   const blocked = !p.enabled && (missing.length > 0 || needsItems);
 
   const send = (enabled: boolean, config: PluginConfig, msg: string) => {
@@ -70,7 +71,7 @@ function PluginCard({ p, all, index, total, onMove, moving }: { p: DashboardPlug
           </div>
           <p className="mt-0.5 text-sm text-muted-foreground">{p.description}</p>
           {!planned && missing.length > 0 && <p className="mt-1 text-xs font-semibold text-primary">Requires {missing.map((d) => all.find((x) => x.id === d)?.name ?? d).join(", ")} to be on.</p>}
-          {!planned && needsItems && <p className="mt-1 text-xs font-semibold text-primary">{p.configKind === "news" ? "Add at least one feed before switching this on." : "Add at least one entry before switching this on."}</p>}
+          {!planned && needsItems && <p className="mt-1 text-xs font-semibold text-primary">{p.configKind === "news" ? "Add at least one feed before switching this on." : p.configKind === "adhkar" ? "Add at least one entry or an adhkar link before switching this on." : "Add at least one entry before switching this on."}</p>}
         </div>
         {!planned && (
           <Switch

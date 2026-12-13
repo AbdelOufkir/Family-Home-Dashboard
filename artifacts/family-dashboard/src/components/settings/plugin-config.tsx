@@ -16,6 +16,13 @@ function ContentEditor({ plugin, pending, onSave }: { plugin: DashboardPlugin; p
   const [items, setItems] = useState<ContentItem[]>(plugin.config.items ?? []);
   const [rotation, setRotation] = useState(String(plugin.config.rotationSeconds ?? 60));
   const [err, setErr] = useState("");
+  // The Adhkar module can also play morning and evening adhkar from links.
+  const audio = plugin.configKind === "adhkar";
+  const [morningUrl, setMorningUrl] = useState(plugin.config.morningAdhkarUrl ?? "");
+  const [eveningUrl, setEveningUrl] = useState(plugin.config.eveningAdhkarUrl ?? "");
+  const [morningSeconds, setMorningSeconds] = useState(plugin.config.morningAdhkarSeconds ?? 0);
+  const [eveningSeconds, setEveningSeconds] = useState(plugin.config.eveningAdhkarSeconds ?? 0);
+  const [adhkarVolume, setAdhkarVolume] = useState(plugin.config.adhkarVolume ?? 0.6);
   const patch = (i: number, k: keyof ContentItem, v: string) => setItems((xs) => xs.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
 
   const save = () => {
@@ -25,8 +32,17 @@ function ContentEditor({ plugin, pending, onSave }: { plugin: DashboardPlugin; p
     const clean = items
       .map((x) => ({ text: x.text.trim(), source: x.source.trim(), ...(x.translation?.trim() ? { translation: x.translation.trim() } : {}) }))
       .filter((x) => x.text);
-    if (plugin.enabled && clean.length === 0) return setErr("An enabled module needs at least one entry. Add one or switch the module off first.");
-    onSave({ items: clean, rotationSeconds: r });
+    if (!audio) {
+      if (plugin.enabled && clean.length === 0) return setErr("An enabled module needs at least one entry. Add one or switch the module off first.");
+      return onSave({ items: clean, rotationSeconds: r });
+    }
+    if ([morningUrl, eveningUrl].some((u) => u.trim() && !parseMediaUrl(u))) return setErr("Fix the adhkar links first, or clear them.");
+    if (plugin.enabled && clean.length === 0 && !morningUrl.trim() && !eveningUrl.trim()) return setErr("Adhkar needs at least one entry or one adhkar link while it is switched on.");
+    onSave({
+      items: clean, rotationSeconds: r,
+      morningAdhkarUrl: morningUrl.trim(), eveningAdhkarUrl: eveningUrl.trim(),
+      morningAdhkarSeconds: morningSeconds, eveningAdhkarSeconds: eveningSeconds, adhkarVolume,
+    });
   };
 
   return (
@@ -55,10 +71,34 @@ function ContentEditor({ plugin, pending, onSave }: { plugin: DashboardPlugin; p
             <Input inputMode="numeric" value={rotation} onChange={(e) => setRotation(e.target.value)} data-testid={`input-rotation-${plugin.id}`} />
           </F>
         </div>
-        <Button type="button" onClick={save} disabled={pending} className="ml-auto" data-testid={`button-save-config-${plugin.id}`}>
-          {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save entries"}
-        </Button>
+        {!audio && (
+          <Button type="button" onClick={save} disabled={pending} className="ml-auto" data-testid={`button-save-config-${plugin.id}`}>
+            {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save entries"}
+          </Button>
+        )}
       </div>
+      {audio && <div className="space-y-3 border-t border-border pt-4">
+        <div>
+          <div className="text-sm font-semibold">Morning and evening adhkar audio</div>
+          <p className="text-xs text-muted-foreground">
+            Paste a link to a recording you like: a YouTube video, which plays in YouTube's own player on the display, or a direct link to an audio file. Leave a field empty to turn that one off. The morning adhkar start at sunrise. The evening adhkar start so they end a minute before the Maghrib Azan, and the Azan stops them if they run late, for example after a YouTube ad.
+          </p>
+        </div>
+        <AdhkarLink label="Morning adhkar link" url={morningUrl} setUrl={setMorningUrl} seconds={morningSeconds} setSeconds={setMorningSeconds}
+          volume={adhkarVolume} testId="morning-adhkar" when={() => "starts at sunrise"} />
+        <AdhkarLink label="Evening adhkar link" url={eveningUrl} setUrl={setEveningUrl} seconds={eveningSeconds} setSeconds={setEveningSeconds}
+          volume={adhkarVolume} testId="evening-adhkar" when={(sec) => `starts ${Math.ceil(sec / 60) + 1} min before Maghrib`} />
+        <F label={`Adhkar volume ${Math.round(adhkarVolume * 100)}%`}>
+          <input type="range" min={0} max={1} step={0.05} value={adhkarVolume} onChange={(e) => setAdhkarVolume(Number(e.target.value))} className="mt-3 w-full max-w-sm accent-[hsl(var(--primary))]" data-testid="input-adhkar-volume" />
+        </F>
+      </div>}
+      {audio && (
+        <div className="flex justify-end">
+          <Button type="button" onClick={save} disabled={pending} data-testid={`button-save-config-${plugin.id}`}>
+            {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save adhkar"}
+          </Button>
+        </div>
+      )}
       {err && <p className="text-sm text-destructive">{err}</p>}
     </div>
   );
@@ -318,28 +358,13 @@ function PrayerEditor({ plugin, pending, onSave }: { plugin: DashboardPlugin; pe
   const [azan, setAzan] = useState(plugin.config.azan ?? true);
   const [chosen, setChosen] = useState<PrayerName[]>(plugin.config.azanPrayers ?? [...PRAYERS]);
   const [volume, setVolume] = useState(plugin.config.volume ?? 0.8);
-  const [morningUrl, setMorningUrl] = useState(plugin.config.morningAdhkarUrl ?? "");
-  const [eveningUrl, setEveningUrl] = useState(plugin.config.eveningAdhkarUrl ?? "");
-  const [morningSeconds, setMorningSeconds] = useState(plugin.config.morningAdhkarSeconds ?? 0);
-  const [eveningSeconds, setEveningSeconds] = useState(plugin.config.eveningAdhkarSeconds ?? 0);
-  const [adhkarVolume, setAdhkarVolume] = useState(plugin.config.adhkarVolume ?? 0.6);
-  const [err, setErr] = useState("");
   const { playing } = useAzanState();
-  const save = () => {
-    const bad = [morningUrl, eveningUrl].some((u) => u.trim() && !parseMediaUrl(u));
-    if (bad) return setErr("Fix the adhkar links first, or clear them.");
-    setErr("");
-    onSave({
-      azan, azanPrayers: PRAYERS.filter((n) => chosen.includes(n)), volume,
-      morningAdhkarUrl: morningUrl.trim(), eveningAdhkarUrl: eveningUrl.trim(),
-      morningAdhkarSeconds: morningSeconds, eveningAdhkarSeconds: eveningSeconds, adhkarVolume,
-    });
-  };
+  const save = () => onSave({ azan, azanPrayers: PRAYERS.filter((n) => chosen.includes(n)), volume });
   const toggle = (name: PrayerName) => setChosen((c) => (c.includes(name) ? c.filter((n) => n !== name) : [...c, name]));
   return (
     <div className="space-y-4">
       <p className="text-xs text-muted-foreground">
-        The wall display (the /display page) plays the Azan when each chosen prayer time arrives, and the adhkar below. Phones and laptops with Sakina open stay quiet. On the Raspberry Pi kiosk it plays on its own; in a normal browser, tap the display page once to allow sound.
+        The wall display (the /display page) plays the Azan when each chosen prayer time arrives. Morning and evening adhkar are set in the Adhkar module. Phones and laptops with Sakina open stay quiet. On the Raspberry Pi kiosk it plays on its own; in a normal browser, tap the display page once to allow sound.
       </p>
       <label className="inline-flex items-center gap-2 text-sm font-semibold">
         <input type="checkbox" checked={azan} onChange={(e) => setAzan(e.target.checked)} className="h-4 w-4 accent-[hsl(var(--primary))]" data-testid="check-azan" />
@@ -358,37 +383,21 @@ function PrayerEditor({ plugin, pending, onSave }: { plugin: DashboardPlugin; pe
           <input type="range" min={0} max={1} step={0.05} value={volume} onChange={(e) => setVolume(Number(e.target.value))} className="mt-3 w-full max-w-sm accent-[hsl(var(--primary))]" data-testid="input-azan-volume" />
         </F>
       </div>
-      <div className="space-y-3 border-t border-border pt-4">
-        <div>
-          <div className="text-sm font-semibold">Morning and evening adhkar</div>
-          <p className="text-xs text-muted-foreground">
-            Paste a link to a recording you like: a YouTube video, which plays in YouTube's own player on the display, or a direct link to an audio file. Leave a field empty to turn that one off. The morning adhkar start at sunrise. The evening adhkar start so they end a minute before the Maghrib Azan, and the Azan stops them if they run late, for example after a YouTube ad.
-          </p>
-        </div>
-        <AdhkarLink label="Morning adhkar link" url={morningUrl} setUrl={setMorningUrl} seconds={morningSeconds} setSeconds={setMorningSeconds}
-          volume={adhkarVolume} testId="morning-adhkar" when={() => "starts at sunrise"} />
-        <AdhkarLink label="Evening adhkar link" url={eveningUrl} setUrl={setEveningUrl} seconds={eveningSeconds} setSeconds={setEveningSeconds}
-          volume={adhkarVolume} testId="evening-adhkar" when={(sec) => `starts ${Math.ceil(sec / 60) + 1} min before Maghrib`} />
-        <F label={`Adhkar volume ${Math.round(adhkarVolume * 100)}%`}>
-          <input type="range" min={0} max={1} step={0.05} value={adhkarVolume} onChange={(e) => setAdhkarVolume(Number(e.target.value))} className="mt-3 w-full max-w-sm accent-[hsl(var(--primary))]" data-testid="input-adhkar-volume" />
-        </F>
-      </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button type="button" onClick={() => (playing ? stopAzan() : void playAzan("Test", volume))} className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-xs font-semibold hover:bg-muted" data-testid="button-test-azan">
           {playing ? <Square className="h-3 w-3 fill-current" /> : <Play className="h-3 w-3 fill-current" />}
           {playing ? "Stop" : "Listen on this device"}
         </button>
         <Button type="button" onClick={save} disabled={pending} data-testid="button-save-config-prayer-times">
-          {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save Azan and adhkar settings"}
+          {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save Azan settings"}
         </Button>
       </div>
-      {err && <p className="text-sm text-destructive">{err}</p>}
     </div>
   );
 }
 
 export function PluginConfigEditor(props: { plugin: DashboardPlugin; pending: boolean; onSave: Save }) {
-  if (props.plugin.configKind === "content") return <ContentEditor {...props} />;
+  if (props.plugin.configKind === "content" || props.plugin.configKind === "adhkar") return <ContentEditor {...props} />;
   if (props.plugin.configKind === "reminders") return <ReminderEditor {...props} />;
   if (props.plugin.configKind === "weather") return <WeatherEditor {...props} />;
   if (props.plugin.configKind === "news") return <NewsEditor {...props} />;

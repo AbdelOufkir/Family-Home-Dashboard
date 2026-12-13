@@ -192,13 +192,13 @@ export const ListPluginsResponseItem = zod.object({
   "njtDirections": zod.enum(['both', 'outbound', 'return']).optional().describe('both ways, only njtFrom to njtTo (outbound), or only njtTo to njtFrom (return)'),
   "azan": zod.boolean().optional().describe('play the Azan on the wall display when a chosen prayer time arrives'),
   "azanPrayers": zod.array(zod.enum(['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'])).max(listPluginsResponseConfigAzanPrayersMax).optional(),
-  "morningAdhkarUrl": zod.string().max(listPluginsResponseConfigMorningAdhkarUrlMax).optional().describe('empty, or an https link (YouTube video or audio file) played on the wall display after sunrise'),
-  "eveningAdhkarUrl": zod.string().max(listPluginsResponseConfigEveningAdhkarUrlMax).optional().describe('empty, or an https link played on the wall display so it ends just before Maghrib'),
+  "morningAdhkarUrl": zod.string().max(listPluginsResponseConfigMorningAdhkarUrlMax).optional().describe('Adhkar module. Empty, or an https link (YouTube video or audio file) played on the wall display after sunrise'),
+  "eveningAdhkarUrl": zod.string().max(listPluginsResponseConfigEveningAdhkarUrlMax).optional().describe('Adhkar module. Empty, or an https link played on the wall display so it ends just before Maghrib'),
   "morningAdhkarSeconds": zod.number().int().min(listPluginsResponseConfigMorningAdhkarSecondsMin).max(listPluginsResponseConfigMorningAdhkarSecondsMax).optional(),
   "eveningAdhkarSeconds": zod.number().int().min(listPluginsResponseConfigEveningAdhkarSecondsMin).max(listPluginsResponseConfigEveningAdhkarSecondsMax).optional(),
   "adhkarVolume": zod.number().min(listPluginsResponseConfigAdhkarVolumeMin).max(listPluginsResponseConfigAdhkarVolumeMax).optional()
 }),
-  "configKind": zod.enum(['none', 'content', 'reminders', 'weather', 'news', 'commute', 'prayer']),
+  "configKind": zod.enum(['none', 'content', 'reminders', 'weather', 'news', 'commute', 'prayer', 'adhkar']),
   "capabilities": zod.array(zod.string()),
   "dependencies": zod.array(zod.string())
 })
@@ -303,13 +303,13 @@ export const ReorderPluginsResponseItem = zod.object({
   "njtDirections": zod.enum(['both', 'outbound', 'return']).optional().describe('both ways, only njtFrom to njtTo (outbound), or only njtTo to njtFrom (return)'),
   "azan": zod.boolean().optional().describe('play the Azan on the wall display when a chosen prayer time arrives'),
   "azanPrayers": zod.array(zod.enum(['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'])).max(reorderPluginsResponseConfigAzanPrayersMax).optional(),
-  "morningAdhkarUrl": zod.string().max(reorderPluginsResponseConfigMorningAdhkarUrlMax).optional().describe('empty, or an https link (YouTube video or audio file) played on the wall display after sunrise'),
-  "eveningAdhkarUrl": zod.string().max(reorderPluginsResponseConfigEveningAdhkarUrlMax).optional().describe('empty, or an https link played on the wall display so it ends just before Maghrib'),
+  "morningAdhkarUrl": zod.string().max(reorderPluginsResponseConfigMorningAdhkarUrlMax).optional().describe('Adhkar module. Empty, or an https link (YouTube video or audio file) played on the wall display after sunrise'),
+  "eveningAdhkarUrl": zod.string().max(reorderPluginsResponseConfigEveningAdhkarUrlMax).optional().describe('Adhkar module. Empty, or an https link played on the wall display so it ends just before Maghrib'),
   "morningAdhkarSeconds": zod.number().int().min(reorderPluginsResponseConfigMorningAdhkarSecondsMin).max(reorderPluginsResponseConfigMorningAdhkarSecondsMax).optional(),
   "eveningAdhkarSeconds": zod.number().int().min(reorderPluginsResponseConfigEveningAdhkarSecondsMin).max(reorderPluginsResponseConfigEveningAdhkarSecondsMax).optional(),
   "adhkarVolume": zod.number().min(reorderPluginsResponseConfigAdhkarVolumeMin).max(reorderPluginsResponseConfigAdhkarVolumeMax).optional()
 }),
-  "configKind": zod.enum(['none', 'content', 'reminders', 'weather', 'news', 'commute', 'prayer']),
+  "configKind": zod.enum(['none', 'content', 'reminders', 'weather', 'news', 'commute', 'prayer', 'adhkar']),
   "capabilities": zod.array(zod.string()),
   "dependencies": zod.array(zod.string())
 })
@@ -403,8 +403,8 @@ export const UpdatePluginBody = zod.object({
   "njtDirections": zod.enum(['both', 'outbound', 'return']).optional().describe('both ways, only njtFrom to njtTo (outbound), or only njtTo to njtFrom (return)'),
   "azan": zod.boolean().optional().describe('play the Azan on the wall display when a chosen prayer time arrives'),
   "azanPrayers": zod.array(zod.enum(['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'])).max(updatePluginBodyConfigAzanPrayersMax).optional(),
-  "morningAdhkarUrl": zod.string().max(updatePluginBodyConfigMorningAdhkarUrlMax).optional().describe('empty, or an https link (YouTube video or audio file) played on the wall display after sunrise'),
-  "eveningAdhkarUrl": zod.string().max(updatePluginBodyConfigEveningAdhkarUrlMax).optional().describe('empty, or an https link played on the wall display so it ends just before Maghrib'),
+  "morningAdhkarUrl": zod.string().max(updatePluginBodyConfigMorningAdhkarUrlMax).optional().describe('Adhkar module. Empty, or an https link (YouTube video or audio file) played on the wall display after sunrise'),
+  "eveningAdhkarUrl": zod.string().max(updatePluginBodyConfigEveningAdhkarUrlMax).optional().describe('Adhkar module. Empty, or an https link played on the wall display so it ends just before Maghrib'),
   "morningAdhkarSeconds": zod.number().int().min(updatePluginBodyConfigMorningAdhkarSecondsMin).max(updatePluginBodyConfigMorningAdhkarSecondsMax).optional(),
   "eveningAdhkarSeconds": zod.number().int().min(updatePluginBodyConfigEveningAdhkarSecondsMin).max(updatePluginBodyConfigEveningAdhkarSecondsMax).optional(),
   "adhkarVolume": zod.number().min(updatePluginBodyConfigAdhkarVolumeMin).max(updatePluginBodyConfigAdhkarVolumeMax).optional()
@@ -501,13 +501,13 @@ export const UpdatePluginResponse = zod.object({
   "njtDirections": zod.enum(['both', 'outbound', 'return']).optional().describe('both ways, only njtFrom to njtTo (outbound), or only njtTo to njtFrom (return)'),
   "azan": zod.boolean().optional().describe('play the Azan on the wall display when a chosen prayer time arrives'),
   "azanPrayers": zod.array(zod.enum(['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'])).max(updatePluginResponseConfigAzanPrayersMax).optional(),
-  "morningAdhkarUrl": zod.string().max(updatePluginResponseConfigMorningAdhkarUrlMax).optional().describe('empty, or an https link (YouTube video or audio file) played on the wall display after sunrise'),
-  "eveningAdhkarUrl": zod.string().max(updatePluginResponseConfigEveningAdhkarUrlMax).optional().describe('empty, or an https link played on the wall display so it ends just before Maghrib'),
+  "morningAdhkarUrl": zod.string().max(updatePluginResponseConfigMorningAdhkarUrlMax).optional().describe('Adhkar module. Empty, or an https link (YouTube video or audio file) played on the wall display after sunrise'),
+  "eveningAdhkarUrl": zod.string().max(updatePluginResponseConfigEveningAdhkarUrlMax).optional().describe('Adhkar module. Empty, or an https link played on the wall display so it ends just before Maghrib'),
   "morningAdhkarSeconds": zod.number().int().min(updatePluginResponseConfigMorningAdhkarSecondsMin).max(updatePluginResponseConfigMorningAdhkarSecondsMax).optional(),
   "eveningAdhkarSeconds": zod.number().int().min(updatePluginResponseConfigEveningAdhkarSecondsMin).max(updatePluginResponseConfigEveningAdhkarSecondsMax).optional(),
   "adhkarVolume": zod.number().min(updatePluginResponseConfigAdhkarVolumeMin).max(updatePluginResponseConfigAdhkarVolumeMax).optional()
 }),
-  "configKind": zod.enum(['none', 'content', 'reminders', 'weather', 'news', 'commute', 'prayer']),
+  "configKind": zod.enum(['none', 'content', 'reminders', 'weather', 'news', 'commute', 'prayer', 'adhkar']),
   "capabilities": zod.array(zod.string()),
   "dependencies": zod.array(zod.string())
 })
