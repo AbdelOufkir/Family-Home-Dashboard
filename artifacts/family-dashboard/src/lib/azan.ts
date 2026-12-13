@@ -2,8 +2,9 @@ import { useEffect, useSyncExternalStore } from "react";
 import { basePath } from "./base";
 import { dueAzan, type TimedPrayer } from "./azan-schedule";
 
-/** "The Adhan" by Aaqib Azeez, CC0 public domain, from Wikimedia Commons. See public/audio/CREDITS.md. */
+/** Bundled fallback by Aaqib Azeez (CC0); preferred Madinah recording credited in public/audio/CREDITS.md. */
 export const AZAN_SRC = `${basePath}/audio/azan.mp3`;
+const PREFERRED_AZAN_SRC = "https://upload.wikimedia.org/wikipedia/commons/7/7c/33937_ejaz215_call-to-prayer-from-the-prophet-s-mo.ogg";
 const LAST_KEY = "sakina:azan:last";
 
 interface AzanState {
@@ -22,7 +23,11 @@ const set = (patch: Partial<AzanState>) => {
 let audio: HTMLAudioElement | null = null;
 function element() {
   if (!audio) {
-    audio = new Audio(AZAN_SRC);
+    audio = new Audio(PREFERRED_AZAN_SRC);
+    audio.addEventListener("error", () => {
+      if (audio && audio.getAttribute("src") === PREFERRED_AZAN_SRC) audio.src = AZAN_SRC;
+      else set({ playing: null });
+    });
     audio.preload = "auto";
     audio.addEventListener("ended", () => set({ playing: null }));
   }
@@ -52,6 +57,20 @@ export async function playAzan(label: string, volume: number): Promise<boolean> 
     set({ playing: label, blocked: false });
     return true;
   } catch (err) {
+    if ((err as DOMException)?.name !== "NotAllowedError" && a.getAttribute("src") !== AZAN_SRC) {
+      a.src = AZAN_SRC;
+      try {
+        await a.play();
+        set({ playing: label, blocked: false });
+        return true;
+      } catch (fallbackError) { err = fallbackError; }
+    } else if ((err as DOMException)?.name === "AbortError" && a.getAttribute("src") === AZAN_SRC) {
+      try {
+        await a.play();
+        set({ playing: label, blocked: false });
+        return true;
+      } catch (fallbackError) { err = fallbackError; }
+    }
     set({ playing: null, blocked: (err as DOMException)?.name === "NotAllowedError" || state.blocked });
     return false;
   }
