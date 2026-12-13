@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Loader2, Plus, Trash2 } from "lucide-react";
+import { Loader2, Play, Plus, Square, Trash2 } from "lucide-react";
 import type { ContentItem, DashboardPlugin, FeedSource, PluginConfig } from "@workspace/api-client-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { AudioDeviceControls } from "@/components/audio-device";
 import { F } from "./household-form";
+import { playAzan, stopAzan, useAzanState } from "@/lib/azan";
 
 type Save = (config: PluginConfig) => void;
 
@@ -278,11 +279,56 @@ function CommuteEditor({ plugin, pending, onSave }: { plugin: DashboardPlugin; p
   );
 }
 
+const PRAYERS = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"] as const;
+type PrayerName = (typeof PRAYERS)[number];
+
+function PrayerEditor({ plugin, pending, onSave }: { plugin: DashboardPlugin; pending: boolean; onSave: Save }) {
+  const [azan, setAzan] = useState(plugin.config.azan ?? true);
+  const [chosen, setChosen] = useState<PrayerName[]>(plugin.config.azanPrayers ?? [...PRAYERS]);
+  const [volume, setVolume] = useState(plugin.config.volume ?? 0.8);
+  const { playing } = useAzanState();
+  const toggle = (name: PrayerName) => setChosen((c) => (c.includes(name) ? c.filter((n) => n !== name) : [...c, name]));
+  return (
+    <div className="space-y-4">
+      <p className="text-xs text-muted-foreground">
+        The wall display (the /display page) plays the Azan when each chosen prayer time arrives. Phones and laptops with Sakina open stay quiet. On the Raspberry Pi kiosk it plays on its own; in a normal browser, tap the display page once to allow sound.
+      </p>
+      <label className="inline-flex items-center gap-2 text-sm font-semibold">
+        <input type="checkbox" checked={azan} onChange={(e) => setAzan(e.target.checked)} className="h-4 w-4 accent-[hsl(var(--primary))]" data-testid="check-azan" />
+        Play the Azan at prayer times
+      </label>
+      <div className={azan ? "space-y-4" : "pointer-events-none space-y-4 opacity-50"}>
+        <div className="flex flex-wrap gap-2">
+          {PRAYERS.map((name) => (
+            <label key={name} className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-border px-3 py-1.5 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary/10">
+              <input type="checkbox" checked={chosen.includes(name)} onChange={() => toggle(name)} className="h-3.5 w-3.5 accent-[hsl(var(--primary))]" data-testid={`check-azan-${name.toLowerCase()}`} />
+              {name}
+            </label>
+          ))}
+        </div>
+        <F label={`Volume ${Math.round(volume * 100)}%`}>
+          <input type="range" min={0} max={1} step={0.05} value={volume} onChange={(e) => setVolume(Number(e.target.value))} className="mt-3 w-full max-w-sm accent-[hsl(var(--primary))]" data-testid="input-azan-volume" />
+        </F>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <button type="button" onClick={() => (playing ? stopAzan() : void playAzan("Test", volume))} className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-xs font-semibold hover:bg-muted" data-testid="button-test-azan">
+          {playing ? <Square className="h-3 w-3 fill-current" /> : <Play className="h-3 w-3 fill-current" />}
+          {playing ? "Stop" : "Listen on this device"}
+        </button>
+        <Button type="button" onClick={() => onSave({ azan, azanPrayers: PRAYERS.filter((n) => chosen.includes(n)), volume })} disabled={pending} data-testid="button-save-config-prayer-times">
+          {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save Azan settings"}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 export function PluginConfigEditor(props: { plugin: DashboardPlugin; pending: boolean; onSave: Save }) {
   if (props.plugin.configKind === "content") return <ContentEditor {...props} />;
   if (props.plugin.configKind === "reminders") return <ReminderEditor {...props} />;
   if (props.plugin.configKind === "weather") return <WeatherEditor {...props} />;
   if (props.plugin.configKind === "news") return <NewsEditor {...props} />;
   if (props.plugin.configKind === "commute") return <CommuteEditor {...props} />;
+  if (props.plugin.configKind === "prayer") return <PrayerEditor {...props} />;
   return null;
 }

@@ -54,7 +54,8 @@ On the Pi, open Chromium full-screen at your address:
 
 ```sh
 chromium-browser --kiosk --noerrdialogs --disable-infobars \
-  --password-store=basic https://<your-service>.onrender.com/display
+  --password-store=basic --autoplay-policy=no-user-gesture-required \
+  https://<your-service>.onrender.com/display
 ```
 
 See `docs/RASPBERRY-PI.md` for the autostart file and for rotating the screen.
