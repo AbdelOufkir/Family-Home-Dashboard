@@ -486,3 +486,44 @@
 [data-testid="page-display"] .panel {
   background: hsl(var(--card) / .96);
 }
+
+
+/* Wall-display typography: scale small labels more than already-large clocks.
+ * Scoped to the shared display surface so new modules inherit these defaults. */
+[data-testid="page-display"] {
+  --display-type-scale: 1.25;
+  --display-secondary-text: 225 18% 30%;
+  font-size: calc(1rem * var(--display-type-scale));
+  font-weight: 500;
+  line-height: 1.4;
+}
+.dark [data-testid="page-display"] {
+  --display-secondary-text: 40 22% 79%;
+}
+[data-testid="page-display"] {
+  --muted-foreground: var(--display-secondary-text);
+}
+[data-testid="page-display"] :is(.text-xs, .eyebrow, [class~="text-[0.65rem]"], [class~="text-[0.7rem]"]) {
+  font-size: calc(0.875rem * var(--display-type-scale));
+  line-height: 1.35;
+}
+[data-testid="page-display"] .eyebrow {
+  letter-spacing: .1em;
+  font-weight: 700;
+}
+[data-testid="page-display"] .text-sm { font-size: calc(1rem * var(--display-type-scale)); line-height: 1.35; }
+[data-testid="page-display"] .text-base { font-size: calc(1.125rem * var(--display-type-scale)); line-height: 1.35; }
+[data-testid="page-display"] .text-lg { font-size: calc(1.25rem * var(--display-type-scale)); line-height: 1.35; }
+[data-testid="page-display"] .text-xl { font-size: calc(1.375rem * var(--display-type-scale)); line-height: 1.3; }
+[data-testid="page-display"] .text-2xl { font-size: calc(1.625rem * var(--display-type-scale)); line-height: 1.25; }
+[data-testid="page-display"] .text-3xl { font-size: calc(1.875rem * var(--display-type-scale)); line-height: 1.2; }
+[data-testid="page-display"] [data-testid="text-time"] { font-weight: 400; }
+[data-testid="page-display"] [data-testid^="row-prayer-"].opacity-45 { opacity: .78; }
+[data-testid="page-display"] [data-testid^="row-event-"] > :first-child { width: 7rem; }
+[data-testid="page-display"] [data-testid^="row-assignment-"] { flex-wrap: wrap; }
+[data-testid="page-display"] [data-testid^="row-assignment-"] > .min-w-0 { flex-basis: 55%; overflow-wrap: anywhere; }
+[data-testid="page-display"] [data-testid^="text-due-assignment-"] { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+/* Narrow screens keep a slightly smaller scale to avoid crowding. */
+@media (max-width: 599px) {
+  [data-testid="page-display"] { --display-type-scale: 1.05; }
+}
