@@ -71,12 +71,12 @@ export interface PluginConfig {
   /** @maxItems 5 */
   azanPrayers?: PluginConfigAzanPrayersItem[];
   /**
-     * empty, or an https link (YouTube video or audio file) played on the wall display after sunrise
+     * Adhkar module. Empty, or an https link (YouTube video or audio file) played on the wall display after sunrise
      * @maxLength 500
      */
   morningAdhkarUrl?: string;
   /**
-     * empty, or an https link played on the wall display so it ends just before Maghrib
+     * Adhkar module. Empty, or an https link played on the wall display so it ends just before Maghrib
      * @maxLength 500
      */
   eveningAdhkarUrl?: string;
