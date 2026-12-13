@@ -83,8 +83,14 @@ export const adhkarConfig = z.object({
   morningAdhkarSeconds: z.number().int().min(0).max(4 * 3600).default(0),
   eveningAdhkarSeconds: z.number().int().min(0).max(4 * 3600).default(0),
   adhkarVolume: z.number().min(0).max(1).default(0.6),
+  customAdhkar: z.array(z.object({
+    id: z.string().min(1).max(100),
+    title: z.string().trim().min(1).max(100),
+    url: mediaUrl.refine(v => v.length > 0, "Enter a recording link."),
+    time: z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/),
+  }).strict()).max(20).refine(xs => new Set(xs.map(x => x.id)).size === xs.length, "Recording IDs must be unique.").default([]),
 }).strict();
-const hasAdhkarAudio = (c: { morningAdhkarUrl?: string; eveningAdhkarUrl?: string }) => Boolean(c.morningAdhkarUrl || c.eveningAdhkarUrl);
+const hasAdhkarAudio = (c: { morningAdhkarUrl?: string; eveningAdhkarUrl?: string; customAdhkar?: unknown[] }) => Boolean(c.morningAdhkarUrl || c.eveningAdhkarUrl || c.customAdhkar?.length);
 
 function core(id: string, name: string, description: string, capabilities: string[]): Definition {
   return { id, name, description, category: id === "prayer-times" ? "faith" : "essentials", version: 1,
@@ -121,7 +127,7 @@ export const pluginDefinitions: readonly Definition[] = [
     id: "adhkar", name: "Adhkar",
     description: "Rotate your own remembrance texts, translations and source references. The wall display can also play morning adhkar after sunrise and evening adhkar before Maghrib, from YouTube or audio links you choose.",
     category: "faith", version: 1, availability: "available", defaultEnabled: false,
-    defaultConfig: { items: [], rotationSeconds: 30, morningAdhkarUrl: "", eveningAdhkarUrl: "", morningAdhkarSeconds: 0, eveningAdhkarSeconds: 0, adhkarVolume: 0.6 },
+    defaultConfig: { items: [], rotationSeconds: 30, morningAdhkarUrl: "", eveningAdhkarUrl: "", morningAdhkarSeconds: 0, eveningAdhkarSeconds: 0, adhkarVolume: 0.6, customAdhkar: [] },
     configKind: "adhkar", capabilities: ["display.text", "audio.playback"], dependencies: [],
     validateConfig: v => adhkarConfig.parse(v),
   },
