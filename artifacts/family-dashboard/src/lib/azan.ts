@@ -31,7 +31,18 @@ function element() {
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 
+/** Read outside React (the adhkar scheduler waits while the Azan plays or sound is blocked). */
+export const azanState = () => state;
+
+const startHandlers = new Set<() => void>();
+/** Runs just before an Azan starts, so anything else playing (adhkar) can stop for it. */
+export function onAzanStart(handler: () => void) {
+  startHandlers.add(handler);
+  return () => { startHandlers.delete(handler); };
+}
+
 export async function playAzan(label: string, volume: number): Promise<boolean> {
+  startHandlers.forEach((h) => h());
   const a = element();
   a.muted = false;
   a.volume = clamp(volume);
@@ -70,7 +81,7 @@ export function unlockAzan() {
  * Whether this browser may start sound on its own. An AudioContext starts "running" only when
  * autoplay is allowed: on the Pi kiosk (--autoplay-policy=no-user-gesture-required) or after a tap.
  */
-function checkAutoplay() {
+export function checkAutoplay() {
   const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Ctx) return;
   try {

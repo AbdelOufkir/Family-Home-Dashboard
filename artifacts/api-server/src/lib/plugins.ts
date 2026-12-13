@@ -49,6 +49,12 @@ const commuteConfig = z.object({
   njtDirections: z.enum(["both", "outbound", "return"]).default("both"),
 }).strict().refine(c => c.njtFrom !== c.njtTo, { message: "Pick two different NJ TRANSIT stations.", path: ["njtTo"] });
 
+/** Empty, or a full https address (a YouTube video or an audio file). */
+const mediaUrl = z.string().trim().max(500).refine(v => {
+  if (!v) return true;
+  try { return new URL(v).protocol === "https:"; } catch { return false; }
+}, "Use a full https web address, like a YouTube video link.");
+
 export const PRAYER_NAMES = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"] as const;
 // The Azan plays on the wall display at each chosen prayer. Defaults so configs saved before this existed ({}) still load.
 export const prayerConfig = z.object({
@@ -56,6 +62,14 @@ export const prayerConfig = z.object({
   azanPrayers: z.array(z.enum(PRAYER_NAMES)).max(5).default([...PRAYER_NAMES])
     .transform(list => PRAYER_NAMES.filter(n => list.includes(n))),
   volume: z.number().min(0).max(1).default(0.8),
+  // Morning adhkar after sunrise and evening adhkar ending just before Maghrib, from a link the
+  // household chooses: a YouTube video (played in YouTube's own player) or a direct https audio file.
+  morningAdhkarUrl: mediaUrl.default(""),
+  eveningAdhkarUrl: mediaUrl.default(""),
+  // Length of each recording, read by Settings when the link is checked, so the evening one can end before Maghrib.
+  morningAdhkarSeconds: z.number().int().min(0).max(4 * 3600).default(0),
+  eveningAdhkarSeconds: z.number().int().min(0).max(4 * 3600).default(0),
+  adhkarVolume: z.number().min(0).max(1).default(0.6),
 }).strict();
 
 function core(id: string, name: string, description: string, capabilities: string[]): Definition {
@@ -74,9 +88,13 @@ export const pluginDefinitions: readonly Definition[] = [
   core("clock", "Clock & date", "Your household's time, date and optional Hijri date.", ["display.clock"]),
   {
     id: "prayer-times", name: "Prayer times",
-    description: "Calculated daily prayers and a countdown using your household settings. The wall display can play the Azan when each prayer time arrives.",
+    description: "Calculated daily prayers and a countdown using your household settings. The wall display can play the Azan when each prayer time arrives, and morning and evening adhkar from links you choose.",
     category: "faith", version: 1, availability: "available", defaultEnabled: true,
-    defaultConfig: { azan: true, azanPrayers: [...PRAYER_NAMES], volume: 0.8 }, configKind: "prayer",
+    defaultConfig: {
+      azan: true, azanPrayers: [...PRAYER_NAMES], volume: 0.8,
+      morningAdhkarUrl: "", eveningAdhkarUrl: "", morningAdhkarSeconds: 0, eveningAdhkarSeconds: 0, adhkarVolume: 0.6,
+    },
+    configKind: "prayer",
     capabilities: ["display.prayer", "audio.playback"], dependencies: [],
     validateConfig: v => prayerConfig.parse(v),
   },

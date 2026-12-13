@@ -1,0 +1,45 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { ADHKAR_FALLBACK_SECONDS, adhkarPlans, dueAdhkar, parseMediaUrl } from "./adhkar-schedule.ts";
+
+test("YouTube video links in their usual shapes are recognized, with a start time", () => {
+  const id = "dQw4w9WgXcQ";
+  for (const url of [`https://www.youtube.com/watch?v=${id}`, `https://youtu.be/${id}`, `https://m.youtube.com/watch?v=${id}&list=PL1`,
+    `https://www.youtube.com/shorts/${id}`, `https://www.youtube.com/live/${id}`, `https://www.youtube.com/embed/${id}`, `https://music.youtube.com/watch?v=${id}`]) {
+    assert.deepEqual(parseMediaUrl(url), { kind: "youtube", id, start: 0 }, url);
+  }
+  assert.deepEqual(parseMediaUrl(`https://youtu.be/${id}?t=95`), { kind: "youtube", id, start: 95 });
+  assert.deepEqual(parseMediaUrl(`https://www.youtube.com/watch?v=${id}&t=1m30s`), { kind: "youtube", id, start: 90 });
+});
+
+test("other https links are played as audio files; unplayable links are refused", () => {
+  assert.deepEqual(parseMediaUrl("https://example.org/adhkar/morning.mp3"), { kind: "audio", url: "https://example.org/adhkar/morning.mp3" });
+  assert.equal(parseMediaUrl("http://example.org/a.mp3"), null);
+  assert.equal(parseMediaUrl("https://www.youtube.com/@somechannel"), null);
+  assert.equal(parseMediaUrl("https://www.youtube.com/playlist?list=PL123"), null);
+  assert.equal(parseMediaUrl("not a link"), null);
+});
+
+const sunrise = "2026-12-13T12:11:00.000Z";
+const maghrib = "2026-12-13T21:29:00.000Z";
+
+test("morning adhkar start at sunrise; evening adhkar end a minute before Maghrib", () => {
+  const [morning, evening] = adhkarPlans(sunrise, maghrib, 15 * 60);
+  assert.equal(new Date(morning!.startAt).toISOString(), sunrise);
+  assert.equal(new Date(evening!.startAt).toISOString(), "2026-12-13T21:13:00.000Z"); // 15 min + 1 min gap before 21:29
+  const [, unknown] = adhkarPlans(sunrise, maghrib, 0);
+  assert.equal(Date.parse(maghrib) - unknown!.startAt, (ADHKAR_FALLBACK_SECONDS + 60) * 1000);
+});
+
+test("adhkar start on time, a little late, never well late, and only once", () => {
+  const plans = adhkarPlans(sunrise, maghrib, 15 * 60);
+  const both = ["morning", "evening"] as const;
+  const start = Date.parse("2026-12-13T21:13:00.000Z");
+  assert.equal(dueAdhkar(plans, both, start - 1000, []), null);
+  assert.equal(dueAdhkar(plans, both, start, [])?.kind, "evening");
+  assert.equal(dueAdhkar(plans, both, start + 2 * 60_000, [])?.kind, "evening");
+  assert.equal(dueAdhkar(plans, both, start + 4 * 60_000, []), null);
+  assert.equal(dueAdhkar(plans, both, start + 10_000, [plans[1]!.key]), null);
+  assert.equal(dueAdhkar(plans, ["evening"], Date.parse(sunrise) + 5000, []), null);
+  assert.equal(dueAdhkar(plans, ["morning"], Date.parse(sunrise) + 5000, [])?.kind, "morning");
+});

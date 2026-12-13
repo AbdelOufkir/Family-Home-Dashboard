@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { AudioDeviceControls } from "@/components/audio-device";
 import { F } from "./household-form";
 import { playAzan, stopAzan, useAzanState } from "@/lib/azan";
+import { AdhkarMedia } from "@/components/adhkar-media";
+import { parseMediaUrl } from "@/lib/adhkar-schedule";
 
 type Save = (config: PluginConfig) => void;
 
@@ -282,16 +284,62 @@ function CommuteEditor({ plugin, pending, onSave }: { plugin: DashboardPlugin; p
 const PRAYERS = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"] as const;
 type PrayerName = (typeof PRAYERS)[number];
 
+const fmtLength = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+
+/** One adhkar link: the address, a preview in the same player the display uses, and its length. */
+function AdhkarLink({ label, when, url, setUrl, seconds, setSeconds, volume, testId }: {
+  label: string; when: (seconds: number) => string; url: string; setUrl: (v: string) => void;
+  seconds: number; setSeconds: (v: number) => void; volume: number; testId: string;
+}) {
+  const [problem, setProblem] = useState("");
+  const source = url.trim() ? parseMediaUrl(url) : null;
+  return (
+    <div className="space-y-2 rounded-xl border border-border p-3">
+      <F label={label}>
+        <Input value={url} maxLength={500} placeholder="https://www.youtube.com/watch?v=… or a link to an .mp3"
+          onChange={(e) => { setUrl(e.target.value); setSeconds(0); setProblem(""); }} data-testid={`input-${testId}`} />
+      </F>
+      {url.trim() && !source && <p className="text-xs text-destructive">Use a link to one YouTube video, or a direct https link to an audio file.</p>}
+      {source && (
+        <>
+          <div className="max-w-sm">
+            <AdhkarMedia key={url} source={source} autoplay={false} volume={volume}
+              onDuration={(d) => setSeconds(d)} onError={(m) => setProblem(m)} />
+          </div>
+          {problem ? <p className="text-xs text-destructive" data-testid={`problem-${testId}`}>{problem}</p>
+            : <p className="text-xs text-muted-foreground" data-testid={`when-${testId}`}>{seconds > 0 ? `${fmtLength(seconds)} long · ${when(seconds)}` : "Reading its length…"}</p>}
+        </>
+      )}
+    </div>
+  );
+}
+
 function PrayerEditor({ plugin, pending, onSave }: { plugin: DashboardPlugin; pending: boolean; onSave: Save }) {
   const [azan, setAzan] = useState(plugin.config.azan ?? true);
   const [chosen, setChosen] = useState<PrayerName[]>(plugin.config.azanPrayers ?? [...PRAYERS]);
   const [volume, setVolume] = useState(plugin.config.volume ?? 0.8);
+  const [morningUrl, setMorningUrl] = useState(plugin.config.morningAdhkarUrl ?? "");
+  const [eveningUrl, setEveningUrl] = useState(plugin.config.eveningAdhkarUrl ?? "");
+  const [morningSeconds, setMorningSeconds] = useState(plugin.config.morningAdhkarSeconds ?? 0);
+  const [eveningSeconds, setEveningSeconds] = useState(plugin.config.eveningAdhkarSeconds ?? 0);
+  const [adhkarVolume, setAdhkarVolume] = useState(plugin.config.adhkarVolume ?? 0.6);
+  const [err, setErr] = useState("");
   const { playing } = useAzanState();
+  const save = () => {
+    const bad = [morningUrl, eveningUrl].some((u) => u.trim() && !parseMediaUrl(u));
+    if (bad) return setErr("Fix the adhkar links first, or clear them.");
+    setErr("");
+    onSave({
+      azan, azanPrayers: PRAYERS.filter((n) => chosen.includes(n)), volume,
+      morningAdhkarUrl: morningUrl.trim(), eveningAdhkarUrl: eveningUrl.trim(),
+      morningAdhkarSeconds: morningSeconds, eveningAdhkarSeconds: eveningSeconds, adhkarVolume,
+    });
+  };
   const toggle = (name: PrayerName) => setChosen((c) => (c.includes(name) ? c.filter((n) => n !== name) : [...c, name]));
   return (
     <div className="space-y-4">
       <p className="text-xs text-muted-foreground">
-        The wall display (the /display page) plays the Azan when each chosen prayer time arrives. Phones and laptops with Sakina open stay quiet. On the Raspberry Pi kiosk it plays on its own; in a normal browser, tap the display page once to allow sound.
+        The wall display (the /display page) plays the Azan when each chosen prayer time arrives, and the adhkar below. Phones and laptops with Sakina open stay quiet. On the Raspberry Pi kiosk it plays on its own; in a normal browser, tap the display page once to allow sound.
       </p>
       <label className="inline-flex items-center gap-2 text-sm font-semibold">
         <input type="checkbox" checked={azan} onChange={(e) => setAzan(e.target.checked)} className="h-4 w-4 accent-[hsl(var(--primary))]" data-testid="check-azan" />
@@ -310,15 +358,31 @@ function PrayerEditor({ plugin, pending, onSave }: { plugin: DashboardPlugin; pe
           <input type="range" min={0} max={1} step={0.05} value={volume} onChange={(e) => setVolume(Number(e.target.value))} className="mt-3 w-full max-w-sm accent-[hsl(var(--primary))]" data-testid="input-azan-volume" />
         </F>
       </div>
+      <div className="space-y-3 border-t border-border pt-4">
+        <div>
+          <div className="text-sm font-semibold">Morning and evening adhkar</div>
+          <p className="text-xs text-muted-foreground">
+            Paste a link to a recording you like: a YouTube video, which plays in YouTube's own player on the display, or a direct link to an audio file. Leave a field empty to turn that one off. The morning adhkar start at sunrise. The evening adhkar start so they end a minute before the Maghrib Azan, and the Azan stops them if they run late, for example after a YouTube ad.
+          </p>
+        </div>
+        <AdhkarLink label="Morning adhkar link" url={morningUrl} setUrl={setMorningUrl} seconds={morningSeconds} setSeconds={setMorningSeconds}
+          volume={adhkarVolume} testId="morning-adhkar" when={() => "starts at sunrise"} />
+        <AdhkarLink label="Evening adhkar link" url={eveningUrl} setUrl={setEveningUrl} seconds={eveningSeconds} setSeconds={setEveningSeconds}
+          volume={adhkarVolume} testId="evening-adhkar" when={(sec) => `starts ${Math.ceil(sec / 60) + 1} min before Maghrib`} />
+        <F label={`Adhkar volume ${Math.round(adhkarVolume * 100)}%`}>
+          <input type="range" min={0} max={1} step={0.05} value={adhkarVolume} onChange={(e) => setAdhkarVolume(Number(e.target.value))} className="mt-3 w-full max-w-sm accent-[hsl(var(--primary))]" data-testid="input-adhkar-volume" />
+        </F>
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button type="button" onClick={() => (playing ? stopAzan() : void playAzan("Test", volume))} className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-xs font-semibold hover:bg-muted" data-testid="button-test-azan">
           {playing ? <Square className="h-3 w-3 fill-current" /> : <Play className="h-3 w-3 fill-current" />}
           {playing ? "Stop" : "Listen on this device"}
         </button>
-        <Button type="button" onClick={() => onSave({ azan, azanPrayers: PRAYERS.filter((n) => chosen.includes(n)), volume })} disabled={pending} data-testid="button-save-config-prayer-times">
-          {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save Azan settings"}
+        <Button type="button" onClick={save} disabled={pending} data-testid="button-save-config-prayer-times">
+          {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save Azan and adhkar settings"}
         </Button>
       </div>
+      {err && <p className="text-sm text-destructive">{err}</p>}
     </div>
   );
 }
