@@ -609,6 +609,17 @@ components:
           type: array
           maxItems: 5
           items: { type: string, enum: [Fajr, Dhuhr, Asr, Maghrib, Isha] }
+        morningAdhkarUrl:
+          type: string
+          maxLength: 500
+          description: empty, or an https link (YouTube video or audio file) played on the wall display after sunrise
+        eveningAdhkarUrl:
+          type: string
+          maxLength: 500
+          description: empty, or an https link played on the wall display so it ends just before Maghrib
+        morningAdhkarSeconds: { type: integer, minimum: 0, maximum: 14400 }
+        eveningAdhkarSeconds: { type: integer, minimum: 0, maximum: 14400 }
+        adhkarVolume: { type: number, minimum: 0, maximum: 1 }
     PluginUpdate:
       type: object
       required: [enabled, config]

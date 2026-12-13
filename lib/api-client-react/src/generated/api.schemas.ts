@@ -367,6 +367,31 @@ export interface PluginConfig {
   azan?: boolean;
   /** @maxItems 5 */
   azanPrayers?: PluginConfigAzanPrayersItem[];
+  /**
+     * empty, or an https link (YouTube video or audio file) played on the wall display after sunrise
+     * @maxLength 500
+     */
+  morningAdhkarUrl?: string;
+  /**
+     * empty, or an https link played on the wall display so it ends just before Maghrib
+     * @maxLength 500
+     */
+  eveningAdhkarUrl?: string;
+  /**
+     * @minimum 0
+     * @maximum 14400
+     */
+  morningAdhkarSeconds?: number;
+  /**
+     * @minimum 0
+     * @maximum 14400
+     */
+  eveningAdhkarSeconds?: number;
+  /**
+     * @minimum 0
+     * @maximum 1
+     */
+  adhkarVolume?: number;
 }
 
 export interface PluginUpdate {
