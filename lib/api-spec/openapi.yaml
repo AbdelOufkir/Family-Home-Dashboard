@@ -620,6 +620,17 @@ components:
         morningAdhkarSeconds: { type: integer, minimum: 0, maximum: 14400 }
         eveningAdhkarSeconds: { type: integer, minimum: 0, maximum: 14400 }
         adhkarVolume: { type: number, minimum: 0, maximum: 1 }
+        customAdhkar:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            required: [id, title, url, time]
+            properties:
+              id: { type: string, minLength: 1, maxLength: 100 }
+              title: { type: string, minLength: 1, maxLength: 100 }
+              url: { type: string, minLength: 1, maxLength: 500 }
+              time: { type: string, pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$" }
     PluginUpdate:
       type: object
       required: [enabled, config]
