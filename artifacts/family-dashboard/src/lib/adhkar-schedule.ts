@@ -1,4 +1,5 @@
 /** Morning and evening adhkar: which link to play and when. No browser APIs, so it can be tested on its own. */
+import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
 import { AZAN_GRACE_MS } from "./azan-schedule.ts";
 
 export type MediaSource = { kind: "youtube"; id: string; start: number } | { kind: "audio"; url: string };
@@ -33,7 +34,22 @@ export function parseMediaUrl(raw: string): MediaSource | null {
   return id && VIDEO_ID.test(id) ? { kind: "youtube", id, start } : null;
 }
 
-export type AdhkarKind = "morning" | "evening";
+export type AdhkarKind = "morning" | "evening" | "custom";
+export interface CustomAdhkar { id: string; title: string; url: string; time: string }
+export interface CustomAdhkarPlan extends AdhkarPlan { kind: "custom"; title: string; source: MediaSource }
+
+/** Daily wall-clock schedules follow the household timezone, not the device timezone. */
+export function customAdhkarPlans(entries: readonly CustomAdhkar[], now: number, tz: string): CustomAdhkarPlan[] {
+  const day = formatInTimeZone(now, tz, "yyyy-MM-dd");
+  return entries.flatMap((entry): CustomAdhkarPlan[] => {
+    const source = parseMediaUrl(entry.url);
+    if (!source || !/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(entry.time)) return [];
+    const local = day + "T" + entry.time;
+    const date = fromZonedTime(local, tz);
+    if (!Number.isFinite(date.getTime()) || formatInTimeZone(date, tz, "yyyy-MM-dd'T'HH:mm") !== local) return [];
+    return [{ kind: "custom", title: entry.title, source, startAt: date.getTime(), key: "custom:" + entry.id + "@" + day }];
+  }).sort((a, b) => a.startAt - b.startAt);
+}
 export interface AdhkarPlan { kind: AdhkarKind; startAt: number; key: string }
 
 /** When the length of the evening recording is unknown, start this long before Maghrib. */
