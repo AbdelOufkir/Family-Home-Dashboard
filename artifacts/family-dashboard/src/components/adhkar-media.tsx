@@ -43,11 +43,13 @@ const ENDED = 0, PLAYING = 1, CUED = 5;
  * allow pulling the audio out); direct audio files play in an audio element.
  * `onDuration` reports the playable length in seconds, after any start offset in the link.
  */
-export function AdhkarMedia({ source, autoplay, volume, onEnded, onDuration, onError, className }: {
+export function AdhkarMedia({ source, autoplay, volume, onEnded, onPlaying, onDuration, onError, className }: {
   source: MediaSource;
   autoplay: boolean;
   volume: number;
   onEnded?: () => void;
+  /** The recording itself started playing (after any YouTube ad). */
+  onPlaying?: () => void;
   onDuration?: (seconds: number) => void;
   onError?: (message: string) => void;
   className?: string;
@@ -56,8 +58,8 @@ export function AdhkarMedia({ source, autoplay, volume, onEnded, onDuration, onE
   const player = useRef<YTPlayer | null>(null);
   const audio = useRef<HTMLAudioElement>(null);
   // Latest callbacks without re-creating the player.
-  const cb = useRef({ onEnded, onDuration, onError });
-  cb.current = { onEnded, onDuration, onError };
+  const cb = useRef({ onEnded, onPlaying, onDuration, onError });
+  cb.current = { onEnded, onPlaying, onDuration, onError };
   const vol = Math.round(Math.min(1, Math.max(0, volume)) * 100);
   const ytId = source.kind === "youtube" ? source.id : null;
   const ytStart = source.kind === "youtube" ? source.start : 0;
@@ -80,6 +82,7 @@ export function AdhkarMedia({ source, autoplay, volume, onEnded, onDuration, onE
           onReady: (e) => { e.target.setVolume(vol); if (autoplay) e.target.playVideo(); report(e.target); },
           onStateChange: (e) => {
             if (e.data === PLAYING || e.data === CUED) report(e.target);
+            if (e.data === PLAYING) cb.current.onPlaying?.();
             if (e.data === ENDED) cb.current.onEnded?.();
           },
           // 2: bad id, 5: player error, 100: removed or private, 101/150: the owner does not allow embedding.
@@ -116,6 +119,7 @@ export function AdhkarMedia({ source, autoplay, volume, onEnded, onDuration, onE
         if (Number.isFinite(d) && d > 0) cb.current.onDuration?.(d);
       }}
       onEnded={() => cb.current.onEnded?.()}
+      onPlaying={() => cb.current.onPlaying?.()}
       onError={() => cb.current.onError?.("This audio link could not be played. Use a direct link to an audio file.")}
     />
   );
