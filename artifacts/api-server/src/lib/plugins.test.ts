@@ -22,7 +22,7 @@ test("adhkar links saved in the prayer settings for a while no longer break them
 
 test("adhkar texts saved before audio existed load with audio off; links must be https", () => {
   const old = { items: [{ text: "سبحان الله", source: "" }], rotationSeconds: 30 };
-  assert.deepEqual(adhkarConfig.parse(old), { ...old, morningAdhkarUrl: "", eveningAdhkarUrl: "", morningAdhkarSeconds: 0, eveningAdhkarSeconds: 0, adhkarVolume: 0.6 });
+  assert.deepEqual(adhkarConfig.parse(old), { ...old, morningAdhkarUrl: "", eveningAdhkarUrl: "", morningAdhkarSeconds: 0, eveningAdhkarSeconds: 0, adhkarVolume: 0.6, customAdhkar: [] });
   assert.equal(adhkarConfig.parse({ ...old, morningAdhkarUrl: " https://www.youtube.com/watch?v=abc123DEF45 " }).morningAdhkarUrl, "https://www.youtube.com/watch?v=abc123DEF45");
   assert.throws(() => adhkarConfig.parse({ ...old, eveningAdhkarUrl: "http://example.com/a.mp3" }));
   assert.throws(() => adhkarConfig.parse({ ...old, eveningAdhkarUrl: "javascript:alert(1)" }));
@@ -59,4 +59,13 @@ test("links saved under prayer times move to the Adhkar module, which then plays
   list = await listHouseholdPlugins(householdId);
   assert.equal(list.find(p => p.id === "adhkar")!.enabled, false);
   assert.equal(list.find(p => p.id === "adhkar")!.config.eveningAdhkarUrl, "");
+});
+
+test("custom adhkar can enable the module and invalid schedules are rejected", () => {
+  const def = pluginDefinitions.find(d => d.id === "adhkar")!;
+  const entry = { id: "after-school", title: "After school", url: "https://example.org/a.mp3", time: "16:30" };
+  const config = { ...def.defaultConfig, customAdhkar: [entry] };
+  assert.deepEqual(validatePluginUpdate(def, config, true).customAdhkar, [entry]);
+  assert.throws(() => adhkarConfig.parse({ ...config, customAdhkar: [{ ...entry, time: "25:00" }] }));
+  assert.throws(() => adhkarConfig.parse({ ...config, customAdhkar: [entry, entry] }));
 });
