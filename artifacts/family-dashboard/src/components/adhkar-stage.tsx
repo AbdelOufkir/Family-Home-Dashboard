@@ -99,7 +99,7 @@ export function AdhkarStage({ playing, volume, subtitle, onStop }: {
 
   const big = phase === "expanding" || phase === "expanded";
   const Icon = playing.kind === "morning" ? Sunrise : Moon;
-  const title = playing.kind === "morning" ? "Morning adhkar" : "Evening adhkar";
+  const title = playing.title ?? (playing.kind === "morning" ? "Morning adhkar" : "Evening adhkar");
   const animate = phase !== "inline";
   const style: CSSProperties = box
     ? { position: "fixed", ...box, transition: animate ? `top ${ANIM_MS}ms ${EASE}, left ${ANIM_MS}ms ${EASE}, width ${ANIM_MS}ms ${EASE}, height ${ANIM_MS}ms ${EASE}, border-radius ${ANIM_MS}ms ${EASE}` : "none" }
