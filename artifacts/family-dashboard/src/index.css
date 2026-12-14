@@ -527,3 +527,80 @@
 @media (max-width: 599px) {
   [data-testid="page-display"] { --display-type-scale: 1.05; }
 }
+
+/* Portrait wall screens share a single gutter across all paired modules.
+ * Keep dashboard and landscape spans from the plugin registry intact. */
+@media (orientation: portrait) and (min-width: 600px) {
+  [data-testid="page-display"] {
+    --wall-unit: min(1vw, 0.625vh);
+    padding: calc(3 * var(--wall-unit));
+  }
+  [data-testid="page-display"] > .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: calc(2 * var(--wall-unit));
+  }
+  [data-testid="page-display"] > .grid > [data-testid^="plugin-"] {
+    grid-column: span 1;
+  }
+  [data-testid="page-display"] > .grid > [data-testid="plugin-prayer-times"] {
+    grid-row: span 2;
+  }
+  [data-testid="page-display"] > .grid > [data-testid="plugin-local-news"],
+  [data-testid="page-display"] > .grid > [data-testid="plugin-commute"],
+  [data-testid="page-display"] > .grid > [data-testid="plugin-event-reminders"] {
+    grid-column: 1 / -1;
+  }
+  [data-testid="page-display"] .panel {
+    padding: calc(2 * var(--wall-unit));
+  }
+  [data-testid="page-display"] [data-testid="text-time"] {
+    font-size: calc(13 * var(--wall-unit));
+  }
+  [data-testid="page-display"] [data-testid="text-temperature"] {
+    font-size: calc(6 * var(--wall-unit));
+  }
+  [data-testid="page-display"] [data-testid="text-next-prayer"] {
+    font-size: calc(5 * var(--wall-unit));
+  }
+  [data-testid="page-display"] [data-testid="text-countdown"] {
+    white-space: nowrap;
+    font-size: calc(4.2 * var(--wall-unit));
+  }
+  [data-testid="page-display"] [data-testid^="row-prayer-"] {
+    white-space: nowrap;
+    padding: calc(1.1 * var(--wall-unit)) 0;
+    gap: .5rem;
+  }
+  [data-testid="page-display"] [data-testid^="row-prayer-"] > span {
+    font-size: min(2.35rem, calc(3.25 * var(--wall-unit)));
+  }
+  [data-testid="page-display"] [data-testid="news-item"] > a {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    font-size: min(2rem, calc(2.9 * var(--wall-unit)));
+    line-height: 1.2;
+  }
+}
+
+@media (orientation: portrait) and (min-width: 600px) and (max-height: 1699px) {
+  [data-testid="page-display"] { --display-type-scale: 1; }
+  [data-testid="page-display"] [data-testid="news-widget"] > ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  [data-testid="page-display"] [data-testid="news-item"] { margin: 0; }
+}
+@media (orientation: portrait) and (min-width: 600px) and (max-height: 1399px) {
+  [data-testid="page-display"] { --display-type-scale: .85; }
+}
+
+@media (orientation: portrait) and (min-width: 600px) and (max-height: 1299px) {
+  [data-testid="page-display"] .panel { padding: 1.3vw; }
+  [data-testid="page-display"] [data-testid^="row-prayer-"] { padding-block: .55vw; }
+  [data-testid="page-display"] [data-testid="panel-prayers"] > :first-child { padding: .5rem; }
+  [data-testid="page-display"] [data-testid="weather-widget"] > div > svg { width: 2.5rem; }
+}
