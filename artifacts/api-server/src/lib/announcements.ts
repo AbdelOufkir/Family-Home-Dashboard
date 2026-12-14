@@ -7,6 +7,7 @@ type Announcement = {
   expiresAt: number;
   chime: boolean;
   readAloud: boolean;
+  playCount: number | "until-expiry";
 };
 
 // Sakina serves one process. Keep only the current message, never a history.
@@ -20,16 +21,19 @@ export function current(household: string, now = Date.now()) {
 
 export function publish(household: string, input: unknown, now = Date.now()) {
   if (!input || typeof input !== "object") return null;
-  const { message, duration, delay, chime, readAloud = false } = input as Record<string, unknown>;
+  const { message, duration, delay, chime, readAloud = false, playCount = 1 } = input as Record<string, unknown>;
   if (typeof message !== "string" || !message.trim() || message.length > 180 ||
       typeof duration !== "number" || ![30, 60, 120, 300].includes(duration) ||
       typeof delay !== "number" || ![0, 5, 10, 15].includes(delay) ||
       typeof chime !== "boolean" || typeof readAloud !== "boolean") return null;
 
+  if (playCount !== "until-expiry" &&
+      (typeof playCount !== "number" || !Number.isSafeInteger(playCount) || playCount < 1)) return null;
+
   const startsAt = now + delay * 60_000;
-  const item = {
+  const item: Announcement = {
     id: randomUUID(), message: message.trim().replace(/\s+/gu, " "),
-    startsAt, expiresAt: startsAt + duration * 1000, chime, readAloud,
+    startsAt, expiresAt: startsAt + duration * 1000, chime, readAloud, playCount,
   };
   messages.set(household, item);
   const cleanup = setTimeout(() => dismiss(household, item.id), item.expiresAt - now);
