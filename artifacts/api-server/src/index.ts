@@ -18,6 +18,11 @@ await runMigrations(migrations);
 
 // One process serves the API and the dashboard, so the Pi needs no separate web server.
 if (fs.existsSync(path.join(web, "index.html"))) {
+  // The unattended wall display and its embedded players never need camera access.
+  app.get("/display", (_req, res, next) => {
+    res.set("Permissions-Policy", "camera=()");
+    next();
+  });
   app.use(express.static(web, { index: false, maxAge: "1h" }));
   app.get(/^\/(?!api\/).*/, (_req, res) => { res.sendFile(path.join(web, "index.html")); });
   logger.info({ web }, "Serving dashboard");
