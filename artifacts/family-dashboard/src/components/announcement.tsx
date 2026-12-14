@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Megaphone, Send } from "lucide-react";
 import { basePath } from "@/lib/base";
 
-type Item = { id: string; message: string; startsAt: number; expiresAt: number; chime: boolean; readAloud: boolean };
+type Item = { id: string; message: string; startsAt: number; expiresAt: number; chime: boolean; readAloud: boolean; playCount?: number | "until-expiry" };
 type Snapshot = { now: number; item: Item | null; received: number };
 const key = ["wall-announcement"] as const;
 
@@ -53,33 +53,58 @@ function ringOnce(id: string) {
   } catch { /* Visual delivery still works if audio or storage is unavailable. */ }
 }
 
-function SpokenAnnouncement({ id, chime }: { id: string; chime: boolean }) {
+function SpokenAnnouncement({ id, chime, playCount = 1 }: Pick<Item, "id" | "chime" | "playCount">) {
   const [retry, setRetry] = useState(false);
   const [player] = useState(() => new Audio());
   useEffect(() => {
     let active = true;
-    const failed = () => { if (active) setRetry(true); };
+    let timer: number;
+    let plays = 0;
+    let counted = false;
+    // Preserve the total across automatic display reloads. Older tabs stored only the ID.
+    try {
+      const saved = sessionStorage.getItem("sakina-spoken");
+      if (saved === id) plays = 1;
+      else if (saved?.startsWith(id + ":")) plays = Number(saved.slice(id.length + 1)) || 0;
+    } catch { /* The local counter still works without storage. */ }
+    const canPlay = () => playCount === "until-expiry" || plays < playCount;
+    const failed = () => {
+      if (!active) return;
+      window.clearTimeout(timer);
+      setRetry(true);
+    };
     const started = () => {
       setRetry(false);
-      try { sessionStorage.setItem("sakina-spoken", id); } catch { /* storage unavailable */ }
+      // "playing" can also fire when a stalled clip resumes.
+      if (counted) return;
+      counted = true;
+      plays += 1;
+      try { sessionStorage.setItem("sakina-spoken", id + ":" + plays); } catch { /* storage unavailable */ }
+    };
+    const play = () => {
+      if (!active || !canPlay()) return;
+      if (!player.src) player.src = basePath + "/api/announcement/" + id + "/speech.wav";
+      void player.play().catch(failed);
+    };
+    const ended = () => {
+      counted = false;
+      if (active && canPlay()) timer = window.setTimeout(play, 2000);
     };
     player.addEventListener("error", failed);
     player.addEventListener("playing", started);
-    const timer = window.setTimeout(() => {
-      try { if (sessionStorage.getItem("sakina-spoken") === id) return; } catch { /* storage unavailable */ }
-      player.src = basePath + "/api/announcement/" + id + "/speech.wav";
-      void player.play().catch(failed);
-    }, chime ? 900 : 0);
+    player.addEventListener("ended", ended);
+    timer = window.setTimeout(play, chime ? 900 : 0);
     return () => {
       active = false;
       window.clearTimeout(timer);
       player.removeEventListener("error", failed);
       player.removeEventListener("playing", started);
+      player.removeEventListener("ended", ended);
       player.pause();
       player.removeAttribute("src");
       player.load();
     };
-  }, [id, chime, player]);
+  }, [id, chime, player, playCount]);
 
   return retry ? (
     <button type="button" className="pointer-events-auto rounded-full bg-white px-6 py-3 text-lg font-semibold text-slate-900"
@@ -104,7 +129,7 @@ export function AnnouncementOverlay() {
       <p dir="auto" className="max-w-full font-semibold leading-tight [overflow-wrap:anywhere]" style={{ fontSize: size + "vmin" }}>
         {item.message}
       </p>
-      {item.readAloud && <SpokenAnnouncement key={item.id} id={item.id} chime={item.chime} />}
+      {item.readAloud && <SpokenAnnouncement key={item.id} id={item.id} chime={item.chime} playCount={item.playCount} />}
     </div>
   );
 }
@@ -117,6 +142,10 @@ export function AnnouncementComposer() {
   const [duration, setDuration] = useState(60);
   const [delay, setDelay] = useState(0);
   const [readAloud, setReadAloud] = useState(true);
+  const [mode, setMode] = useState("once");
+  const [count, setCount] = useState("3");
+  const playCount = !readAloud || mode === "once" ? 1 : mode === "loop" ? "until-expiry" : Number(count);
+  const invalidCount = typeof playCount === "number" && (!Number.isSafeInteger(playCount) || playCount < (readAloud && mode === "count" ? 2 : 1));
   const [chime, setChime] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -127,11 +156,11 @@ export function AnnouncementComposer() {
     try {
       const result = id ? await request("/" + id, { method: "DELETE" }) : await request("", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message, duration, delay, chime, readAloud }),
+        body: JSON.stringify({ message, duration, delay, chime, readAloud, playCount }),
       });
       await client.cancelQueries({ queryKey: key });
       client.setQueryData(key, result);
-      if (!id) { setOpen(false); setMessage(""); setDelay(0); }
+      if (!id) { setOpen(false); setMessage(""); setDelay(0); setMode("once"); }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not reach the dashboard.");
     } finally { setBusy(false); }
@@ -148,9 +177,13 @@ export function AnnouncementComposer() {
           {new Date(pending ? item.startsAt : item.expiresAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" })}
         </div>
         <p dir="auto" className="my-2 [overflow-wrap:anywhere]">{item.message}</p>
+        {item.readAloud && <p className="text-sm">
+          {item.playCount === "until-expiry" ? "Repeating until the timer ends" :
+            (item.playCount ?? 1) === 1 ? "Play once" : "Up to " + item.playCount + " plays"}
+        </p>}
         <button type="button" disabled={busy} onClick={() => void update(item.id)} className="py-2 text-sm font-semibold underline">{pending ? "Cancel announcement" : "Dismiss now"}</button>
       </div>}
-      {open && <form className="mt-4 space-y-4" onSubmit={e => { e.preventDefault(); if (message.trim() && !busy) void update(); }}>
+      {open && <form className="mt-4 space-y-4" onSubmit={e => { e.preventDefault(); if (message.trim() && !busy && !invalidCount) void update(); }}>
         <p className="text-sm text-muted-foreground">Anyone with the wall link can see active messages. Keep private details out.</p>
         <div className="flex flex-wrap gap-2">
           {["Dinner is ready!", "Time for prayer", "Leaving in 10 minutes"].map(text =>
@@ -175,9 +208,27 @@ export function AnnouncementComposer() {
           <input type="checkbox" checked={readAloud} onChange={e => setReadAloud(e.target.checked)} />
           Read aloud on the wall (English or Arabic)
         </label>
+        {readAloud && <div className="space-y-3 rounded-xl bg-muted/50 p-3">
+          <label className="block text-sm font-medium">Voice playback
+            <select className="mt-1 w-full rounded-lg border border-border bg-background p-2 text-base"
+              value={mode} onChange={e => setMode(e.target.value)}>
+              <option value="once">Play once</option>
+              <option value="loop">Loop until timer ends</option>
+              <option value="count">Set number of plays</option>
+            </select>
+          </label>
+          {mode === "count" && <label className="block text-sm">Total plays, including the first
+            <input type="number" inputMode="numeric" required min={2} step={1} value={count}
+              onChange={e => setCount(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-border bg-background p-2 text-base" />
+          </label>}
+          {mode !== "once" && <p className="text-sm text-muted-foreground">
+            Two seconds between plays. Speech stops when the timer ends, even if plays remain.
+          </p>}
+        </div>}
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={chime} onChange={e => setChime(e.target.checked)} /> Play a soft chime if audio is enabled</label>
         {item && <p className="text-sm">Sending replaces the current announcement immediately.</p>}
-        <button disabled={busy || !message.trim()} className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary p-3 font-semibold text-primary-foreground disabled:opacity-50">
+        <button disabled={busy || !message.trim() || invalidCount} className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary p-3 font-semibold text-primary-foreground disabled:opacity-50">
           <Send className="size-4" />{busy ? "Saving…" : delay ? "Schedule announcement" : "Send to wall"}
         </button>
       </form>}
