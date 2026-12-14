@@ -1,3 +1,4 @@
+import { AnnouncementOverlay } from "@/components/announcement";
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { useAuth } from "@/lib/auth";
@@ -71,6 +72,7 @@ export default function Display() {
           <X className="h-4 w-4" /> Exit
         </Link>
       </div>
+      <AnnouncementOverlay />
       <PluginHost variant="display" readOnly />
     </div>
   );
