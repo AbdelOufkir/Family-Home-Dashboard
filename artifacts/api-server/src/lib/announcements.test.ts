@@ -1,0 +1,25 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { current, dismiss, publish } from "./announcements";
+
+const input = { message: "  Dinner   is ready! ", duration: 30, delay: 5, chime: false };
+
+test("scope, schedule, replacement, stale dismissal and expiry", () => {
+  const a = publish("a", input, 0)!;
+  assert.equal(a.startsAt, 300000);
+  assert.equal(a.message, "Dinner is ready!");
+  assert.equal(current("b", 1), null);
+  const b = publish("a", input, 100)!;
+  dismiss("a", a.id);
+  assert.equal(current("a", 330099)?.id, b.id);
+  assert.equal(current("a", 330100), null);
+  const c = publish("a", input, 0)!;
+  dismiss("a", c.id);
+  assert.equal(current("a", 1), null);
+});
+
+test("reject invalid messages and timing", () => {
+  for (const change of [{message:" "}, {message:"x".repeat(181)}, {duration:0}, {delay:-1}, {chime:1}]) {
+    assert.equal(publish("b", { ...input, ...change }), null);
+  }
+});

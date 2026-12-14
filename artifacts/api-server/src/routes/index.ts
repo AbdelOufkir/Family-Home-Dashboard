@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import announcementRouter from "./announcement";
 import healthRouter from "./health";
 import authRouter from "./auth";
 import householdRouter from "./household";
@@ -15,6 +16,7 @@ const router: IRouter = Router();
 router.use(healthRouter);
 router.use(authRouter);
 router.use(householdScope);
+router.use(announcementRouter);
 router.use(pluginsRouter);
 router.use(googleRouter);
 router.use(classroomRouter);

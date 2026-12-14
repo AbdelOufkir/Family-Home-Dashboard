@@ -13,6 +13,8 @@ export const currentRevision = () => `${startedAt}.${changes}`;
 
 /** Counts successful writes. Sign-in and sign-out do not change what the display shows. */
 export const trackChanges: RequestHandler = (req, res, next) => {
+  // Transient messages update independently, without restarting wall media.
+  if (/^\/announcement(?:\/|$)/i.test(req.path)) return next();
   if (req.method !== "GET" && req.method !== "HEAD" && req.method !== "OPTIONS" && !req.path.startsWith("/auth/")) {
     res.on("finish", () => { if (res.statusCode < 400) changes += 1; });
   }
