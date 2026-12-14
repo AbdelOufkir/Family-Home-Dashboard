@@ -9,6 +9,10 @@
 # hosted libsql database such as Turso.
 FROM node:22-slim
 
+# Local text-to-speech for wall announcements.
+RUN apt-get update && apt-get install -y --no-install-recommends espeak-ng \
+ && rm -rf /var/lib/apt/lists/*
+
 RUN npm install -g pnpm@10
 WORKDIR /app
 COPY . .

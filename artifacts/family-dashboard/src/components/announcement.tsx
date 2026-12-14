@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Megaphone, Send } from "lucide-react";
 import { basePath } from "@/lib/base";
 
-type Item = { id: string; message: string; startsAt: number; expiresAt: number; chime: boolean };
+type Item = { id: string; message: string; startsAt: number; expiresAt: number; chime: boolean; readAloud: boolean };
 type Snapshot = { now: number; item: Item | null; received: number };
 const key = ["wall-announcement"] as const;
 
@@ -53,6 +53,42 @@ function ringOnce(id: string) {
   } catch { /* Visual delivery still works if audio or storage is unavailable. */ }
 }
 
+function SpokenAnnouncement({ id, chime }: { id: string; chime: boolean }) {
+  const [retry, setRetry] = useState(false);
+  const [player] = useState(() => new Audio());
+  useEffect(() => {
+    let active = true;
+    const failed = () => { if (active) setRetry(true); };
+    const started = () => {
+      setRetry(false);
+      try { sessionStorage.setItem("sakina-spoken", id); } catch { /* storage unavailable */ }
+    };
+    player.addEventListener("error", failed);
+    player.addEventListener("playing", started);
+    const timer = window.setTimeout(() => {
+      try { if (sessionStorage.getItem("sakina-spoken") === id) return; } catch { /* storage unavailable */ }
+      player.src = basePath + "/api/announcement/" + id + "/speech.wav";
+      void player.play().catch(failed);
+    }, chime ? 900 : 0);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+      player.removeEventListener("error", failed);
+      player.removeEventListener("playing", started);
+      player.pause();
+      player.removeAttribute("src");
+      player.load();
+    };
+  }, [id, chime, player]);
+
+  return retry ? (
+    <button type="button" className="pointer-events-auto rounded-full bg-white px-6 py-3 text-lg font-semibold text-slate-900"
+      onClick={() => { player.load(); void player.play().catch(() => setRetry(true)); }}>
+      Play announcement
+    </button>
+  ) : null;
+}
+
 export function AnnouncementOverlay() {
   const { item, pending } = useAnnouncement();
   useEffect(() => {
@@ -68,6 +104,7 @@ export function AnnouncementOverlay() {
       <p dir="auto" className="max-w-full font-semibold leading-tight [overflow-wrap:anywhere]" style={{ fontSize: size + "vmin" }}>
         {item.message}
       </p>
+      {item.readAloud && <SpokenAnnouncement key={item.id} id={item.id} chime={item.chime} />}
     </div>
   );
 }
@@ -79,6 +116,7 @@ export function AnnouncementComposer() {
   const [message, setMessage] = useState("");
   const [duration, setDuration] = useState(60);
   const [delay, setDelay] = useState(0);
+  const [readAloud, setReadAloud] = useState(true);
   const [chime, setChime] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -89,7 +127,7 @@ export function AnnouncementComposer() {
     try {
       const result = id ? await request("/" + id, { method: "DELETE" }) : await request("", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message, duration, delay, chime }),
+        body: JSON.stringify({ message, duration, delay, chime, readAloud }),
       });
       await client.cancelQueries({ queryKey: key });
       client.setQueryData(key, result);
@@ -133,6 +171,10 @@ export function AnnouncementComposer() {
             </select>
           </label>
         </div>
+        <label className="flex items-center gap-2 text-sm font-semibold">
+          <input type="checkbox" checked={readAloud} onChange={e => setReadAloud(e.target.checked)} />
+          Read aloud on the wall (English or Arabic)
+        </label>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={chime} onChange={e => setChime(e.target.checked)} /> Play a soft chime if audio is enabled</label>
         {item && <p className="text-sm">Sending replaces the current announcement immediately.</p>}
         <button disabled={busy || !message.trim()} className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary p-3 font-semibold text-primary-foreground disabled:opacity-50">
