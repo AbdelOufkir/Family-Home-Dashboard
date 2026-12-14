@@ -556,9 +556,6 @@
   [data-testid="page-display"] [data-testid="text-time"] {
     font-size: calc(13 * var(--wall-unit));
   }
-  [data-testid="page-display"] [data-testid="text-temperature"] {
-    font-size: calc(6 * var(--wall-unit));
-  }
   [data-testid="page-display"] [data-testid="text-next-prayer"] {
     font-size: calc(5 * var(--wall-unit));
   }
@@ -602,5 +599,56 @@
   [data-testid="page-display"] .panel { padding: 1.3vw; }
   [data-testid="page-display"] [data-testid^="row-prayer-"] { padding-block: .55vw; }
   [data-testid="page-display"] [data-testid="panel-prayers"] > :first-child { padding: .5rem; }
-  [data-testid="page-display"] [data-testid="weather-widget"] > div > svg { width: 2.5rem; }
+}
+
+/* Size the weather artwork to the card, including narrow landscape columns. */
+[data-testid="page-display"] [data-testid="weather-widget"] {
+  container-type: inline-size;
+}
+.weather-symbol {
+  display: block;
+  width: 20%;
+  width: clamp(3.5rem, 20cqi, 6.5rem);
+  height: auto;
+  flex: none;
+  color: #0369a1;
+}
+.dark .weather-symbol { color: #70d6ff; }
+[data-testid="page-display"] .weather-current {
+  gap: 3cqi;
+}
+[data-testid="page-display"] .weather-current > :last-child {
+  flex-shrink: 0;
+  font-size: min(1.25rem, 4.3cqi);
+}
+[data-testid="page-display"] .weather-current > :last-child svg {
+  width: 1em;
+  height: 1em;
+}
+[data-testid="page-display"] [data-testid="text-temperature"] {
+  font-size: clamp(2.5rem, 6vw, 6rem);
+  font-size: clamp(2.5rem, 16cqi, 6rem);
+  white-space: nowrap;
+}
+[data-testid="page-display"] [data-testid^="weather-day-"] {
+  padding-inline: .125rem;
+}
+[data-testid^="weather-day-"] .weather-symbol {
+  width: 60%;
+  width: min(85%, 12cqi, 4rem);
+  margin: .25rem auto;
+}
+@container (max-width: 390px) {
+  [data-testid="page-display"] .weather-current {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  [data-testid="page-display"] .weather-current > :last-child {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    font-size: 4.4cqi;
+  }
 }
