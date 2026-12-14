@@ -19,7 +19,12 @@ test("scope, schedule, replacement, stale dismissal and expiry", () => {
 });
 
 test("reject invalid messages and timing", () => {
-  for (const change of [{message:" "}, {message:"x".repeat(181)}, {duration:0}, {delay:-1}, {chime:1}]) {
+  for (const change of [{message:" "}, {message:"x".repeat(181)}, {duration:0}, {delay:-1}, {chime:1}, {readAloud:"yes"}]) {
     assert.equal(publish("b", { ...input, ...change }), null);
   }
+});
+
+test("speech requires an explicit flag from the composer", () => {
+  assert.equal(publish("c", input, 0)?.readAloud, false);
+  assert.equal(publish("c", { ...input, readAloud: true }, 0)?.readAloud, true);
 });

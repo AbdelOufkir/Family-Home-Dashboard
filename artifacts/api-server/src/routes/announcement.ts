@@ -1,3 +1,4 @@
+import { speechClip } from "../lib/speech";
 import { Router, type IRouter } from "express";
 import { current, dismiss, publish } from "../lib/announcements";
 
@@ -8,6 +9,24 @@ router.get("/announcement", (req, res) => {
   const now = Date.now();
   const item = current(req.householdId, now);
   res.json({ now, item: item && req.isDemo && item.startsAt > now ? null : item });
+});
+
+router.get("/announcement/:id/speech.wav", async (req, res) => {
+  const item = current(req.householdId);
+  if (!item?.readAloud || item.id !== req.params.id || item.startsAt > Date.now()) {
+    res.sendStatus(404);
+    return;
+  }
+  const wav = await speechClip(item);
+  if (current(req.householdId) !== item) {
+    res.sendStatus(404);
+    return;
+  }
+  if (!wav) {
+    res.sendStatus(503);
+    return;
+  }
+  res.type("audio/wav").send(wav);
 });
 
 router.post("/announcement", (req, res) => {
