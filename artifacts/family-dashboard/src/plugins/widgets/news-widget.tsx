@@ -19,32 +19,72 @@ export default function NewsWidget({ plugin, variant }: PluginWidgetProps) {
   const seconds = Math.min(3600, Math.max(10, plugin.config.rotationSeconds ?? 15));
   const page = xl ? 4 : 5;
   const [start, setStart] = useState(0);
+  // Match the short portrait wall grid in index.css.
+  const [media] = useState(() => window.matchMedia(
+    "(orientation: portrait) and (min-width: 600px) and (max-height: 1699px)"
+  ));
+  const [compact, setCompact] = useState(media.matches);
+  const columns = xl && compact ? 2 : 1;
+  const rotating = items.length > page;
 
   useEffect(() => {
-    if (items.length <= page) { setStart(0); return; }
-    const id = setInterval(() => setStart((s) => (s + page) % items.length), seconds * 1000);
+    if (!xl) return;
+    const sync = () => setCompact(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, [xl, media]);
+
+  useEffect(() => {
+    if (!rotating) { setStart(0); return; }
+    // Keep a continuous position so the last row slides into the first without reversing.
+    const id = setInterval(() => setStart((s) => s + columns), seconds * 1000);
     return () => clearInterval(id);
-  }, [items.length, page, seconds]);
+  }, [rotating, columns, seconds]);
 
   const now = Date.now();
-  const shown = items.length <= page ? items : Array.from({ length: page }, (_, i) => items[(start + i) % items.length]!);
+  // Keep a row on either side of the viewport for the entering and leaving links.
+  const count = rotating ? page + 2 * columns : items.length;
+  const shown = Array.from({ length: count }, (_, i) => {
+    const slot = rotating ? i - columns : i;
+    const position = rotating ? start + slot : slot;
+    const item = items[(position + items.length) % items.length]!;
+    return { item, position, slot, hidden: slot < 0 || slot >= page };
+  });
   const failed = (data?.feeds ?? []).filter((f) => !f.ok);
 
   return (
     <section className={cn("panel h-full p-5 md:p-6", xl && "lg:p-8")} data-testid="news-widget">
       <div className="eyebrow mb-3 flex items-center justify-between">
         <span>Local news</span>
-        {items.length > page && <span className="font-mono tnum">{Math.floor(start / page) + 1}/{Math.ceil(items.length / page)}</span>}
+        {rotating && <span className="font-mono tnum">{start % items.length + 1}/{items.length}</span>}
       </div>
       {isLoading && <div className="h-32 animate-pulse rounded-xl bg-muted/40" />}
       {error && !data && <ErrorState message={errMsg(error)} onRetry={() => refetch()} />}
       {data && items.length === 0 && <p className="text-sm text-muted-foreground">No headlines right now.</p>}
-      <ul className="space-y-3">
-        {shown.map((n) => (
-          <li key={n.link} className="rise" data-testid="news-item">
+      <ul
+        className={rotating ? "grid overflow-clip" : "space-y-3"}
+        style={rotating ? {
+          gridTemplateRows: `repeat(${page / columns}, 1fr)`,
+          rowGap: 0,
+        } : undefined}
+      >
+        {shown.map(({ item: n, position, slot, hidden }) => (
+          <li
+            key={`${columns}-${position}`}
+            data-testid="news-item"
+            aria-hidden={hidden || undefined}
+            className={rotating ? "min-w-0 pb-3 motion-safe:transition-transform motion-safe:duration-[1800ms] motion-safe:ease-[ease-in-out]" : undefined}
+            style={rotating ? {
+              // Equal tracks give every story the same travel distance, including wrapped titles.
+              gridRow: 1,
+              gridColumn: (slot + columns) % columns + 1,
+              transform: `translateY(${Math.floor(slot / columns) * 100}%)`,
+            } : undefined}
+          >
             {/* Headlines are text; links open the source in a new tab and never run feed markup. */}
-            <a href={n.link} target="_blank" rel="noopener noreferrer" dir="auto" className={cn("block font-display leading-snug hover:text-primary", xl ? "text-2xl" : "text-lg")}>{n.title}</a>
-            <div className="mt-0.5 text-xs text-muted-foreground">{n.source}{n.publishedAt ? ` · ${ago(n.publishedAt, now)}` : ""}</div>
+            <a tabIndex={hidden ? -1 : undefined} href={n.link} target="_blank" rel="noopener noreferrer" dir="auto" className={cn("font-display leading-snug hover:text-primary", rotating ? "line-clamp-2 min-h-[2lh] break-words" : "block", xl ? "text-2xl" : "text-lg")}>{n.title}</a>
+            <div className="mt-0.5 truncate text-xs text-muted-foreground">{n.source}{n.publishedAt ? ` · ${ago(n.publishedAt, now)}` : ""}</div>
           </li>
         ))}
       </ul>
