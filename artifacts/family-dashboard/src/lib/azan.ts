@@ -1,10 +1,11 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { basePath } from "./base";
-import { dueAzan, type TimedPrayer } from "./azan-schedule";
+import { createAzanRunner, startRecording } from "./azan-player";
+import { AZAN_GRACE_MS, dueAzan, type TimedPrayer } from "./azan-schedule";
 
 /** Bundled fallback by Aaqib Azeez (CC0); preferred Madinah recording credited in public/audio/CREDITS.md. */
 export const AZAN_SRC = `${basePath}/audio/azan.mp3`;
-const PREFERRED_AZAN_SRC = "https://upload.wikimedia.org/wikipedia/commons/7/7c/33937_ejaz215_call-to-prayer-from-the-prophet-s-mo.ogg";
+const PREFERRED_AZAN_SRC = `${basePath}/audio/madinah.ogg`;
 const LAST_KEY = "sakina:azan:last";
 
 interface AzanState {
@@ -24,10 +25,7 @@ let audio: HTMLAudioElement | null = null;
 function element() {
   if (!audio) {
     audio = new Audio(PREFERRED_AZAN_SRC);
-    audio.addEventListener("error", () => {
-      if (audio && audio.getAttribute("src") === PREFERRED_AZAN_SRC) audio.src = AZAN_SRC;
-      else set({ playing: null });
-    });
+    audio.addEventListener("error", () => set({ playing: null }));
     audio.preload = "auto";
     audio.addEventListener("ended", () => set({ playing: null }));
   }
@@ -46,37 +44,28 @@ export function onAzanStart(handler: () => void) {
   return () => { startHandlers.delete(handler); };
 }
 
-export async function playAzan(label: string, volume: number): Promise<boolean> {
+const runScheduled = createAzanRunner();
+let attempt: AbortController | undefined;
+
+export async function playAzan(label: string, volume: number, deadline = Infinity): Promise<boolean> {
   startHandlers.forEach((h) => h());
+  attempt?.abort();
+  const current = new AbortController();
+  attempt = current;
   const a = element();
   a.muted = false;
   a.volume = clamp(volume);
-  a.currentTime = 0;
-  try {
-    await a.play();
-    set({ playing: label, blocked: false });
-    return true;
-  } catch (err) {
-    if ((err as DOMException)?.name !== "NotAllowedError" && a.getAttribute("src") !== AZAN_SRC) {
-      a.src = AZAN_SRC;
-      try {
-        await a.play();
-        set({ playing: label, blocked: false });
-        return true;
-      } catch (fallbackError) { err = fallbackError; }
-    } else if ((err as DOMException)?.name === "AbortError" && a.getAttribute("src") === AZAN_SRC) {
-      try {
-        await a.play();
-        set({ playing: label, blocked: false });
-        return true;
-      } catch (fallbackError) { err = fallbackError; }
-    }
-    set({ playing: null, blocked: (err as DOMException)?.name === "NotAllowedError" || state.blocked });
-    return false;
-  }
+  const result = await startRecording(a, [PREFERRED_AZAN_SRC, AZAN_SRC], current.signal, deadline);
+  if (current.signal.aborted) return false;
+  attempt = undefined;
+  const started = result === "started";
+  set({ playing: started ? label : null, blocked: result === "blocked" });
+  return started;
 }
 
 export function stopAzan() {
+  attempt?.abort();
+  attempt = undefined;
   if (audio) {
     audio.pause();
     audio.currentTime = 0;
@@ -86,14 +75,19 @@ export function stopAzan() {
 
 /** A tap on the page lets this tab play sound from then on; the Pi kiosk never needs it. */
 export function unlockAzan() {
+  if (attempt || state.playing) return;
   const a = element();
   a.muted = true;
-  void a.play().then(() => {
+  const current = new AbortController();
+  attempt = current;
+  void startRecording(a, [PREFERRED_AZAN_SRC, AZAN_SRC], current.signal).then((result) => {
+    if (current.signal.aborted) return;
+    attempt = undefined;
     a.pause();
     a.currentTime = 0;
     a.muted = false;
-    set({ blocked: false });
-  }).catch(() => undefined);
+    set({ blocked: result !== "started" });
+  });
 }
 
 /**
@@ -145,9 +139,9 @@ export function useAzan({ active, prayers, enabled, volume }: { active: boolean;
     const tick = () => {
       const due = dueAzan(prayers, list, Date.now(), readLast());
       // While sound is blocked, wait: a tap inside the grace window still gets this prayer's Azan.
-      if (!due || state.blocked) return;
-      writeLast(due.time);
-      void playAzan(due.name, volume);
+      if (!due || state.blocked || attempt) return;
+      const deadline = Date.parse(due.time) + AZAN_GRACE_MS;
+      void runScheduled(due.time, () => playAzan(due.name, volume, deadline), writeLast);
     };
     tick();
     const id = setInterval(tick, 1000);
