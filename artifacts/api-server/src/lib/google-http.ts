@@ -37,7 +37,7 @@ export function googleApiError(service: GoogleService, status: number, payload: 
   if (status === 403 && (reasons.has("ACCESS_TOKEN_SCOPE_INSUFFICIENT") || reasons.has("insufficientPermissions"))) {
     return new GoogleApiError(service === "Google Classroom"
       ? "Google Classroom read permission is missing. Reconnect this child's school account and approve courses and coursework read access."
-      : `${service} read permission is missing. Reconnect Google and approve both Calendar read-only and Gmail metadata access.`);
+      : `${service} read permission is missing. Reconnect Google and approve read access for ${service}.`);
   }
   if (status === 403 && reasons.has("domainPolicy")) {
     return new GoogleApiError(`${service} access is blocked by your Google Workspace policy. Ask your Workspace administrator to allow this app.`);

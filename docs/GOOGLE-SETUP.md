@@ -11,7 +11,7 @@ themselves.
 
 ## One-time operator setup
 
-1. Create a Google Cloud project and enable the Google Calendar API and Gmail API.
+1. Create a Google Cloud project and enable the Google Calendar API and, for email summaries, the Gmail API.
 2. Configure Google Auth Platform branding, audience and the consent screen.
    For an external app in Testing mode, add the people testing it as test users.
 3. Create an OAuth client of type **Web application**.
@@ -28,7 +28,7 @@ themselves.
    Google tokens. Changing it requires users to reconnect Google.
 7. Open Sakina, sign in, complete household setup and open Settings →
    Connections → Connect your Google account.
-8. Approve both Calendar read-only access and Gmail metadata access, then click
+8. Approve Calendar read-only access. Leave Gmail unchecked for calendar-only sync. Click
    **Sync now**. No background synchronization is scheduled yet.
 
 ## Google errors
@@ -42,8 +42,8 @@ happens outside the preview, check the Google app's Audience configuration
 administrator restrictions. For a named `redirect_uri_mismatch`, compare the
 exact registered redirect URI with `GOOGLE_REDIRECT_URI`.
 
-If authorization succeeds but Sync now reports a disabled API, enable both
-the **Google Calendar API** and **Gmail API** under APIs & Services → Library
+If authorization succeeds but Sync now reports a disabled API, enable the indicated service
+(**Google Calendar API** or, for email summaries, **Gmail API**) under APIs & Services → Library
 in the **same project as the OAuth client**. Consent and API enablement are
 separate settings. Allow a few minutes for enablement to propagate, then retry
 Sync now; API enablement alone does not require reconnecting.
@@ -62,7 +62,7 @@ authorization URL, which includes temporary state.
 - `openid` and `email`: identify the Google account authorizing the connection.
 - `calendar.readonly`: read events; the current implementation imports the
   primary calendar from seven days ago through the next 90 days.
-- `gmail.metadata`: read email headers/labels. The app saves an unread count
+- `gmail.metadata` (optional): read email headers/labels. The app saves an unread count
   and up to five unread-message subjects, senders and received times.
   It does not read message bodies, attachments, mark mail read, or send mail.
 

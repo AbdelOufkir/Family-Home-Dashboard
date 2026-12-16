@@ -2,27 +2,27 @@ import { and, eq, or, isNull, lt, gt, notInArray, sql } from "drizzle-orm";
 import { db, googleConnections, events } from "@workspace/db";
 import { z } from "zod";
 import { GetGoogleSummaryResponse, ListIntegrationsResponseItem } from "@workspace/api-zod";
-import { emptyGoogleSummary, getGoogleAccess, googleConfigured } from "./google-auth";
+import { GMAIL_SCOPE, emptyGoogleSummary, getGoogleAccess, googleConfigured } from "./google-auth";
 import { inputError } from "./plugins";
 import { googleJson } from "./google-http";
 
 export async function googleState(householdId: string) {
   const [row] = await db.select().from(googleConnections).where(eq(googleConnections.householdId, householdId));
   return ListIntegrationsResponseItem.parse({
-    id: "google", name: "Google · Gmail & Calendar",
+    id: "google", name: "Google Calendar",
     status: !googleConfigured() ? "requires_setup" : row ? row.lastError ? "error" : "connected" : "disconnected",
-    description: "Your own primary calendar and read-only email metadata.",
-    capabilities: ["calendar.read", "email.read"],
+    description: "Sync your primary calendar. Gmail summaries are optional.",
+    capabilities: row && !row.scopes.includes(GMAIL_SCOPE) ? ["calendar.read"] : ["calendar.read", "email.read"],
     setupMessage: !googleConfigured()
       ? "The administrator must configure Google OAuth credentials and the callback URL. Each user then connects their own Google account."
-      : "Read-only primary calendar (next 90 days), plus email subjects, senders and unread count. Sync manually. No email body access or send permission. Imported calendar records mirror Google; disconnect preserves the current snapshot.",
+      : "Read-only primary calendar (next 90 days), optionally with email subjects, senders and unread count. Sync manually. No email body access or send permission. Imported calendar records mirror Google; disconnect preserves the current snapshot.",
     ...(row ? { accountLabel: row.accountLabel, lastSyncedAt: row.lastSyncedAt?.toISOString() ?? null, lastError: row.lastError } : {}),
   });
 }
 export async function getGoogleSummary(householdId: string) {
   const [row] = await db.select().from(googleConnections).where(eq(googleConnections.householdId, householdId));
   return GetGoogleSummaryResponse.parse({
-    connected: Boolean(row), ...(row?.summary ?? emptyGoogleSummary),
+    connected: Boolean(row), ...(row?.scopes.includes(GMAIL_SCOPE) ? row.summary ?? emptyGoogleSummary : emptyGoogleSummary),
     lastSyncedAt: row?.lastSyncedAt?.toISOString() ?? null,
   });
 }
@@ -32,6 +32,28 @@ const googleEventSchema = z.object({
   end: z.object({ dateTime: z.string().optional(), date: z.string().optional() }).optional(),
 });
 const calendarPageSchema = z.object({ items: z.array(googleEventSchema).optional(), nextPageToken: z.string().optional() });
+
+async function fetchGmailSummary(accessToken: string) {
+  const unread = z.object({ messagesUnread: z.number().optional() }).parse(
+    await googleJson("https://gmail.googleapis.com/gmail/v1/users/me/labels/UNREAD", accessToken, "Gmail"));
+  const inboxUrl = new URL("https://gmail.googleapis.com/gmail/v1/users/me/messages");
+  inboxUrl.search = new URLSearchParams({ labelIds: "UNREAD", maxResults: "5" }).toString();
+  const inbox = z.object({ messages: z.array(z.object({ id: z.string() })).optional() })
+    .parse(await googleJson(inboxUrl, accessToken, "Gmail"));
+  const messages = await Promise.all((inbox.messages ?? []).map(async msg => {
+    const url = new URL(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(msg.id)}`);
+    url.searchParams.set("format", "metadata");
+    url.searchParams.append("metadataHeaders", "Subject");
+    url.searchParams.append("metadataHeaders", "From");
+    const detail = z.object({ id: z.string(), internalDate: z.string(),
+      payload: z.object({ headers: z.array(z.object({ name: z.string(), value: z.string() })).optional() }).optional(),
+    }).parse(await googleJson(url, accessToken, "Gmail"));
+    const header = (name: string) => detail.payload?.headers?.find(h => h.name.toLowerCase() === name)?.value ?? "";
+    return { id: detail.id, subject: header("subject").slice(0, 300) || "(No subject)",
+      from: header("from").slice(0, 300), receivedAt: new Date(Number(detail.internalDate)).toISOString() };
+  }));
+  return { unreadCount: unread.messagesUnread ?? 0, messages };
+}
 
 export async function syncGoogleHousehold(householdId: string) {
   const [lease] = await db.update(googleConnections).set({ leaseUntil: new Date(Date.now() + 120000) })
@@ -66,25 +88,9 @@ export async function syncGoogleHousehold(householdId: string) {
       if (!pageToken) break;
     }
     if (pageToken) throw inputError("More than 1,000 Google events are in this date window. No partial synchronization was saved.", 422);
-    const unread = z.object({ messagesUnread: z.number().optional() }).parse(
-      await googleJson("https://gmail.googleapis.com/gmail/v1/users/me/labels/UNREAD", accessToken, "Gmail"));
-    const inboxUrl = new URL("https://gmail.googleapis.com/gmail/v1/users/me/messages");
-    inboxUrl.search = new URLSearchParams({ labelIds: "UNREAD", maxResults: "5" }).toString();
-    const inbox = z.object({ messages: z.array(z.object({ id: z.string() })).optional() })
-      .parse(await googleJson(inboxUrl, accessToken, "Gmail"));
-    const messages = await Promise.all((inbox.messages ?? []).map(async msg => {
-      const url = new URL(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(msg.id)}`);
-      url.searchParams.set("format", "metadata");
-      url.searchParams.append("metadataHeaders", "Subject");
-      url.searchParams.append("metadataHeaders", "From");
-      const detail = z.object({ id: z.string(), internalDate: z.string(),
-        payload: z.object({ headers: z.array(z.object({ name: z.string(), value: z.string() })).optional() }).optional(),
-      }).parse(await googleJson(url, accessToken, "Gmail"));
-      const header = (name: string) => detail.payload?.headers?.find(h => h.name.toLowerCase() === name)?.value ?? "";
-      return { id: detail.id, subject: header("subject").slice(0, 300) || "(No subject)",
-        from: header("from").slice(0, 300), receivedAt: new Date(Number(detail.internalDate)).toISOString() };
-    }));
-    const summary = { unreadCount: unread.messagesUnread ?? 0, messages };
+    const summary = row.scopes.includes(GMAIL_SCOPE)
+      ? await fetchGmailSummary(accessToken)
+      : emptyGoogleSummary;
     const syncedAt = new Date();
     await db.transaction(async tx => {
       const [active] = await tx.select().from(googleConnections).where(eq(googleConnections.householdId, householdId));

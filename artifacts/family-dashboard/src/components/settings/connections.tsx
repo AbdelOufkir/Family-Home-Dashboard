@@ -87,7 +87,7 @@ export function Connections() {
     <section id="connections" className="panel space-y-4 p-5 md:p-6">
       <div>
         <h2 className="font-display text-2xl">Connections</h2>
-        <p className="text-sm text-muted-foreground">Import an .ics file any time, or connect Google for read-only calendar and email summaries you sync by hand, and link each child's Google Classroom for homework. Microsoft is not available yet.</p>
+        <p className="text-sm text-muted-foreground">Import an .ics file any time, or connect Google for read-only calendar and optional email summaries you sync by hand, and link each child's Google Classroom for homework. Microsoft is not available yet.</p>
       </div>
       <IcsImport />
       {q.isLoading ? (

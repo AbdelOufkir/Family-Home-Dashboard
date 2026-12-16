@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { ConnectGoogleResponse, SyncGoogleResponse } from "@workspace/api-zod";
-import { beginGoogleConsent, finishGoogleConsent, removeGoogleConnection } from "../lib/google-auth";
+import { CalendarPermissionError, beginGoogleConsent, finishGoogleConsent, removeGoogleConnection } from "../lib/google-auth";
 import { getGoogleSummary, syncGoogleHousehold } from "../lib/google-sync";
 const router: IRouter = Router();
 router.post("/integrations/google/connect", async (req, res): Promise<void> => {
@@ -19,7 +19,10 @@ router.get("/integrations/google/callback", async (req, res): Promise<void> => {
   try {
     await finishGoogleConsent(req.householdId, state, code);
     res.redirect("/settings?google=connected");
-  } catch {
+  } catch (cause) {
+    if (cause instanceof CalendarPermissionError) {
+      res.redirect("/settings?google=calendar_required"); return;
+    }
     // Do not log OAuth callback details, authorization codes, or provider payloads.
     req.log.warn("Google authorization did not complete");
     res.redirect("/settings?google=error");

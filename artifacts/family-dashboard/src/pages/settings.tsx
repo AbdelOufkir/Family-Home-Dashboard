@@ -21,12 +21,12 @@ function GoogleReturnNotice() {
     url.searchParams.delete("google");
     window.history.replaceState(null, "", url.pathname + url.search + url.hash);
   }, [flag]);
-  if (flag !== "connected" && flag !== "error") return null;
+  if (flag !== "connected" && flag !== "error" && flag !== "calendar_required") return null;
   const ok = flag === "connected";
   return (
     <div className={`flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-sm ${ok ? "border-[hsl(var(--chart-2))]/40 bg-[hsl(var(--chart-2))]/10" : "border-destructive/40 bg-destructive/10"}`} data-testid="notice-google-return">
       {ok ? <CheckCircle2 className="mt-0.5 h-4 w-4 text-[hsl(var(--chart-2))]" /> : <XCircle className="mt-0.5 h-4 w-4 text-destructive" />}
-      <p className="flex-1">{ok ? "Google connected. Press Sync now under Connections to bring in events and email summaries." : "Google could not be connected. Try again from Connections; check the card for details."}</p>
+      <p className="flex-1">{ok ? "Google connected. Press Sync now under Connections to import events." : flag === "calendar_required" ? "Allow read-only Google Calendar access to connect. Gmail is optional." : "Google could not be connected. Try again from Connections; check the card for details."}</p>
       <button onClick={() => setFlag(null)} className="text-xs font-semibold text-muted-foreground" data-testid="button-dismiss-google-notice">Dismiss</button>
     </div>
   );

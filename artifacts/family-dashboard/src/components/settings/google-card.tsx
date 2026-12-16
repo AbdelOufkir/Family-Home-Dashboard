@@ -28,9 +28,9 @@ import { basePath } from "@/lib/base";
 
 const fmt = (iso?: string | null) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "Never");
 
-const SCOPES = (
+const scopes = (gmail: boolean) => (
   <ul className="list-disc space-y-0.5 pl-5 text-xs text-muted-foreground">
-    <li>Gmail, read-only metadata: subject, sender and unread status. Message bodies are never read.</li>
+    {gmail ? <li>Optional Gmail access shows subjects, senders and unread counts. You can leave Gmail unchecked.</li> : <li>Calendar only. Gmail access is off.</li>}
     <li>Google Calendar, read-only: your primary calendar, the next 90 days.</li>
     <li>Sync runs when you press Sync now. There is no automatic background sync yet.</li>
   </ul>
@@ -64,6 +64,7 @@ function Summary() {
 }
 
 export function GoogleCard({ c }: { c: IntegrationStatus }) {
+  const gmail = c.capabilities.includes("email.read");
   const connect = useConnectGoogle();
   const sync = useSyncGoogle();
   const disconnect = useDisconnectGoogle();
@@ -91,7 +92,7 @@ export function GoogleCard({ c }: { c: IntegrationStatus }) {
       onSuccess: (r) => {
         refresh();
         invalidate(["events"]);
-        toast({ title: "Google synced", description: `${r.eventsImported} events imported, ${r.unreadCount} unread emails.` });
+        toast({ title: "Google synced", description: `${r.eventsImported} events imported.${gmail ? ` ${r.unreadCount} unread emails.` : ""}` });
       },
       onError: (e) => setErr(errMsg(e)),
     });
@@ -121,7 +122,7 @@ export function GoogleCard({ c }: { c: IntegrationStatus }) {
         <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${badge[1]}`} data-testid="status-integration-google">{badge[0]}</span>
       </div>
       <p className="text-sm text-muted-foreground">{c.description}</p>
-      {SCOPES}
+      {scopes(gmail)}
 
       {c.status === "requires_setup" && (
         <p className="rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground" data-testid="text-google-setup">
@@ -156,7 +157,7 @@ export function GoogleCard({ c }: { c: IntegrationStatus }) {
             <div><span className="text-muted-foreground">Account:</span> <span className="font-semibold" data-testid="text-google-account">{c.accountLabel ?? "Google account"}</span></div>
             <div><span className="text-muted-foreground">Last sync:</span> <span data-testid="text-google-last-sync">{fmt(c.lastSyncedAt)}</span></div>
           </div>
-          <Summary />
+          {gmail && <Summary />}
           <div className="flex flex-wrap gap-2">
             <Button type="button" onClick={doSync} disabled={sync.isPending} data-testid="button-sync-google">
               {sync.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />} Sync now

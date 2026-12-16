@@ -4,9 +4,10 @@ import { db, googleConnections, googleOAuthStates } from "@workspace/db";
 import { z } from "zod";
 import { inputError } from "./plugins";
 
-export const GOOGLE_SCOPES = ["openid", "email",
-  "https://www.googleapis.com/auth/calendar.readonly",
-  "https://www.googleapis.com/auth/gmail.metadata"];
+export const CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar.readonly";
+export const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.metadata";
+export const GOOGLE_SCOPES = ["openid", "email", CALENDAR_SCOPE, GMAIL_SCOPE];
+export class CalendarPermissionError extends Error {}
 const credentialsSchema = z.object({
   access_token: z.string().min(1), refresh_token: z.string().min(1),
   expiresAt: z.number(),
@@ -81,9 +82,9 @@ export async function finishGoogleConsent(householdId: string, state: string, co
   const verifier = z.string().parse(open(pending.encryptedVerifier, householdId));
   const tokens = await exchange({ ...c, code, code_verifier: verifier, grant_type: "authorization_code" });
   const scopes = (tokens.scope ?? "").split(" ");
-  if (!GOOGLE_SCOPES.filter(s => s.startsWith("https:")).every(scope => scopes.includes(scope))) {
+  if (!scopes.includes(CALENDAR_SCOPE)) {
     await revokeGoogleToken(tokens.refresh_token ?? tokens.access_token);
-    throw inputError("Both read-only calendar access and email metadata access must be approved.", 400);
+    throw new CalendarPermissionError("Calendar read access is required.");
   }
   if (!tokens.refresh_token) throw inputError("Google did not issue offline access. Please reconnect and approve consent.", 400);
   const info = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
