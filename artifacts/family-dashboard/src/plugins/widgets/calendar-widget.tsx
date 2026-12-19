@@ -1,63 +1,66 @@
-import { useMemo } from "react";
 import { Link } from "wouter";
 import { ArrowRight } from "lucide-react";
 import { useEventsQ, useMembersQ, useNow, useTz, eventsOn } from "@/hooks/use-family";
-import { EventRow } from "@/components/event-row";
-import { Empty, ErrorState, SectionHead, SkeletonRows } from "@/components/bits";
-import { addDays, dayKey } from "@/lib/time";
+import { ErrorState } from "@/components/bits";
+import { addDays, dayKey, fmtTime } from "@/lib/time";
 import type { PluginWidgetProps } from "../types";
 
+const PREVIEW_LIMIT = 3;
+
 export default function CalendarWidget({ variant, readOnly }: PluginWidgetProps) {
+  const wall = variant === "display";
   const tz = useTz();
   const now = useNow(30000);
   const today = dayKey(now, tz);
   const events = useEventsQ();
   const { data: members = [] } = useMembersQ();
-  const byId = useMemo(() => new Map(members.map((m) => [m.id, m])), [members]);
-  const todays = eventsOn(events.data, today, tz);
-  const tomorrow = eventsOn(events.data, addDays(today, 1), tz);
-
-  if (variant === "display")
-    return (
-      <section className="panel h-full p-5">
-        <div className="eyebrow mb-3 text-sm">Today together</div>
-        {todays.length === 0 ? (
-          <p className="font-display text-2xl text-muted-foreground">A quiet day.</p>
-        ) : (
-          todays.slice(0, 5).map((e) => <EventRow key={e.id} event={e} tz={tz} member={e.memberId ? byId.get(e.memberId) : undefined} large />)
-        )}
-      </section>
-    );
+  // Keep ongoing events, then upcoming appointments, before all-day entries.
+  const remaining = eventsOn(events.data, today, tz)
+    .filter(e => e.allDay || Date.parse(e.endAt) > now.getTime())
+    .sort((a, b) => Number(a.allDay) - Number(b.allDay));
+  const tomorrow = wall ? [] : eventsOn(events.data, addDays(today, 1), tz);
+  const extra = remaining.length - PREVIEW_LIMIT;
 
   return (
-    <section className="panel h-full p-5 md:p-6" data-testid="section-today-events">
-      <SectionHead
-        eyebrow="Family calendar"
-        title="Today together"
-        action={
-          !readOnly && (
-            <Link href="/calendar" className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline" data-testid="link-calendar-more">
-              Week <ArrowRight className="h-4 w-4" />
-            </Link>
-          )
-        }
-      />
+    <section className="panel px-4 py-3" data-testid="section-today-events">
+      <div className="mb-1 flex items-center justify-between gap-2">
+        <h2 className="eyebrow">Today together</h2>
+        {!readOnly && !wall && (
+          <Link href="/calendar" className="inline-flex items-center gap-1 py-1 text-sm font-semibold text-primary hover:underline" data-testid="link-calendar-more">
+            Week <ArrowRight className="h-4 w-4" />
+          </Link>
+        )}
+      </div>
       {events.isLoading ? (
-        <SkeletonRows />
+        <div className="h-10 animate-pulse rounded-lg bg-muted/40" />
       ) : events.error ? (
         <ErrorState message="Events could not be loaded." onRetry={() => events.refetch()} />
-      ) : todays.length === 0 ? (
-        <Empty title="A quiet day" hint={readOnly ? "Nothing on the calendar today." : "Nothing today. Add events in Manage or import an .ics file in Settings."} />
       ) : (
-        <div className="space-y-1">{todays.map((e) => <EventRow key={e.id} event={e} tz={tz} member={e.memberId ? byId.get(e.memberId) : undefined} />)}</div>
-      )}
-      {tomorrow.length > 0 && (
-        <div className="mt-5 border-t border-border pt-4">
-          <div className="eyebrow mb-2">Tomorrow</div>
-          {tomorrow.slice(0, 3).map((e) => (
-            <EventRow key={e.id} event={e} tz={tz} member={e.memberId ? byId.get(e.memberId) : undefined} />
-          ))}
-        </div>
+        <>
+          {remaining.length === 0 && <p className="py-1 text-base text-muted-foreground">Nothing else today.</p>}
+          <ul className="divide-y divide-border">
+            {remaining.slice(0, PREVIEW_LIMIT).map(e => {
+              const member = members.find(m => m.id === e.memberId);
+              const ongoing = !e.allDay && Date.parse(e.startAt) <= now.getTime();
+              const title = member ? `${member.name} · ${e.title}` : e.title;
+              return (
+                <li key={e.id} className="flex items-center gap-2 py-2" data-testid={`row-event-${e.id}`}>
+                  <span className={`tnum shrink-0 whitespace-nowrap font-semibold text-primary ${wall ? "text-base" : "w-20 text-sm"}`}>
+                    {e.allDay ? "All day" : ongoing ? "Now" : fmtTime(e.startAt, tz)}
+                  </span>
+                  <span className="h-5 w-1 shrink-0 rounded-full" style={{ background: member?.color ?? "hsl(var(--chart-2))" }} />
+                  <span dir="auto" title={title} className={`min-w-0 truncate font-semibold ${wall ? "text-xl" : "text-base"}`}>{title}</span>
+                </li>
+              );
+            })}
+          </ul>
+          {(extra > 0 || tomorrow.length > 0) && (
+            <p className="mt-1 flex flex-wrap justify-between gap-2 text-sm text-muted-foreground">
+              {extra > 0 && <span>+{extra} more today</span>}
+              {tomorrow.length > 0 && <span>Tomorrow · {tomorrow.length} {tomorrow.length === 1 ? "event" : "events"}</span>}
+            </p>
+          )}
+        </>
       )}
     </section>
   );
