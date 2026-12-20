@@ -1,3 +1,4 @@
+import { HomeworkInbox } from "./homework-inbox";
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, FileUp, Loader2, XCircle } from "lucide-react";
@@ -110,6 +111,7 @@ export function Connections() {
               </li>
             );
           })}
+          <HomeworkInbox />
           <ClassroomCard />
         </ul>
       )}

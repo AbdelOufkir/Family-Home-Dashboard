@@ -96,3 +96,16 @@ or is not `https`.
 
 Keep state tied to the verified Sakina session. No browser-supplied household
 ID or project-owner connector may substitute for the user's authorization.
+
+## Optional homework inbox
+
+Use a separate Gmail address that receives automatically forwarded Google Classroom notices. The family calendar and the homework inbox have separate authorizations. No student sign-in or additional callback URL is needed.
+
+1. Enable the Gmail API in the OAuth project and add the dedicated inbox as a test user if testing. The inbox requests openid, email and gmail.readonly. This restricted scope permits reading the whole mailbox. Use a dedicated account and review Google verification requirements before distributing the integration.
+2. Enable Schoolwork and add the student as a child in the household. Under Settings → Connections → Homework inbox enter the dedicated Gmail address and authorize that same account.
+3. Choose the child, enter the original school recipient address and link it. Press Sync now. Repeat the mapping for each additional student. Avoid enabling direct Classroom imports for the same child to prevent cross-source duplicates.
+4. Review the Schoolwork page. The wall prioritizes urgent work and otherwise previews three open items. Homework details are visible to dashboard viewers. Protect access to the deployment.
+
+The server checks on startup and every 15 minutes while running. Each scan considers up to 100 recent English new/updated assignment notifications per linked address from the past 14 days. Only matching Classroom sender and recipient messages with a supported plain-text template and assignment link are imported. Materials, announcements, attachments and teacher prose are outside this importer. Raw bodies are never persisted. The database retains the inbox address, recipient mappings, encrypted refresh token, recent message IDs, sync status and assignment fields.
+
+Dates use the explicit Due line at day precision. Unknown dates stay blank. Already-past deadlines are skipped on initial import. A later notice for the same assignment can update the deadline while keeping local completion. Email cannot verify submission or deletion in Classroom. Check off work locally. Removing an address stops future imports for it. Disconnect removes credentials and mappings, attempts Google revocation and retains imported assignments. Reconnect if Google expires the grant.

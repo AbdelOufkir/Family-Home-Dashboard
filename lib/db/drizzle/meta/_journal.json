@@ -15,6 +15,13 @@
       "when": 1796579400813,
       "tag": "0001_omniscient_kid_colt",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797780071373,
+      "tag": "0002_homework_inbox",
+      "breakpoints": true
     }
   ]
 }

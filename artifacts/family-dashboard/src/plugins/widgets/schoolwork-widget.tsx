@@ -15,18 +15,19 @@ export default function SchoolworkWidget({ variant, readOnly }: PluginWidgetProp
   const assignments = useAssignmentsQ();
   const { data: members = [] } = useMembersQ();
   const byId = useMemo(() => new Map(members.map((m) => [m.id, m])), [members]);
-  const urgent = (assignments.data ?? [])
-    .filter((a) => !a.completed && ["overdue", "today", "soon"].includes(urgencyOf(a, today, tz)))
-    .sort(compareDue(tz));
+  const open = (assignments.data ?? []).filter(a => !a.completed).sort(compareDue(tz));
+  const urgent = open.filter(a => ["overdue", "today", "soon"].includes(urgencyOf(a, today, tz)));
+  const preview = urgent.length ? urgent : open.slice(0, 3);
+  const heading = urgent.length ? "Due soon" : "Up next";
 
   if (variant === "display")
     return (
       <section className="panel h-full border-t-4 border-t-[hsl(var(--chart-2))] p-5">
-        <div className="eyebrow mb-3 text-sm">Schoolwork due</div>
-        {urgent.length === 0 ? (
-          <p className="font-display text-2xl text-muted-foreground">All caught up.</p>
+        <div className="eyebrow mb-3 text-sm">Schoolwork · {heading}</div>
+        {preview.length === 0 ? (
+          <p className="font-display text-2xl text-muted-foreground">{assignments.isLoading ? "Loading…" : assignments.error ? "Could not load schoolwork." : "No open items."}</p>
         ) : (
-          urgent.slice(0, 5).map((a) => <AssignmentRow key={a.id} a={a} today={today} member={byId.get(a.memberId)} readOnly large />)
+          preview.slice(0, 5).map((a) => <AssignmentRow key={a.id} a={a} today={today} member={byId.get(a.memberId)} readOnly large />)
         )}
       </section>
     );
@@ -35,7 +36,7 @@ export default function SchoolworkWidget({ variant, readOnly }: PluginWidgetProp
     <section className="panel h-full border-t-4 border-t-[hsl(var(--chart-2))] p-5 md:p-6" data-testid="section-schoolwork">
       <SectionHead
         eyebrow="Schoolwork"
-        title="Due soon"
+        title={heading}
         action={
           !readOnly && (
             <Link href="/schoolwork" className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline" data-testid="link-schoolwork-more">
@@ -48,10 +49,10 @@ export default function SchoolworkWidget({ variant, readOnly }: PluginWidgetProp
         <SkeletonRows />
       ) : assignments.error ? (
         <ErrorState message="Schoolwork could not be loaded." onRetry={() => assignments.refetch()} />
-      ) : urgent.length === 0 ? (
-        <Empty title="All caught up" hint="Nothing due in the next three days." />
+      ) : preview.length === 0 ? (
+        <Empty title="No open items" hint="No open schoolwork in Sakina." />
       ) : (
-        <div className="space-y-0.5">{urgent.slice(0, 7).map((a) => <AssignmentRow key={a.id} a={a} today={today} member={byId.get(a.memberId)} readOnly={readOnly} />)}</div>
+        <div className="space-y-0.5">{preview.slice(0, 7).map((a) => <AssignmentRow key={a.id} a={a} today={today} member={byId.get(a.memberId)} readOnly={readOnly} />)}</div>
       )}
     </section>
   );

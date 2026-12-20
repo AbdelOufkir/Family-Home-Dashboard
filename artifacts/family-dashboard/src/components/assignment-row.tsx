@@ -53,7 +53,7 @@ export function AssignmentRow({
   const imported = isImported(a);
   const u = urgencyOf(a, today, tz);
   const key = deadlineKey(a, tz);
-  const link = imported ? safeClassroomUrl(a.sourceUrl) : null;
+  const link = imported || a.source === "classroom-email" ? safeClassroomUrl(a.sourceUrl) : null;
 
   const toggle = () => {
     const { id, title, subject, memberId, dueDate, kind, completed, notes } = a;
@@ -98,6 +98,7 @@ export function AssignmentRow({
         <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
           <MemberChip member={member} />
           <span className="truncate">{a.subject}</span>
+          {a.source === "classroom-email" && <span>Via email</span>}
           <span className="rounded-full bg-muted px-1.5 py-px font-semibold uppercase tracking-wider">{a.kind}</span>
           {imported && (
             <span className="inline-flex items-center gap-1 rounded-full border border-[hsl(var(--chart-2))]/40 px-1.5 py-px font-semibold text-[hsl(var(--chart-2))]" data-testid={`status-submission-${a.id}`}>
