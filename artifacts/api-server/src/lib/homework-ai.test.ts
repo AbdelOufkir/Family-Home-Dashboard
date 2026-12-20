@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { runMigrations } from "@workspace/db";
-import { assess, reconcile, sanitize, type Parsed, type Validator } from "./homework-ai";
+import { aiSettings, assess, reconcile, sanitize, type Parsed, type Validator } from "./homework-ai";
 import { parseHomework } from "./homework-parser";
 
 const parsed: Parsed = { title: "Read Lesson 2", subject: "English", kind: "homework", dueDate: "2027-01-04",
@@ -72,10 +72,11 @@ test("Undated classwork needs review even without paid validation", async () => 
 test("Responses API adapter requests strict JSON without storing responses", async () => {
   const old = process.env;
   const original = globalThis.fetch;
-  process.env = { ...old, HOMEWORK_AI_ENABLED: "true", OPENAI_API_KEY: "fixture", HOMEWORK_AI_MONTHLY_CENTS: "2" };
+  process.env = { ...old, HOMEWORK_AI_ENABLED: "true", AGENT_KEY: "agent-fixture", OPENAI_API_KEY: "fixture", HOMEWORK_AI_MONTHLY_CENTS: "2" };
   let request;
   try {
     globalThis.fetch = async (url, init) => {
+      assert.equal(new Headers(init?.headers).get("Authorization"), "Bearer agent-fixture");
       request = { url, body: JSON.parse(String(init?.body)) };
       return Response.json({ status: "completed", output: [{ type: "message", content: [
         { type: "output_text", text: JSON.stringify(good) },
@@ -88,4 +89,19 @@ test("Responses API adapter requests strict JSON without storing responses", asy
     assert.equal(call.body.store, false);
     assert.equal(call.body.text.format.strict, true);
   } finally { process.env = old; globalThis.fetch = original; }
+});
+
+test("Homework checks accept either server key and still require opt-in", () => {
+  const old = process.env;
+  process.env = { AGENT_KEY: "fixture" };
+  try {
+    assert.equal(aiSettings().enabled, false);
+    process.env.HOMEWORK_AI_ENABLED = "true";
+    assert.equal(aiSettings().enabled, true);
+    process.env.AGENT_KEY = "  ";
+    assert.equal(aiSettings().enabled, false);
+    process.env.OPENAI_API_KEY = "fallback";
+    assert.equal(aiSettings().enabled, true);
+    assert.ok(!JSON.stringify(aiSettings()).includes("fallback"));
+  } finally { process.env = old; }
 });

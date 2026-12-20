@@ -21,11 +21,12 @@ export type Review = { title: string; subject: string; dueDate: string | null; k
   evidence: string; reason: string; sourceUrl: string | null; proposed: string | null };
 export type Assessment = { publish?: Parsed; reviews: Review[]; fallback?: boolean };
 const models = ["gpt-5.4-mini", "gpt-5.4-nano"];
+const apiKey = () => process.env.AGENT_KEY?.trim() || process.env.OPENAI_API_KEY?.trim();
 export function aiSettings() {
   const model = process.env.HOMEWORK_AI_MODEL || models[0]!;
   const cents = Number(process.env.HOMEWORK_AI_MONTHLY_CENTS ?? 200);
   const limit = Number.isSafeInteger(cents) && cents > 0 ? cents : 0;
-  return { enabled: process.env.HOMEWORK_AI_ENABLED === "true" && !!process.env.OPENAI_API_KEY &&
+  return { enabled: process.env.HOMEWORK_AI_ENABLED === "true" && !!apiKey() &&
     models.includes(model) && limit > 0, model, limit };
 }
 
@@ -52,7 +53,7 @@ export type Validator = (text: string, day: string) => Promise<Result>;
 const openAI: Validator = async (text, day) => {
   const response = await fetch("https://api.openai.com/v1/responses", {
     method: "POST", signal: AbortSignal.timeout(20000),
-    headers: { Authorization: "Bearer " + process.env.OPENAI_API_KEY, "Content-Type": "application/json" },
+    headers: { Authorization: "Bearer " + apiKey(), "Content-Type": "application/json" },
     body: JSON.stringify({ model: aiSettings().model, store: false, max_output_tokens: 900,
       reasoning: { effort: "none" }, text: { format: { type: "json_schema", name: "homework", strict: true, schema } },
       instructions: [

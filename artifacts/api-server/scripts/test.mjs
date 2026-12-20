@@ -33,6 +33,7 @@ const result = spawnSync(process.execPath, ["--test", "--test-concurrency=1", ..
   stdio: "inherit", cwd: pkgDir,
   env: {
     ...process.env,
+    HOMEWORK_AI_ENABLED: "false", AGENT_KEY: "", OPENAI_API_KEY: "",
     DATABASE_URL: `file:${path.join(dataDir, "test.db")}`,
     MIGRATIONS_DIR: path.resolve(pkgDir, "../../lib/db/drizzle"),
     SESSION_SECRET: "test-secret",

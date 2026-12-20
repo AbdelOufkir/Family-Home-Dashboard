@@ -112,7 +112,7 @@ Dates use the explicit Due line at day precision. Missing deadlines and explicit
 
 ### Optional AI validation
 
-Rules run by default. Only enable external processing after reviewing the provider data policy and applicable school requirements. On the server, set OPENAI_API_KEY as a secret and HOMEWORK_AI_ENABLED=true. Keep the key out of the browser, repository and logs. Use a dedicated API project and confirm billing before enabling. The default HOMEWORK_AI_MODEL is gpt-5.4-mini. The adapter also accepts gpt-5.4-nano. A different provider requires another Validator implementation and a review of its cost limits.
+Rules run by default. Only enable external processing after reviewing the provider data policy and applicable school requirements. On the server, set AGENT_KEY as a secret and HOMEWORK_AI_ENABLED=true. A non-empty AGENT_KEY takes precedence over the OPENAI_API_KEY fallback. Keep the key out of the browser, repository and logs. Use a dedicated API project and confirm billing before enabling. The default HOMEWORK_AI_MODEL is gpt-5.4-mini. The adapter also accepts gpt-5.4-nano. A different provider requires another Validator implementation and a review of its cost limits.
 
 HOMEWORK_AI_MONTHLY_CENTS defaults to 200. Sakina reserves one cent per attempted check per household in a UTC calendar month, including timeouts. This is a conservative request cap at the assumed rates, not a provider billing guarantee. Input excerpts are limited to 3,000 bytes and output to 900 tokens. Oversized messages, quota exhaustion and provider errors fall back to rules. A fallback warning appears on that sync. Messages are marked processed even on fallback, so enabling AI later only checks newly encountered messages.
 
