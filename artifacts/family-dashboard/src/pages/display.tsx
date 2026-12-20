@@ -1,10 +1,11 @@
 import { AnnouncementOverlay } from "@/components/announcement";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { Link } from "wouter";
 import { useAuth } from "@/lib/auth";
 import { Maximize, Minimize, X } from "lucide-react";
 import { PluginHost } from "@/plugins/plugin-host";
 import { cn } from "@/lib/utils";
+import { followWallTheme, readWallTheme, wallThemeKey, type WallTheme } from "@/lib/wall-theme";
 import { basePath } from "@/lib/base";
 
 /** Reloads the page when the server reports a new revision (a deploy or a saved change). */
@@ -31,6 +32,15 @@ function useAutoReload(everyMs = 30_000) {
 export default function Display() {
   const { isSignedIn } = useAuth();
   useAutoReload();
+  const [theme, setTheme] = useState(readWallTheme);
+  useLayoutEffect(() => followWallTheme(
+    theme, window.matchMedia("(prefers-color-scheme: dark)"), document.documentElement,
+  ), [theme]);
+
+  const chooseTheme = (mode: WallTheme) => {
+    setTheme(mode);
+    try { localStorage.setItem(wallThemeKey, mode); } catch { /* Keep the in-memory choice. */ }
+  };
   const [fs, setFs] = useState(!!document.fullscreenElement);
   const [idle, setIdle] = useState(false);
 
@@ -45,10 +55,12 @@ export default function Display() {
     };
     wake();
     window.addEventListener("mousemove", wake);
+    window.addEventListener("keydown", wake);
     window.addEventListener("touchstart", wake);
     return () => {
       document.removeEventListener("fullscreenchange", onFs);
       window.removeEventListener("mousemove", wake);
+      window.removeEventListener("keydown", wake);
       window.removeEventListener("touchstart", wake);
       clearTimeout(t);
     };
@@ -62,8 +74,14 @@ export default function Display() {
 
   return (
     <div className={cn("min-h-[100dvh] p-6 lg:p-10", idle && "cursor-none")} data-testid="page-display">
-      <div className={cn("fixed right-5 top-5 z-40 flex gap-2 transition-opacity duration-500", idle ? "opacity-0" : "opacity-100")}>
+      <div className={cn("fixed right-5 top-5 z-40 flex max-w-[calc(100vw-2.5rem)] flex-wrap justify-end gap-2 transition-opacity duration-500", idle ? "pointer-events-none opacity-0" : "opacity-100")}>
         {!isSignedIn && <span className={cn(pill, "pointer-events-none text-primary")} data-testid="badge-demo">View only</span>}
+        <select aria-label="Wall display theme" data-testid="wall-theme" className={pill}
+          value={theme} onChange={e => chooseTheme(e.target.value as WallTheme)}>
+          <option value="system">System</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
         <button onClick={toggleFs} className={pill} data-testid="button-fullscreen">
           {fs ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
           {fs ? "Exit full screen" : "Full screen"}

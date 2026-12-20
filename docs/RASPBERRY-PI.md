@@ -179,3 +179,11 @@ Cloudflare Tunnel) or `.ics` calendar import. Classroom has no equivalent.
 | Prayer times are an hour off | Time zone or clock: `timedatectl`. Also review the household location and calculation method in Settings. |
 | Weather, news or commute blank | Internet access from the Pi. A feed that points at a private address is refused by design. |
 | Node errors about a missing module | Run `pnpm install --frozen-lockfile` in the repo root on the Pi. The SQLite driver is a native package. |
+
+### Wall display appearance
+
+Move the pointer or tap the wall to reveal the theme menu beside Full screen.
+**System** follows the light or dark preference Chromium reports, including changes
+while Sakina is open. If the Pi stays in one theme, System will stay there too.
+**Light** and **Dark** override it for this browser until you select System again.
+The wall preference is separate from the parent dashboard theme.
