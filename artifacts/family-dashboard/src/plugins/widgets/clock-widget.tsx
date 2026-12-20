@@ -1,3 +1,4 @@
+import { DayLabel } from "@/components/daily-theme";
 import { useDashboardQ, usePrayersQ, useSettingsQ, useNow, useTz } from "@/hooks/use-family";
 import { BigClock } from "@/components/clock";
 import { cn } from "@/lib/utils";
@@ -27,7 +28,10 @@ export default function ClockWidget({ variant, activeIds }: PluginWidgetProps) {
   if (variant === "display")
     return (
       <div className="py-2">
-        <div className="eyebrow mb-4 text-base">{settings?.familyName ?? "Sakina"}</div>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3">
+          <span className="eyebrow text-base">{settings?.familyName ?? "Sakina"}</span>
+          <DayLabel />
+        </div>
         <BigClock now={now} tz={tz} size="xl" hijri={hijri} />
       </div>
     );
