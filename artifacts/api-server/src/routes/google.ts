@@ -12,20 +12,21 @@ router.get("/integrations/google/callback", async (req, res): Promise<void> => {
     return;
   }
   const { code, state, error } = req.query;
+  const mail = typeof state === "string" && state.startsWith("mail.");
   if (error || typeof code !== "string" || code.length > 5000 ||
       typeof state !== "string" || state.length > 200) {
-    res.redirect("/settings?google=error"); return;
+    res.redirect(mail ? "/settings?inbox=error#connections" : "/settings?google=error"); return;
   }
   try {
     await finishGoogleConsent(req.householdId, state, code);
-    res.redirect("/settings?google=connected");
+    res.redirect(mail ? "/settings?inbox=connected#connections" : "/settings?google=connected");
   } catch (cause) {
     if (cause instanceof CalendarPermissionError) {
       res.redirect("/settings?google=calendar_required"); return;
     }
     // Do not log OAuth callback details, authorization codes, or provider payloads.
     req.log.warn("Google authorization did not complete");
-    res.redirect("/settings?google=error");
+    res.redirect(mail ? "/settings?inbox=error#connections" : "/settings?google=error");
   }
 });
 router.post("/integrations/google/sync", async (req, res): Promise<void> => {

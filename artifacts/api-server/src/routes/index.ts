@@ -1,3 +1,4 @@
+import homeworkInbox from "./homework-inbox";
 import { Router, type IRouter } from "express";
 import announcementRouter from "./announcement";
 import healthRouter from "./health";
@@ -16,6 +17,7 @@ const router: IRouter = Router();
 router.use(healthRouter);
 router.use(authRouter);
 router.use(householdScope);
+router.use("/integrations/homework-inbox", homeworkInbox);
 router.use(announcementRouter);
 router.use(pluginsRouter);
 router.use(googleRouter);

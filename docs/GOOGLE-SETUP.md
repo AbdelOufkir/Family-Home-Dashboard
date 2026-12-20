@@ -96,3 +96,26 @@ or is not `https`.
 
 Keep state tied to the verified Sakina session. No browser-supplied household
 ID or project-owner connector may substitute for the user's authorization.
+
+## Optional homework inbox
+
+Use a separate Gmail address that receives automatically forwarded Google Classroom notices. The family calendar and the homework inbox have separate authorizations. No student sign-in or additional callback URL is needed.
+
+1. Enable the Gmail API in the OAuth project and add the dedicated inbox as a test user if testing. The inbox requests openid, email and gmail.readonly. This restricted scope permits reading the whole mailbox. Use a dedicated account and review Google verification requirements before distributing the integration.
+2. Enable Schoolwork and add the student as a child in the household. Under Settings → Connections → Homework inbox enter the dedicated Gmail address and authorize that same account.
+3. Choose the child, enter the original school recipient address and link it. Press Sync now. Repeat the mapping for each additional student. Avoid enabling direct Classroom imports for the same child to prevent cross-source duplicates.
+4. Review the Schoolwork page. The wall prioritizes urgent work and otherwise previews three open items. Homework details are visible to dashboard viewers. Protect access to the deployment.
+
+The server checks on startup and every 15 minutes while running. Each scan considers up to 100 recent English Classroom notices per linked address from the past 14 days. Only matching Classroom sender and recipient messages with a supported plain-text template and assignment link are imported. Rules cover new and updated assignments, questions and due-tomorrow reminders. AI mode also looks at new announcements and materials. Direct correspondence and attachments stay out. Raw bodies are never persisted. The database retains the inbox address, recipient mappings, encrypted refresh token, recent message IDs, sync status and assignment fields.
+
+Dates use the explicit Due line at day precision. Missing deadlines and explicit classwork go to parent review. Automatically published work skips past deadlines on initial import. Review may include older notices. A later notice for the same assignment can update the deadline while keeping local completion. Email cannot verify submission or deletion in Classroom. Check off work locally. Removing an address stops future imports for it. Disconnect removes credentials and mappings, attempts Google revocation and retains imported assignments. Reconnect if Google expires the grant.
+
+### Optional AI validation
+
+Rules run by default. Only enable external processing after reviewing the provider data policy and applicable school requirements. On the server, set AGENT_KEY as a secret and HOMEWORK_AI_ENABLED=true. A non-empty AGENT_KEY takes precedence over the OPENAI_API_KEY fallback. Keep the key out of the browser, repository and logs. Use a dedicated API project and confirm billing before enabling. The default HOMEWORK_AI_MODEL is gpt-5.4-mini. The adapter also accepts gpt-5.4-nano. A different provider requires another Validator implementation and a review of its cost limits.
+
+HOMEWORK_AI_MONTHLY_CENTS defaults to 200. Sakina reserves one cent per attempted check per household in a UTC calendar month, including timeouts. This is a conservative request cap at the assumed rates, not a provider billing guarantee. Input excerpts are limited to 3,000 bytes and output to 900 tokens. Oversized messages, quota exhaustion and provider errors fall back to rules. A fallback warning appears on that sync. Messages are marked processed even on fallback, so enabling AI later only checks newly encountered messages.
+
+Only matching Classroom plain text enters the validator. Filtering removes links, email addresses, configured names and common signatures, but cannot guarantee anonymity. The server requests store=false. Provider abuse monitoring policies still apply. Encrypted results expire on subsequent sync after 15 days, and reservation records after 35 days. Disconnect clears cached results and pending suggestions. Pending suggestions contain encrypted excerpts until reviewed, superseded or removed. They are available under Settings → Connections → Homework inbox to parent sessions. Set PARENT_PIN before use.
+
+The model cannot invoke tools or write to the database. Only matching rule-derived tasks can publish automatically with AI active and responding. Parents can correct and save or dismiss suggestions. Dismissing a cancellation leaves the current assignment unchanged. A second task in a notice needs separate approval. Check for duplicates across weekly plans, announcements and assignments with unrelated identifiers.

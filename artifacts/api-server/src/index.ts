@@ -1,3 +1,5 @@
+import { syncInbox } from "./lib/homework-inbox";
+import { HOUSEHOLD_ID } from "./lib/parent-auth";
 import fs from "node:fs";
 import path from "node:path";
 import express from "express";
@@ -39,3 +41,8 @@ app.listen(port, (err) => {
   }
   logger.info({ port }, "Server listening");
 });
+
+// Poll while the server is awake. A restart also catches up after idle periods.
+const pollInbox = () => void syncInbox(HOUSEHOLD_ID).catch(() => logger.warn("Homework inbox sync unavailable"));
+setInterval(pollInbox, 15 * 60_000).unref();
+pollInbox();
