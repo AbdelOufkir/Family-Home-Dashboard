@@ -29,3 +29,20 @@ export const homeworkInboxes = sqliteTable("homework_inboxes", {
   lastError: text("last_error"),
   processed: text("processed", { mode: "json" }).$type<string[]>().notNull(),
 });
+
+// Durable reservations prevent charging twice after a retry or a restart.
+export const homeworkChecks = sqliteTable("homework_checks", {
+  key: text("key").primaryKey(),
+  householdId: text("household_id").notNull(),
+  month: text("month").notNull(),
+  result: text("result"), // encrypted, expires with the message lookback
+  created: integer("created").notNull(),
+});
+export const homeworkReviews = sqliteTable("homework_reviews", {
+  id: text("id").primaryKey(),
+  householdId: text("household_id").notNull(),
+  memberId: integer("member_id").notNull(),
+  externalKey: text("external_key").notNull().unique(),
+  payload: text("payload").notNull(), // encrypted suggestion and evidence
+  sent: integer("sent").notNull(),
+});

@@ -5,7 +5,9 @@ import { Input } from "@/components/ui/input";
 import { useMembersQ, useInvalidate } from "@/hooks/use-family";
 import { basePath } from "@/lib/base";
 
-type Status = { enabled: boolean; email?: string; recipients: Record<string, number>; synced?: number; lastError?: string };
+type Review = { id: string; memberId: number; title: string; subject: string; kind: string; dueDate: string | null;
+  reason: string; evidence: string; proposed: string | null; sent: number };
+type Status = { ai: { enabled: boolean; limit: number }; reviews: Review[]; enabled: boolean; email?: string; recipients: Record<string, number>; synced?: number; lastError?: string };
 const endpoint = basePath + "/api/integrations/homework-inbox";
 async function request(path = "", body?: unknown, method = "GET") {
   const res = await fetch(endpoint + path, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -35,6 +37,7 @@ export function HomeworkInbox() {
         setAddress("");
         setChild("");
       }
+      if (path === "/review") invalidate(["assignments"]);
       if (path === "/sync") {
         invalidate(["assignments"]);
         setMessage(`Sync finished. ${result.count} assignment notifications applied.`);
@@ -51,6 +54,41 @@ export function HomeworkInbox() {
       <h3 className="text-base font-semibold">Homework inbox</h3>
       <p>Use a dedicated Gmail inbox for forwarded Classroom assignments. Google grants read access to the entire mailbox. Sakina searches for assignment notices sent to the school addresses below.</p>
       <p className="text-muted-foreground">Assignment titles and due dates appear on the shared dashboard. Mark work done in Sakina manually. This does not submit it to school.</p>
+      <p className="rounded-lg bg-muted/40 p-3">{s.ai.enabled
+        ? `AI validation on · Up to ${s.ai.limit} checks per month. Filtered Classroom text goes to OpenAI. Personal details may remain.`
+        : "Rules only · No messages sent to AI."}</p>
+      {s.reviews.length > 0 && (
+        <div className="space-y-2">
+          <h4 className="font-semibold">Parent review ({s.reviews.length})</h4>
+          <p>Check the school notice before saving. Dismissing leaves existing work unchanged.</p>
+          {s.reviews.map(r => (
+            <details key={r.id} className="rounded-xl border p-3 [overflow-wrap:anywhere]">
+              <summary className="cursor-pointer font-semibold">
+                {members.find(m => m.id === r.memberId)?.name ?? "Student"} · {r.title}
+              </summary>
+              <p className="mt-2">{new Date(r.sent).toLocaleDateString()} · {r.reason}</p>
+              <blockquote className="my-3 border-l-2 pl-3 text-muted-foreground">{r.evidence}</blockquote>
+              {r.proposed && <p className="mb-3">AI suggestion · {r.proposed}</p>}
+              <form className="space-y-2" onSubmit={e => {
+                e.preventDefault();
+                const fields = Object.fromEntries(new FormData(e.currentTarget));
+                void act("/review", { id: r.id, action: "approve", ...fields, dueDate: fields.dueDate || null });
+              }}>
+                <Input required name="title" aria-label="Title" maxLength={200} defaultValue={r.title} />
+                <Input required name="subject" aria-label="Subject" maxLength={80} defaultValue={r.subject} />
+                <select name="kind" aria-label="Type" defaultValue={r.kind} className="w-full rounded-lg border bg-background p-2">
+                  {["homework", "test", "quiz", "project"].map(k => <option key={k}>{k}</option>)}
+                </select>
+                <label className="block">Due date (optional)<Input type="date" name="dueDate" defaultValue={r.dueDate ?? ""} /></label>
+                <div className="flex flex-wrap gap-2">
+                  <Button disabled={busy}>Save assignment</Button>
+                  <Button disabled={busy} type="button" variant="outline" onClick={() => act("/review", { id: r.id, action: "dismiss" })}>Dismiss</Button>
+                </div>
+              </form>
+            </details>
+          ))}
+        </div>
+      )}
       {!s.enabled && <p className="text-primary">Enable Schoolwork under Modules to start syncing.</p>}
       {!s.email ? (
         <form className="space-y-2" onSubmit={e => { e.preventDefault(); void act("/connect", { email }); }}>
@@ -75,7 +113,7 @@ export function HomeworkInbox() {
             <Button disabled={busy}>Link school address</Button>
           </form>
           <p className="text-muted-foreground">Checks every 15 minutes while the server is awake. Last sync · {s.synced ? new Date(s.synced).toLocaleString() : "Never"}</p>
-          {s.lastError && !message && <p className="text-destructive">{s.lastError}</p>}
+          {s.lastError && <p className="text-destructive">{s.lastError}</p>}
           <div className="flex flex-wrap gap-2">
             <Button disabled={busy || !mapped.length || !s.enabled} onClick={() => act("/sync")}>Sync now</Button>
             <Button disabled={busy} variant="outline" onClick={() => act("/connect", { email: s.email })}>Reconnect</Button>
