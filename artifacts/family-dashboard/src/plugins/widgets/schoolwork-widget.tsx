@@ -1,3 +1,5 @@
+import { HomeworkFocus } from "@/components/homework-focus";
+import { inFocusWindow } from "@/lib/homework-focus";
 import { useMemo } from "react";
 import { Link } from "wouter";
 import { ArrowRight } from "lucide-react";
@@ -8,9 +10,9 @@ import { dayKey } from "@/lib/time";
 import { compareDue } from "@/lib/assignment";
 import type { PluginWidgetProps } from "../types";
 
-export default function SchoolworkWidget({ variant, readOnly }: PluginWidgetProps) {
+export default function SchoolworkWidget({ variant, readOnly, plugin, activeIds }: PluginWidgetProps) {
   const tz = useTz();
-  const now = useNow(30000);
+  const now = useNow(variant === "display" ? 5000 : 30000);
   const today = dayKey(now, tz);
   const assignments = useAssignmentsQ();
   const { data: members = [] } = useMembersQ();
@@ -23,6 +25,8 @@ export default function SchoolworkWidget({ variant, readOnly }: PluginWidgetProp
   if (variant === "display")
     return (
       <section className="panel h-full border-t-4 border-t-[hsl(var(--chart-2))] p-5">
+        {open.length > 0 && !assignments.error && inFocusWindow(plugin.config, now, tz) &&
+          <HomeworkFocus open={open} members={byId} now={now} tz={tz} activeIds={activeIds} />}
         <div className="eyebrow mb-3 text-sm">Schoolwork · {heading}</div>
         {preview.length === 0 ? (
           <p className="font-display text-2xl text-muted-foreground">{assignments.isLoading ? "Loading…" : assignments.error ? "Could not load schoolwork." : "No open items."}</p>

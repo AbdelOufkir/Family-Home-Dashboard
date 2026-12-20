@@ -1,0 +1,32 @@
+.homework-focus {
+  padding: 3.5vmin;
+  gap: 2.5vmin;
+  font-size: clamp(14px, 2.6vmin, 52px);
+  line-height: 1.25;
+}
+.homework-focus h1, .homework-focus header .tnum { font-size: 6vmin; }
+.homework-focus footer { font-size: .85em; }
+.focus-tasks { gap: 2vmin; grid-auto-rows: minmax(0, 1fr); }
+.focus-tasks article { padding: 3.5vmin; gap: 1.6vmin; }
+.focus-tasks article:first-child {
+  border-color: hsl(var(--primary) / .5);
+  background-image: linear-gradient(120deg, hsl(var(--primary) / .08), transparent);
+}
+.focus-tasks h2 {
+  font-size: 4.4vmin;
+  line-height: 1.13;
+  overflow: auto;
+}
+.focus-tasks article:first-child h2 { font-size: 5.8vmin; }
+.focus-tasks[data-count="1"] h2 { font-size: 7vmin; }
+@media (orientation: landscape) {
+  .focus-tasks:not([data-count="1"]) { grid-template-columns: 1fr 1fr; }
+  .focus-tasks[data-count="3"] article:first-child { grid-row: span 2; }
+}
+@media (orientation: portrait) {
+  .focus-tasks { font-size: 1.2em; }
+  .focus-tasks h2 { font-size: 5.4vmin; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .focus-tasks { animation: rise .45s ease-out; }
+}
