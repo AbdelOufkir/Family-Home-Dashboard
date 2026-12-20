@@ -5,9 +5,13 @@ import { Input } from "@/components/ui/input";
 import { useMembersQ, useInvalidate } from "@/hooks/use-family";
 import { basePath } from "@/lib/base";
 
-type Review = { id: string; memberId: number; title: string; subject: string; kind: string; dueDate: string | null;
+type SyncRun = {
+  runId: string; started: number; durationMs: number; status: string; stage: string; trigger: string;
+  model: string | null; matched: number; seen: number; applied: number; reviews: number; counts: Record<string, number>;
+};
+type Review = { runId?: string; id: string; memberId: number; title: string; subject: string; kind: string; dueDate: string | null;
   reason: string; evidence: string; proposed: string | null; sent: number };
-type Status = { ai: { enabled: boolean; limit: number }; reviews: Review[]; enabled: boolean; email?: string; recipients: Record<string, number>; synced?: number; lastError?: string };
+type Status = { runs: SyncRun[]; ai: { enabled: boolean; limit: number }; reviews: Review[]; enabled: boolean; email?: string; recipients: Record<string, number>; synced?: number; lastError?: string };
 const endpoint = basePath + "/api/integrations/homework-inbox";
 async function request(path = "", body?: unknown, method = "GET") {
   const res = await fetch(endpoint + path, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -44,6 +48,7 @@ export function HomeworkInbox() {
       }
       await status.refetch();
     } catch (err) {
+      if (path === "/sync") await status.refetch();
       setMessage(err instanceof Error ? err.message : "Please retry.");
     } finally { setBusy(false); }
   }
@@ -57,6 +62,23 @@ export function HomeworkInbox() {
       <p className="rounded-lg bg-muted/40 p-3">{s.ai.enabled
         ? `AI validation on · Up to ${s.ai.limit} checks per month. Filtered Classroom text goes to OpenAI. Personal details may remain.`
         : "Rules only · No messages sent to AI."}</p>
+      <details className="rounded-xl border p-3">
+        <summary className="cursor-pointer font-semibold">Sync history</summary>
+        <div className="mt-2 max-h-80 divide-y overflow-y-auto [overflow-wrap:anywhere]">
+          {!s.runs?.length && <p>History starts with the next sync.</p>}
+          {s.runs?.map(run => (
+            <article key={run.runId} className="space-y-1 py-3">
+              <p className="font-semibold">{new Date(run.started).toLocaleString()} · {run.trigger}</p>
+              <p>{run.status === "ok" ? "Success" : run.status === "paused" ? "Paused · Schoolwork disabled" :
+                run.status === "failed" ? "Failed during " + run.stage : "Completed with warnings"} · {(run.durationMs / 1000).toFixed(1)} s</p>
+              <p>{run.matched} matched · {run.seen} already seen · {run.applied} applied · {run.reviews} sent for review</p>
+              <p>{run.model ?? "Rules only"}</p>
+              {Object.entries(run.counts).map(([reason, count]) => <p key={reason}>{count} × {reason}</p>)}
+              <p className="text-xs text-muted-foreground">Run <code className="select-all">{run.runId}</code></p>
+            </article>
+          ))}
+        </div>
+      </details>
       {s.reviews.length > 0 && (
         <div className="space-y-2">
           <h4 className="font-semibold">Parent review ({s.reviews.length})</h4>
@@ -67,6 +89,7 @@ export function HomeworkInbox() {
                 {members.find(m => m.id === r.memberId)?.name ?? "Student"} · {r.title}
               </summary>
               <p className="mt-2">{new Date(r.sent).toLocaleDateString()} · {r.reason}</p>
+              {r.runId && <p className="text-xs text-muted-foreground">Run <code className="select-all">{r.runId}</code></p>}
               <blockquote className="my-3 border-l-2 pl-3 text-muted-foreground">{r.evidence}</blockquote>
               {r.proposed && <p className="mb-3">AI suggestion · {r.proposed}</p>}
               <form className="space-y-2" onSubmit={e => {

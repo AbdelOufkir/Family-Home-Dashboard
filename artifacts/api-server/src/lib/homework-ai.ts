@@ -17,9 +17,9 @@ const result = z.object({
   items: z.array(suggestion).max(6),
 });
 type Result = z.infer<typeof result>;
-export type Review = { title: string; subject: string; dueDate: string | null; kind: string;
+export type Review = { runId?: string; title: string; subject: string; dueDate: string | null; kind: string;
   evidence: string; reason: string; sourceUrl: string | null; proposed: string | null };
-export type Assessment = { publish?: Parsed; reviews: Review[]; fallback?: boolean };
+export type Assessment = { diagnostic?: string; publish?: Parsed; reviews: Review[]; fallback?: boolean };
 const models = ["gpt-5.4-mini", "gpt-5.4-nano"];
 const apiKey = () => process.env.AGENT_KEY?.trim() || process.env.OPENAI_API_KEY?.trim();
 export function aiSettings() {
@@ -50,6 +50,9 @@ const schema = { type: "object", additionalProperties: false, required: ["decisi
   items: { type: "array", items: { type: "object", properties: fields, additionalProperties: false, required: Object.keys(fields) } },
 } };
 export type Validator = (text: string, day: string) => Promise<Result>;
+class ProviderFailure extends Error {
+  constructor(readonly status: number) { super("Validation unavailable"); }
+}
 const openAI: Validator = async (text, day) => {
   const response = await fetch("https://api.openai.com/v1/responses", {
     method: "POST", signal: AbortSignal.timeout(20000),
@@ -65,7 +68,7 @@ const openAI: Validator = async (text, day) => {
       ].join(" "), input: JSON.stringify({ received: day, notification: text }),
     }),
   });
-  if (!response.ok) throw new Error("Validation unavailable");
+  if (!response.ok) throw new ProviderFailure(response.status);
   const payload = z.object({ status: z.literal("completed"), output: z.array(z.object({
     type: z.string(), content: z.array(z.object({ type: z.string(), text: z.string().optional() })).optional(),
   })) }).parse(await response.json());
@@ -78,18 +81,28 @@ export function reconcile(parsed: Parsed | null, text: string, ai: Result): Asse
   if (!parsed && ai.decision === "ignore" && !first) return { reviews: [] };
   const supported = (item: z.infer<typeof suggestion>) => text.includes(item.evidence) &&
     (!item.dueDate || !!item.dateEvidence && text.includes(item.dateEvidence));
-  if (parsed && ai.decision === "task" && ai.items.length === 1 && first && supported(first) &&
-      parsed.title === first.title && parsed.subject === first.subject && parsed.kind === first.kind &&
-      !/^(?:CW\b|classwork\b|exit ticket\b)/i.test(parsed.title) &&
-      parsed.dueDate === first.dueDate && parsed.dueDate && /^Due [a-z]+ \d/i.test(first.dateEvidence ?? "")) {
-    return { publish: parsed, reviews: [] };
+  const reasons: string[] = [];
+  if (ai.decision !== "task") reasons.push("AI marked " + ai.decision);
+  if (ai.items.length > 1) reasons.push("multiple tasks");
+  if (!first || !supported(first)) reasons.push("missing evidence");
+  if (parsed) {
+    if (!parsed.dueDate) reasons.push("no date");
+    if (/^(?:CW\b|classwork\b|exit ticket\b)/i.test(parsed.title)) reasons.push("classwork");
+    if (first) {
+      if (parsed.title !== first.title) reasons.push("title differs");
+      if (parsed.subject !== first.subject) reasons.push("subject differs");
+      if (parsed.kind !== first.kind) reasons.push("type differs");
+      if (parsed.dueDate !== first.dueDate) reasons.push("date differs");
+      if (!/^Due [a-z]+ \d/i.test(first.dateEvidence ?? "")) reasons.push("no explicit deadline quote");
+    }
+    if (!reasons.length) return { publish: parsed, reviews: [] };
   }
   const reviews: Review[] = [];
   if (parsed) reviews.push({
     title: parsed.title, subject: parsed.subject, kind: parsed.kind, dueDate: parsed.dueDate,
     evidence: text.slice(0, 500), sourceUrl: parsed.sourceUrl,
     proposed: first && supported(first) ? [first.title, first.kind, first.dueDate, first.dateEvidence].filter(Boolean).join(" · ") : null,
-    reason: ai.decision === "cancel" ? "Possible cancellation. Check existing work." : "Check the assignment and deadline before publishing.",
+    reason: ai.decision === "cancel" ? "Possible cancellation. Check existing work." : "Review needed — " + reasons.join(", ") + ".",
   });
   for (const item of ai.items.slice(parsed ? 1 : 0)) {
     if (!supported(item) || ai.decision === "cancel" || ai.decision === "ignore") continue;
@@ -109,8 +122,11 @@ export async function assess(id: string, messageId: string, parsed: Parsed | nul
     ? { ...reconcile(parsed, text, { decision: "review", items: [] }), fallback: true }
     : { publish: parsed ?? undefined, reviews: [], fallback: true };
   const { enabled, limit } = aiSettings();
-  if (!enabled) return { ...fallback, fallback: false };
-  if (!text || Buffer.byteLength(text) > 3000) return fallback;
+  for (const review of fallback.reviews) {
+    review.reason = parsed?.dueDate ? "Classwork needs confirmation." : "No explicit deadline found.";
+  }
+  if (!enabled) return { ...fallback, fallback: false, diagnostic: "rules only" };
+  if (!text || Buffer.byteLength(text) > 3000) return { ...fallback, diagnostic: "AI skipped (empty or oversized)" };
   const key = createHash("sha256").update(JSON.stringify([id, messageId])).digest("hex");
   const month = new Date().toISOString().slice(0, 7);
   // Reserve a conservative cent before each bounded request, even if the provider times out.
@@ -119,18 +135,23 @@ export async function assess(id: string, messageId: string, parsed: Parsed | nul
     if (prior) return prior.result;
     const [usage] = await tx.select({ n: sql<number>`count(*)` }).from(homeworkChecks)
       .where(and(eq(homeworkChecks.householdId, id), eq(homeworkChecks.month, month)));
-    if (usage!.n >= limit) return null;
+    if (usage!.n >= limit) return false;
     await tx.insert(homeworkChecks).values({ key, householdId: id, created: Date.now(), month });
     return true;
   });
-  if (!reserved) return fallback;
+  if (!reserved) return { ...fallback, diagnostic: reserved === false ? "AI budget exhausted" : "AI prior check unavailable" };
   try {
     const response = reserved === true ? result.parse(await validate(text, day)) :
       result.parse(openGoogleData(reserved, key));
     if (reserved === true) await db.update(homeworkChecks).set({ result: sealGoogleData(response, key) })
       .where(eq(homeworkChecks.key, key));
-    return reconcile(parsed, text, response);
-  } catch { return fallback; }
+    return { ...reconcile(parsed, text, response), diagnostic: reserved === true ? "AI validated" : "AI cached" };
+  } catch (error) {
+    const diagnostic = error instanceof ProviderFailure ? "AI HTTP " + error.status :
+      error instanceof z.ZodError || error instanceof SyntaxError ? "AI invalid response" :
+      error instanceof Error && error.name === "TimeoutError" ? "AI timeout" : "AI check failed";
+    return { ...fallback, diagnostic };
+  }
 }
 
 export async function expireChecks() {

@@ -69,6 +69,14 @@ test("Dedicated inbox validates consent, routes to the child, skips duplicates a
     await db.update(homeworkInboxes).set({ recipients: { [student]: child!.id } }).where(eq(homeworkInboxes.householdId, id));
     assert.equal(await syncInbox(id), 1);
     assert.equal(await syncInbox(id), 0);
+    const [repeat, first] = (await inboxFor(id))!.runs;
+    assert.equal(first!.applied, 1);
+    assert.equal(first!.matched, 1);
+    assert.equal(repeat!.seen, 1);
+    assert.notEqual(first!.runId, repeat!.runId);
+    for (const secret of [email, student, "fixture-refresh", "Worksheet"]) {
+      assert.ok(!JSON.stringify(first).includes(secret));
+    }
     assert.equal(reads, 1);
     await db.update(assignments).set({ completed: true }).where(eq(assignments.householdId, id));
     messageId = "2";
@@ -80,6 +88,12 @@ test("Dedicated inbox validates consent, routes to the child, skips duplicates a
     assert.equal(rows[0]!.memberId, child!.id);
     assert.equal(rows[0]!.completed, true);
     assert.equal(rows[0]!.title, "Worksheet 2");
+    globalThis.fetch = async () => { throw new Error("DO_NOT_LOG"); };
+    await assert.rejects(syncInbox(id, "scheduled"));
+    const failed = (await inboxFor(id))!.runs[0]!;
+    assert.equal(failed.status, "failed");
+    assert.equal(failed.stage, "Google authorization");
+    assert.ok(!JSON.stringify(failed).includes("DO_NOT_LOG"));
   } finally {
     globalThis.fetch = original;
     for (const table of [assignments, homeworkInboxes, householdPlugins, members]) {

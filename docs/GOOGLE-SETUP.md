@@ -119,3 +119,9 @@ HOMEWORK_AI_MONTHLY_CENTS defaults to 200. Sakina reserves one cent per attempte
 Only matching Classroom plain text enters the validator. Filtering removes links, email addresses, configured names and common signatures, but cannot guarantee anonymity. The server requests store=false. Provider abuse monitoring policies still apply. Encrypted results expire on subsequent sync after 15 days, and reservation records after 35 days. Disconnect clears cached results and pending suggestions. Pending suggestions contain encrypted excerpts until reviewed, superseded or removed. They are available under Settings → Connections → Homework inbox to parent sessions. Set PARENT_PIN before use.
 
 The model cannot invoke tools or write to the database. Only matching rule-derived tasks can publish automatically with AI active and responding. Parents can correct and save or dismiss suggestions. Dismissing a cancellation leaves the current assignment unchanged. A second task in a notice needs separate approval. Check for duplicates across weekly plans, announcements and assignments with unrelated identifiers.
+
+### Tracing homework syncs
+
+Open **Settings → Homework inbox → Sync history** as a parent. Copy the run ID from a new review or history entry and search Render logs for it. `homework.sync.started` records the trigger. `homework.sync.finished` records duration, result, stage and counts. A warning can mean AI validation fell back to rules or Gmail returned more results than the search limit. Reason counts may overlap. Applied counts include updates.
+
+History starts after deployment and keeps the latest 30 entries per inbox. Consecutive successful scheduled checks with no new messages share one entry. Render receives a separate log for each run. The sync events omit message content, names, email addresses, credentials and raw exceptions.

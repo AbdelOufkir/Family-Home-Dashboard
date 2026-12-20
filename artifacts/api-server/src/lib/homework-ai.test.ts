@@ -21,6 +21,9 @@ test("Question and reminder templates use explicit dates and stable Classroom id
 
 test("Only grounded agreement publishes. Ambiguous or negated work requires a parent.", () => {
   assert.deepEqual(reconcile(parsed, text, good).publish, parsed);
+  const shortened = reconcile(parsed, text, { decision: "task", items: [{ ...task, title: "Lesson 2" }] });
+  assert.equal(shortened.publish, undefined);
+  assert.equal(shortened.reviews[0]?.reason, "Review needed — title differs.");
   for (const item of [{ ...task, dateEvidence:"Due Jan 5" }, { ...task, dueDate: null }, { ...task, evidence:"invented" }]) {
     const check = reconcile(parsed, text, { decision:"task", items:[item] });
     assert.equal(check.publish, undefined);
@@ -54,7 +57,9 @@ test("AI is opt-in, cached across retries, capped before dispatch, and falls bac
     const failure = await assess(id, "2", parsed, text, day, async () => { throw new Error("unavailable"); });
     assert.equal(failure.publish, parsed);
     assert.equal(failure.fallback, true);
-    assert.equal((await assess(id, "3", parsed, text, day, validate)).fallback, true);
+    const exhausted = await assess(id, "3", parsed, text, day, validate);
+    assert.equal(exhausted.fallback, true);
+    assert.equal(exhausted.diagnostic, "AI budget exhausted");
     assert.equal(calls, 1);
   } finally { process.env = old; }
 });
