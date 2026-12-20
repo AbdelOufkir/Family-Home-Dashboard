@@ -412,6 +412,7 @@ function PrayerEditor({ plugin, pending, onSave }: { plugin: DashboardPlugin; pe
 }
 
 export function PluginConfigEditor(props: { plugin: DashboardPlugin; pending: boolean; onSave: Save }) {
+  if (props.plugin.configKind === "schoolwork") return <SchoolworkEditor {...props} />;
   if (props.plugin.configKind === "content" || props.plugin.configKind === "adhkar") return <ContentEditor {...props} />;
   if (props.plugin.configKind === "reminders") return <ReminderEditor {...props} />;
   if (props.plugin.configKind === "weather") return <WeatherEditor {...props} />;
@@ -419,4 +420,35 @@ export function PluginConfigEditor(props: { plugin: DashboardPlugin; pending: bo
   if (props.plugin.configKind === "commute") return <CommuteEditor {...props} />;
   if (props.plugin.configKind === "prayer") return <PrayerEditor {...props} />;
   return null;
+}
+
+function SchoolworkEditor({ plugin, pending, onSave }: { plugin: DashboardPlugin; pending: boolean; onSave: Save }) {
+  const [enabled, setEnabled] = useState(plugin.config.focusEnabled ?? true);
+  const [start, setStart] = useState(plugin.config.focusStart ?? "16:00");
+  const [end, setEnd] = useState(plugin.config.focusEnd ?? "21:00");
+  const [days, setDays] = useState(plugin.config.focusDays ?? [0,1,2,3,4,5,6]);
+  const valid = start && end && start < end && days.length > 0;
+  return (
+    <div className="space-y-3">
+      <label className="flex items-center gap-2 font-semibold">
+        <input type="checkbox" checked={enabled} onChange={e => setEnabled(e.target.checked)} />
+        Homework focus on the wall display
+      </label>
+      <p className="text-sm text-muted-foreground">Show open schoolwork full screen during these household hours. The regular dashboard returns when the list is clear or time is up.</p>
+      <div className="grid grid-cols-2 gap-3">
+        <F label="Start"><Input aria-label="Homework focus start" type="time" value={start} onChange={e => setStart(e.target.value)} /></F>
+        <F label="End"><Input aria-label="Homework focus end" type="time" value={end} onChange={e => setEnd(e.target.value)} /></F>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map((label, d) => (
+          <button key={d} type="button" aria-pressed={days.includes(d)}
+            className="rounded-full border px-3 py-2 text-sm aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+            onClick={() => setDays(days.includes(d) ? days.filter(day => day !== d) : [...days, d].sort())}>{label}</button>
+        ))}
+      </div>
+      {!valid && <p role="alert">Select at least one day and an end time later on the same day.</p>}
+      <Button type="button" disabled={pending || !valid}
+        onClick={() => onSave({ focusEnabled: enabled, focusStart: start, focusEnd: end, focusDays: days })}>Save schedule</Button>
+    </div>
+  );
 }

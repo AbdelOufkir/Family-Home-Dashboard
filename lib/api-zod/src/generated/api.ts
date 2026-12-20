@@ -190,6 +190,10 @@ export const ListPluginsResponseItem = zod.object({
   "njtTo": zod.string().regex(listPluginsResponseConfigNjtToRegExp).optional(),
   "njtTrains": zod.number().int().min(1).max(listPluginsResponseConfigNjtTrainsMax).optional(),
   "njtDirections": zod.enum(['both', 'outbound', 'return']).optional().describe('both ways, only njtFrom to njtTo (outbound), or only njtTo to njtFrom (return)'),
+  "focusEnabled": zod.boolean().optional(),
+  "focusStart": zod.string().optional(),
+  "focusEnd": zod.string().optional(),
+  "focusDays": zod.array(zod.number().int()).optional(),
   "azan": zod.boolean().optional().describe('play the Azan on the wall display when a chosen prayer time arrives'),
   "azanPrayers": zod.array(zod.enum(['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'])).max(listPluginsResponseConfigAzanPrayersMax).optional(),
   "morningAdhkarUrl": zod.string().max(listPluginsResponseConfigMorningAdhkarUrlMax).optional().describe('Adhkar module. Empty, or an https link (YouTube video or audio file) played on the wall display after sunrise'),
@@ -199,7 +203,7 @@ export const ListPluginsResponseItem = zod.object({
   "adhkarVolume": zod.number().min(listPluginsResponseConfigAdhkarVolumeMin).max(listPluginsResponseConfigAdhkarVolumeMax).optional(),
   "customAdhkar": zod.array(zod.object({ id: zod.string().min(1).max(100), title: zod.string().min(1).max(100), url: zod.string().min(1).max(500), time: zod.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/) })).max(20).optional()
 }),
-  "configKind": zod.enum(['none', 'content', 'reminders', 'weather', 'news', 'commute', 'prayer', 'adhkar']),
+  "configKind": zod.enum(['none', 'content', 'reminders', 'weather', 'news', 'commute', 'prayer', 'adhkar', 'schoolwork']),
   "capabilities": zod.array(zod.string()),
   "dependencies": zod.array(zod.string())
 })
@@ -302,6 +306,10 @@ export const ReorderPluginsResponseItem = zod.object({
   "njtTo": zod.string().regex(reorderPluginsResponseConfigNjtToRegExp).optional(),
   "njtTrains": zod.number().int().min(1).max(reorderPluginsResponseConfigNjtTrainsMax).optional(),
   "njtDirections": zod.enum(['both', 'outbound', 'return']).optional().describe('both ways, only njtFrom to njtTo (outbound), or only njtTo to njtFrom (return)'),
+  "focusEnabled": zod.boolean().optional(),
+  "focusStart": zod.string().optional(),
+  "focusEnd": zod.string().optional(),
+  "focusDays": zod.array(zod.number().int()).optional(),
   "azan": zod.boolean().optional().describe('play the Azan on the wall display when a chosen prayer time arrives'),
   "azanPrayers": zod.array(zod.enum(['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'])).max(reorderPluginsResponseConfigAzanPrayersMax).optional(),
   "morningAdhkarUrl": zod.string().max(reorderPluginsResponseConfigMorningAdhkarUrlMax).optional().describe('Adhkar module. Empty, or an https link (YouTube video or audio file) played on the wall display after sunrise'),
@@ -311,7 +319,7 @@ export const ReorderPluginsResponseItem = zod.object({
   "adhkarVolume": zod.number().min(reorderPluginsResponseConfigAdhkarVolumeMin).max(reorderPluginsResponseConfigAdhkarVolumeMax).optional(),
   "customAdhkar": zod.array(zod.object({ id: zod.string().min(1).max(100), title: zod.string().min(1).max(100), url: zod.string().min(1).max(500), time: zod.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/) })).max(20).optional()
 }),
-  "configKind": zod.enum(['none', 'content', 'reminders', 'weather', 'news', 'commute', 'prayer', 'adhkar']),
+  "configKind": zod.enum(['none', 'content', 'reminders', 'weather', 'news', 'commute', 'prayer', 'adhkar', 'schoolwork']),
   "capabilities": zod.array(zod.string()),
   "dependencies": zod.array(zod.string())
 })
@@ -403,6 +411,10 @@ export const UpdatePluginBody = zod.object({
   "njtTo": zod.string().regex(updatePluginBodyConfigNjtToRegExp).optional(),
   "njtTrains": zod.number().int().min(1).max(updatePluginBodyConfigNjtTrainsMax).optional(),
   "njtDirections": zod.enum(['both', 'outbound', 'return']).optional().describe('both ways, only njtFrom to njtTo (outbound), or only njtTo to njtFrom (return)'),
+  "focusEnabled": zod.boolean().optional(),
+  "focusStart": zod.string().optional(),
+  "focusEnd": zod.string().optional(),
+  "focusDays": zod.array(zod.number().int()).optional(),
   "azan": zod.boolean().optional().describe('play the Azan on the wall display when a chosen prayer time arrives'),
   "azanPrayers": zod.array(zod.enum(['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'])).max(updatePluginBodyConfigAzanPrayersMax).optional(),
   "morningAdhkarUrl": zod.string().max(updatePluginBodyConfigMorningAdhkarUrlMax).optional().describe('Adhkar module. Empty, or an https link (YouTube video or audio file) played on the wall display after sunrise'),
@@ -502,6 +514,10 @@ export const UpdatePluginResponse = zod.object({
   "njtTo": zod.string().regex(updatePluginResponseConfigNjtToRegExp).optional(),
   "njtTrains": zod.number().int().min(1).max(updatePluginResponseConfigNjtTrainsMax).optional(),
   "njtDirections": zod.enum(['both', 'outbound', 'return']).optional().describe('both ways, only njtFrom to njtTo (outbound), or only njtTo to njtFrom (return)'),
+  "focusEnabled": zod.boolean().optional(),
+  "focusStart": zod.string().optional(),
+  "focusEnd": zod.string().optional(),
+  "focusDays": zod.array(zod.number().int()).optional(),
   "azan": zod.boolean().optional().describe('play the Azan on the wall display when a chosen prayer time arrives'),
   "azanPrayers": zod.array(zod.enum(['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'])).max(updatePluginResponseConfigAzanPrayersMax).optional(),
   "morningAdhkarUrl": zod.string().max(updatePluginResponseConfigMorningAdhkarUrlMax).optional().describe('Adhkar module. Empty, or an https link (YouTube video or audio file) played on the wall display after sunrise'),
@@ -511,7 +527,7 @@ export const UpdatePluginResponse = zod.object({
   "adhkarVolume": zod.number().min(updatePluginResponseConfigAdhkarVolumeMin).max(updatePluginResponseConfigAdhkarVolumeMax).optional(),
   "customAdhkar": zod.array(zod.object({ id: zod.string().min(1).max(100), title: zod.string().min(1).max(100), url: zod.string().min(1).max(500), time: zod.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/) })).max(20).optional()
 }),
-  "configKind": zod.enum(['none', 'content', 'reminders', 'weather', 'news', 'commute', 'prayer', 'adhkar']),
+  "configKind": zod.enum(['none', 'content', 'reminders', 'weather', 'news', 'commute', 'prayer', 'adhkar', 'schoolwork']),
   "capabilities": zod.array(zod.string()),
   "dependencies": zod.array(zod.string())
 })

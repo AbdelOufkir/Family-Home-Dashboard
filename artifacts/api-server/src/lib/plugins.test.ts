@@ -69,3 +69,13 @@ test("custom adhkar can enable the module and invalid schedules are rejected", (
   assert.throws(() => adhkarConfig.parse({ ...config, customAdhkar: [{ ...entry, time: "25:00" }] }));
   assert.throws(() => adhkarConfig.parse({ ...config, customAdhkar: [entry, entry] }));
 });
+
+test("schoolwork defaults to 4–9 PM and validates custom wall hours and weekdays", () => {
+  const def = pluginDefinitions.find(d => d.id === "schoolwork")!;
+  const config = (values: object) => validatePluginUpdate(def, values, true);
+  assert.deepEqual(config({}), { focusEnabled: true, focusStart: "16:00", focusEnd: "21:00", focusDays: [0,1,2,3,4,5,6] });
+  assert.equal(config({ focusEnabled: false }).focusEnabled, false);
+  assert.deepEqual(config({ focusDays: [1,3] }).focusDays, [1,3]);
+  for (const invalid of [{ focusStart: "25:00" }, { focusEnd: "16:00" }, { focusEnd: "09:00" },
+    { focusDays: [0,0] }, { focusDays: [] }, { focusDays: [7] }]) assert.throws(() => config(invalid));
+});

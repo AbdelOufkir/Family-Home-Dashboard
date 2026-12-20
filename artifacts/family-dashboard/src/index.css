@@ -464,7 +464,7 @@
 
 /* Moroccan artisan wall-display backdrop. Kept separate from module styling
  * and the management screens; the same motif works in both color modes. */
-[data-testid="page-display"] {
+:is([data-testid="page-display"], .homework-focus) {
   --display-artisan-base: #f2e9da;
   --display-artisan-wash: rgba(242, 233, 218, .62);
   --display-artisan-glow: rgba(37, 111, 92, .13);
@@ -477,7 +477,7 @@
   background-size: auto, auto, 160px 160px;
   background-position: center, center, center top;
 }
-.dark [data-testid="page-display"] {
+.dark :is([data-testid="page-display"], .homework-focus) {
   --display-artisan-base: #102822;
   --display-artisan-wash: rgba(11, 29, 25, .88);
   --display-artisan-glow: rgba(10, 27, 23, .60);

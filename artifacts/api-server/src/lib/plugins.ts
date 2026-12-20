@@ -12,6 +12,15 @@ type Definition = Omit<Plugin, "enabled" | "order" | "config"> & {
 };
 export const inputError = (message: string, status = 400) => Object.assign(new Error(message), { status, expose: true });
 const noConfig = z.object({}).strict();
+const wallTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+const schoolworkConfig = z.object({
+  focusEnabled: z.boolean().default(true),
+  focusStart: wallTime.default("16:00"),
+  focusEnd: wallTime.default("21:00"),
+  focusDays: z.array(z.number().int().min(0).max(6)).min(1).max(7)
+    .refine(days => new Set(days).size === days.length).default([0, 1, 2, 3, 4, 5, 6]),
+}).strict().refine(c => c.focusStart < c.focusEnd, "Choose an end time later on the same day.");
+
 const contentConfig = z.object({
   items: z.array(z.object({
     text: z.string().trim().min(1).max(3000),
@@ -115,7 +124,11 @@ export const pluginDefinitions: readonly Definition[] = [
     validateConfig: v => prayerConfig.parse(v),
   },
   core("family-calendar", "Family calendar", "Your family's daily agenda and upcoming events.", ["calendar.read", "display.calendar"]),
-  core("schoolwork", "Schoolwork", "Assignments, tests and deadlines, organized by child.", ["schoolwork.read", "display.schoolwork"]),
+  {
+    ...core("schoolwork", "Schoolwork", "Assignments, tests and deadlines with scheduled homework focus on the wall.", ["schoolwork.read", "display.schoolwork"]),
+    configKind: "schoolwork", defaultConfig: schoolworkConfig.parse({}),
+    validateConfig: v => schoolworkConfig.parse(v),
+  },
   {
     id: "google-classroom", name: "Google Classroom",
     description: "Import each child's coursework and submission status through a separate read-only school-account connection.",

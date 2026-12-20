@@ -363,6 +363,10 @@ export interface PluginConfig {
   njtTrains?: number;
   /** both ways, only njtFrom to njtTo (outbound), or only njtTo to njtFrom (return) */
   njtDirections?: PluginConfigNjtDirections;
+  focusEnabled?: boolean;
+  focusStart?: string;
+  focusEnd?: string;
+  focusDays?: number[];
   /** play the Azan on the wall display when a chosen prayer time arrives */
   azan?: boolean;
   /** @maxItems 5 */
@@ -436,6 +440,7 @@ export const DashboardPluginConfigKind = {
   commute: 'commute',
   prayer: 'prayer',
   adhkar: 'adhkar',
+  schoolwork: 'schoolwork',
 } as const;
 
 export interface DashboardPlugin {
