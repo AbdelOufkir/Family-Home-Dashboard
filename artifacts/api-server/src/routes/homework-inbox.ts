@@ -19,7 +19,7 @@ router.get("/", async (req, res) => {
   const row = await inboxFor(req.householdId);
   const reviews = await db.select().from(homeworkReviews).where(eq(homeworkReviews.householdId, req.householdId))
     .orderBy(desc(homeworkReviews.sent)).limit(100);
-  res.json({ ai: aiSettings(), reviews: reviews.map(r => ({
+  res.json({ runs: row?.runs ?? [], ai: aiSettings(), reviews: reviews.map(r => ({
     id: r.id, memberId: r.memberId, sent: r.sent, ...openGoogleData(r.payload, r.id) as Review,
   })), enabled: await schoolEnabled(req.householdId), email: row?.email, recipients: row?.recipients ?? {},
     synced: row?.synced, lastError: row?.lastError });

@@ -43,6 +43,6 @@ app.listen(port, (err) => {
 });
 
 // Poll while the server is awake. A restart also catches up after idle periods.
-const pollInbox = () => void syncInbox(HOUSEHOLD_ID).catch(() => logger.warn("Homework inbox sync unavailable"));
-setInterval(pollInbox, 15 * 60_000).unref();
-pollInbox();
+const pollInbox = (trigger: "startup" | "scheduled") => void syncInbox(HOUSEHOLD_ID, trigger).catch(() => logger.warn("Homework inbox sync unavailable"));
+setInterval(() => pollInbox("scheduled"), 15 * 60_000).unref();
+pollInbox("startup");

@@ -19,6 +19,14 @@ export const googleOAuthStates = sqliteTable("google_oauth_states", {
 });
 
 // The homework inbox is separate from the family's Calendar account.
+export type HomeworkRun = {
+  runId: string; started: number; durationMs: number;
+  trigger: "manual" | "startup" | "scheduled";
+  status: "ok" | "warning" | "failed" | "paused";
+  stage: string; model: string | null;
+  matched: number; seen: number; applied: number; reviews: number;
+  counts: Record<string, number>;
+};
 export const homeworkInboxes = sqliteTable("homework_inboxes", {
   householdId: text("household_id").primaryKey(),
   email: text("email").notNull(),
@@ -27,6 +35,7 @@ export const homeworkInboxes = sqliteTable("homework_inboxes", {
   recipients: text("recipients", { mode: "json" }).$type<Record<string, number>>().notNull(),
   synced: integer("synced"),
   lastError: text("last_error"),
+  runs: text("runs", { mode: "json" }).$type<HomeworkRun[]>().notNull().default([]),
   processed: text("processed", { mode: "json" }).$type<string[]>().notNull(),
 });
 

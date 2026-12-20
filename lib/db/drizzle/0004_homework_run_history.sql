@@ -1,0 +1,1 @@
+ALTER TABLE `homework_inboxes` ADD `runs` text DEFAULT '[]' NOT NULL;
