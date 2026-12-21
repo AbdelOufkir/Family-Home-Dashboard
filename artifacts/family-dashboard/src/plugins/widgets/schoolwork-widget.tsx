@@ -1,3 +1,4 @@
+import { useRoutine } from "@/components/wall-routine";
 import { HomeworkFocus } from "@/components/homework-focus";
 import { inFocusWindow } from "@/lib/homework-focus";
 import { useMemo } from "react";
@@ -11,6 +12,7 @@ import { compareDue } from "@/lib/assignment";
 import type { PluginWidgetProps } from "../types";
 
 export default function SchoolworkWidget({ variant, readOnly, plugin, activeIds }: PluginWidgetProps) {
+  const { preview: previewMode } = useRoutine();
   const tz = useTz();
   const now = useNow(variant === "display" ? 5000 : 30000);
   const today = dayKey(now, tz);
@@ -25,7 +27,7 @@ export default function SchoolworkWidget({ variant, readOnly, plugin, activeIds 
   if (variant === "display")
     return (
       <section className="panel h-full border-t-4 border-t-[hsl(var(--chart-2))] p-5">
-        {open.length > 0 && !assignments.error && inFocusWindow(plugin.config, now, tz) &&
+        {!previewMode && open.length > 0 && !assignments.error && inFocusWindow(plugin.config, now, tz) &&
           <HomeworkFocus open={open} members={byId} now={now} tz={tz} activeIds={activeIds} />}
         <div className="eyebrow mb-3 text-sm">Schoolwork · {heading}</div>
         {preview.length === 0 ? (

@@ -33,6 +33,7 @@ export interface Settings {
   method: SettingsMethod;
   asr: SettingsAsr;
   showHijri: boolean;
+  wallRoutines?: string[][];
   wallMode?: 'dark' | 'light' | 'system';
   wallWeek?: Array<'niyyah' | 'sabr' | 'shukr' | 'tawakkul' | 'rahmah' | 'jumuah' | 'tafakkur'>;
   demo: boolean;

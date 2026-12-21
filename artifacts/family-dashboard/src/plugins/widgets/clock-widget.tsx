@@ -1,3 +1,5 @@
+import { useRoutine } from "@/components/wall-routine";
+import { routines } from "@/lib/wall-routines";
 import { DayLabel } from "@/components/daily-theme";
 import { useDashboardQ, usePrayersQ, useSettingsQ, useNow, useTz } from "@/hooks/use-family";
 import { BigClock } from "@/components/clock";
@@ -14,6 +16,8 @@ function Stat({ label, value, tone }: { label: string; value?: number; tone?: st
 }
 
 export default function ClockWidget({ variant, activeIds }: PluginWidgetProps) {
+  const { mode } = useRoutine();
+  const modeLabel = routines.find(r => r.id === mode)?.label;
   const tz = useTz();
   const now = useNow();
   const { data: settings } = useSettingsQ();
@@ -29,7 +33,7 @@ export default function ClockWidget({ variant, activeIds }: PluginWidgetProps) {
     return (
       <div className="py-2">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3">
-          <span className="eyebrow text-base">{settings?.familyName ?? "Sakina"}</span>
+          <span className="eyebrow text-base">{settings?.familyName ?? "Sakina"}{modeLabel && " · " + modeLabel}</span>
           <DayLabel />
         </div>
         <BigClock now={now} tz={tz} size="xl" hijri={hijri} />

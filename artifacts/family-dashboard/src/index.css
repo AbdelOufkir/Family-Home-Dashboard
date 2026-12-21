@@ -689,3 +689,21 @@
     font-size: 4.4cqi;
   }
 }
+
+/* CSS order keeps scheduled media mounted as priorities change. Promote the
+   lead module beside prayer times on wide displays, and across both columns
+   keep the existing two-column placement on portrait screens. */
+@media (orientation: landscape) and (min-width: 1024px) {
+  [data-routine="morning"] [data-testid="plugin-weather"],
+  [data-routine="home"] [data-testid="plugin-family-calendar"],
+  [data-routine="afternoon"] [data-testid="plugin-schoolwork"],
+  [data-routine="evening"] [data-testid="plugin-adhkar"] {
+    grid-column: span 7;
+  }
+}
+[data-routine="morning"] [data-testid="plugin-weather"] > .panel,
+[data-routine="home"] [data-testid="plugin-family-calendar"] > .panel,
+[data-routine="afternoon"] [data-testid="plugin-schoolwork"] > .panel,
+[data-routine="evening"] [data-testid="plugin-adhkar"] > .panel {
+  border-inline-start: .35rem solid hsl(var(--primary));
+}

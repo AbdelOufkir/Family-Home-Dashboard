@@ -189,3 +189,17 @@ The same design carries through to Homework Focus.
 
 The menu beside Full screen previews light, dark or system locally until reload.
 Select Household to return to the saved setting. The parent dashboard keeps its own theme.
+
+### Daily modes
+
+Open **Settings → Daily modes** to set weekday and weekend start times in the household time zone.
+Both schedules initially use Morning at 5 AM, Home at 8 AM, After school at 3 PM,
+Wind down at 9 PM and Night at 11 PM. Disable all five to keep the usual layout
+for that group of days. Night uses a dark screen with a subdued clock and next
+prayer. It does not change monitor hardware or audio settings. Wind down shows tomorrow's events.
+
+**Modules → Schoolwork → Configure** independently controls Homework Focus.
+During its scheduled hours (initially 4–9 PM), open work takes priority over daily modes.
+Announcements and scheduled audio continue. On the wall, choose a five-minute
+preview to temporarily replace automatic mode selection, including Homework Focus.
+Select Automatic to resume immediately.

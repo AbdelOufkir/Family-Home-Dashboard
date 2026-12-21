@@ -1,3 +1,4 @@
+import { useRoutine } from "@/components/wall-routine";
 import { Link } from "wouter";
 import { ArrowRight } from "lucide-react";
 import { useEventsQ, useMembersQ, useNow, useTz, eventsOn } from "@/hooks/use-family";
@@ -9,13 +10,15 @@ const PREVIEW_LIMIT = 3;
 
 export default function CalendarWidget({ variant, readOnly }: PluginWidgetProps) {
   const wall = variant === "display";
+  const { mode } = useRoutine();
+  const windDown = wall && mode === "evening";
   const tz = useTz();
   const now = useNow(30000);
   const today = dayKey(now, tz);
   const events = useEventsQ();
   const { data: members = [] } = useMembersQ();
   // Keep ongoing events, then upcoming appointments, before all-day entries.
-  const remaining = eventsOn(events.data, today, tz)
+  const remaining = eventsOn(events.data, windDown ? addDays(today, 1) : today, tz)
     .filter(e => e.allDay || Date.parse(e.endAt) > now.getTime())
     .sort((a, b) => Number(a.allDay) - Number(b.allDay));
   const tomorrow = wall ? [] : eventsOn(events.data, addDays(today, 1), tz);
@@ -24,7 +27,7 @@ export default function CalendarWidget({ variant, readOnly }: PluginWidgetProps)
   return (
     <section className="panel px-4 py-3" data-testid="section-today-events">
       <div className="mb-1 flex items-center justify-between gap-2">
-        <h2 className="eyebrow">Today together</h2>
+        <h2 className="eyebrow">{windDown ? "Tomorrow together" : "Today together"}</h2>
         {!readOnly && !wall && (
           <Link href="/calendar" className="inline-flex items-center gap-1 py-1 text-sm font-semibold text-primary hover:underline" data-testid="link-calendar-more">
             Week <ArrowRight className="h-4 w-4" />
@@ -37,11 +40,11 @@ export default function CalendarWidget({ variant, readOnly }: PluginWidgetProps)
         <ErrorState message="Events could not be loaded." onRetry={() => events.refetch()} />
       ) : (
         <>
-          {remaining.length === 0 && <p className="py-1 text-base text-muted-foreground">Nothing else today.</p>}
+          {remaining.length === 0 && <p className="py-1 text-base text-muted-foreground">{windDown ? "Nothing scheduled tomorrow." : "Nothing else today."}</p>}
           <ul className="divide-y divide-border">
             {remaining.slice(0, PREVIEW_LIMIT).map(e => {
               const member = members.find(m => m.id === e.memberId);
-              const ongoing = !e.allDay && Date.parse(e.startAt) <= now.getTime();
+              const ongoing = !windDown && !e.allDay && Date.parse(e.startAt) <= now.getTime();
               const title = member ? `${member.name} · ${e.title}` : e.title;
               return (
                 <li key={e.id} className="flex items-center gap-2 py-2" data-testid={`row-event-${e.id}`}>
@@ -56,7 +59,7 @@ export default function CalendarWidget({ variant, readOnly }: PluginWidgetProps)
           </ul>
           {(extra > 0 || tomorrow.length > 0) && (
             <p className="mt-1 flex flex-wrap justify-between gap-2 text-sm text-muted-foreground">
-              {extra > 0 && <span>+{extra} more today</span>}
+              {extra > 0 && <span>+{extra} more {windDown ? "tomorrow" : "today"}</span>}
               {tomorrow.length > 0 && <span>Tomorrow · {tomorrow.length} {tomorrow.length === 1 ? "event" : "events"}</span>}
             </p>
           )}

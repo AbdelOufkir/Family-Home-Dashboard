@@ -9,6 +9,7 @@ import { Connections } from "@/components/settings/connections";
 
 const JUMP = [
   { id: "household", label: "Household" },
+  { id: "routines", label: "Daily modes" },
   { id: "themes", label: "Wall themes" },
   { id: "modules", label: "Modules" },
   { id: "connections", label: "Connections" },

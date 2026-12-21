@@ -1,3 +1,5 @@
+import { useRoutine } from "@/components/wall-routine";
+import { wallOrder } from "@/lib/wall-routines";
 import { Suspense } from "react";
 import { AlertTriangle, PackageOpen } from "lucide-react";
 import { Link } from "wouter";
@@ -26,6 +28,7 @@ function WidgetSkeleton() {
 }
 
 export function PluginHost({ variant, readOnly }: { variant: PluginVariant; readOnly: boolean }) {
+  const { mode } = useRoutine();
   const { active, ids, isLoading, error, refetch } = useActivePlugins();
 
   if (isLoading)
@@ -53,7 +56,7 @@ export function PluginHost({ variant, readOnly }: { variant: PluginVariant; read
         const R = PLUGIN_REGISTRY[p.id];
         const Widget = R.component;
         return (
-          <div key={p.id} className={cn("rise min-w-0", R.span[variant])} style={{ animationDelay: `${i * 60}ms` }} data-testid={`plugin-${p.id}`}>
+          <div key={p.id} className={cn("rise min-w-0", R.span[variant])} style={{ order: variant === "display" ? wallOrder(mode, p.id) : undefined, animationDelay: `${i * 60}ms` }} data-testid={`plugin-${p.id}`}>
             <ErrorBoundary FallbackComponent={WidgetFallback} resetKey={p.version}>
               <Suspense fallback={<WidgetSkeleton />}>
                 <Widget plugin={p} variant={variant} readOnly={readOnly} activeIds={ids} />
