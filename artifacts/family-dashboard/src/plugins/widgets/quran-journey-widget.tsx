@@ -20,7 +20,7 @@ async function request<T>(path: string, method = "GET", body?: unknown): Promise
 const progressKey = ["quran-journey","progress"];
 const catalogKey = ["quran-journey","catalog"];
 const chapterKey = (surah:number) => ["quran-journey","chapter",surah];
-function JourneyCard({ journey, goal, readOnly, name }: { journey: Journey; goal: Goal; readOnly: boolean; name: string }) {
+function JourneyCard({ journey, goal, readOnly, name, focused }: { focused: boolean; journey: Journey; goal: Goal; readOnly: boolean; name: string }) {
   const [notice,setNotice] = useState("");
   const [imported,setImported] = useState(false);
   const [hideText,setHideText] = useState(false);
@@ -35,7 +35,7 @@ function JourneyCard({ journey, goal, readOnly, name }: { journey: Journey; goal
   const text = chapter.data?.ayahs.find(a=>a.numberInSurah===next)?.text;
   const milestones = [25,50,75,100];
   const nextMilestone = milestones.find(m=>goal.percent<m);
-  return <article className="qj-card">
+  return <article className="qj-card" data-focused={focused}>
     <div className="qj-card-top">
       <div className="qj-avatar" aria-hidden="true">{journey.name.slice(0,1)}</div>
       <div className="min-w-0 flex-1"><h3 className="qj-name">{journey.name}</h3><div className="qj-subtitle">{name}</div></div>
@@ -83,17 +83,28 @@ export default function QuranJourneyWidget({variant,readOnly}:PluginWidgetProps)
   const [paused,setPaused]=useState(false);
   const all=(progress.data??[]).flatMap(j=>j.goals.map(g=>({journey:j,goal:g})));
   const active=all.filter(x=>!x.goal.fullSurahVerified);
-  const slides=active.length?active:all;
+  const wall = variant === "display";
+  const slides = wall && active.length ? active : all;
   useEffect(()=>{if(variant!=="display"||paused||slides.length<=1)return; const timer=setInterval(()=>setIndex(i=>(i+1)%slides.length),25000); return()=>clearInterval(timer);},[variant,paused,slides.length]);
-  const current=slides[index%Math.max(1,slides.length)];
-  const cards=variant==="display"?(current?[current]:[]):all;
+  const focus = index % Math.max(1, slides.length);
+  const current = slides[focus];
+  // Keep each pair in place while the spotlight and rewards rotate.
+  const start = focus - focus % 2;
+  const cards = wall ? slides.slice(start, start + 2) : slides;
   if(variant==="display"&&!progress.isLoading&&!progress.isError&&!all.length)return null;
   return <section className={"panel qj-panel "+(variant==="display"?"qj-wall":"")} data-testid="quran-journey">
     <header className="qj-header"><BookOpen size={32}/><div className="flex-1"><div className="eyebrow">Quran Journey · رحلة القرآن</div><h2 className="font-display text-3xl">One ayah at a time</h2><p className="qj-subtitle">For the sake of Allah, small steps every day.</p></div><div className="qj-family"><strong>{all.filter(x=>x.goal.fullSurahVerified).length}</strong><span>surahs completed together</span></div></header>
     {!readOnly&&<GoalForm catalog={catalog.data??[]}/>}
-    {progress.isError?<p role="alert">Progress could not be loaded. <button onClick={()=>progress.refetch()}>Retry</button></p>:progress.isLoading?<p>Loading your journey…</p>:!all.length?<p>Assign a surah to begin your Quran journey.</p>:<div className="qj-grid">{cards.map(({journey,goal})=><JourneyCard key={journey.memberId+":"+goal.surah} journey={journey} goal={goal} readOnly={readOnly} name={catalog.data?.find(s=>s.number===goal.surah)?.englishName??"Surah "+goal.surah}/>)}</div>}
+    {slides.length > 1 && (
+      <div className="qj-rotation">
+        <button type="button" onClick={()=>setIndex((focus+slides.length-1)%slides.length)} aria-label="Previous journey">‹</button>
+        <span>{current?.journey.name} · {focus+1} / {slides.length}</span>
+        {wall && <button type="button" onClick={()=>setPaused(p=>!p)}>{paused?"Resume":"Pause"}</button>}
+        <button type="button" onClick={()=>setIndex((focus+1)%slides.length)} aria-label="Next journey">›</button>
+      </div>
+    )}
+    {progress.isError?<p role="alert">Progress could not be loaded. <button onClick={()=>progress.refetch()}>Retry</button></p>:progress.isLoading?<p>Loading your journey…</p>:!all.length?<p>Assign a surah to begin your Quran journey.</p>:<div className="qj-grid">{cards.map(({journey,goal})=><JourneyCard focused={goal===current?.goal} key={journey.memberId+":"+goal.surah} journey={journey} goal={goal} readOnly={readOnly} name={catalog.data?.find(s=>s.number===goal.surah)?.englishName??"Surah "+goal.surah}/>)}</div>}
     {!progress.isError&&<QuranAchievements journeys={variant==="display"?(current?[current.journey]:[]):progress.data??[]} compact={variant==="display"}/>}
     {!progress.isError&&<RewardsShop journeys={variant==="display"?(current?[current.journey]:[]):progress.data??[]} readOnly={readOnly||variant==="display"}/>}
-    {variant==="display"&&slides.length>1&&<div className="qj-rotation"><button onClick={()=>setIndex(i=>(i+slides.length-1)%slides.length)} aria-label="Previous journey">‹</button><span>{index%slides.length+1} / {slides.length}</span><button onClick={()=>setPaused(p=>!p)}>{paused?"Resume":"Pause"}</button><button onClick={()=>setIndex(i=>(i+1)%slides.length)} aria-label="Next journey">›</button></div>}
   </section>;
 }

@@ -26,3 +26,46 @@
 @media(max-width:480px){.qj-header{flex-wrap:wrap}.qj-family{display:flex;align-items:center;max-width:none;gap:.5rem}.qj-card{padding:.85rem}}
 
 .qa-section{display:grid;gap:1rem;border-top:1px solid hsl(var(--border));padding-top:1.2rem}.qa-section header>svg,.qa-stats svg{color:hsl(var(--primary))}.qa-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem}.qa-stats>div{display:grid;justify-items:center;text-align:center;gap:.3rem;padding:.8rem .35rem;border-radius:1rem;background:hsl(var(--primary)/.07)}.qa-stats strong{font-size:1.3rem}.qa-stats span{font-size:.8rem;color:hsl(var(--muted-foreground))}.qa-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:.65rem}.qa-badge{display:grid;gap:.45rem;justify-items:center;text-align:center;border:1px solid hsl(var(--border));border-radius:1rem;padding:1rem .65rem}.qa-earned{border-color:hsl(var(--primary)/.5);background:hsl(var(--primary)/.05)}.qa-medal{position:relative;display:grid;place-items:center;width:3.5rem;height:3.5rem;border-radius:50%;background:hsl(var(--muted));color:hsl(var(--muted-foreground))}.qa-earned .qa-medal{background:hsl(var(--primary)/.15);color:hsl(var(--primary));box-shadow:0 0 0 3px hsl(var(--primary)/.15)}.qa-mark{position:absolute;bottom:0;right:0;background:hsl(var(--card));border-radius:50%}.qa-badge .qj-track{width:100%;height:.4rem}.qj-wall .qa-badge strong{font-size:1.15rem}
+
+
+@media (orientation: portrait) and (min-width: 600px) {
+  [data-testid="page-display"] > .grid > [data-testid="plugin-quran-journey"] {
+    grid-column: 1 / -1;
+  }
+}
+
+.qj-panel {
+  container-type: inline-size;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.qj-grid { align-items: start; }
+.qj-panel:not(.qj-wall) .qj-rotation { display: none; }
+.qj-wall .qj-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.qj-wall .qj-card:only-child { grid-column: 1 / -1; }
+.qj-wall .qj-card[data-focused="true"]:not(:only-child) {
+  border-color: hsl(var(--primary));
+  box-shadow: 0 0 0 1px hsl(var(--primary));
+}
+.qj-wall .qj-card:not(:only-child) {
+  gap: .65rem;
+  padding: .85rem;
+}
+.qj-wall .qj-card:not(:only-child) .qj-arabic { font-size: clamp(1.8rem, 3.6cqi, 3rem); }
+.qj-wall .qj-card:not(:only-child) .qj-ayah { padding: .65rem; }
+.qj-card-top, .qj-milestones, .qj-rotation { flex-wrap: wrap; }
+.qj-card-top > .flex-1 { min-width: 5rem; }
+.qj-card { grid-template-columns: minmax(0, 1fr); }
+
+@container (min-width: 30rem) and (max-width: 45rem) {
+  .qj-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .qj-card .qj-avatar { display: none; }
+  .qj-card .qj-milestones { gap: .25rem; }
+  .qj-card .qj-milestones svg { display: none; }
+}
+@container (width < 30rem) {
+  .qj-panel:not(.qj-wall) .qj-rotation { display: flex; }
+  .qj-wall .qj-grid { grid-template-columns: minmax(0, 1fr); }
+  .qj-card[data-focused="false"] { display: none; }
+  .qj-header { flex-wrap: wrap; }
+}
