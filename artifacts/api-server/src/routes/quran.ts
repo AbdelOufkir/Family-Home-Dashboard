@@ -10,7 +10,8 @@ const memberParams = z.object({ memberId: positive });
 const goalParams = memberParams.extend({ surah: positive.max(114) });
 const ayahParams = goalParams.extend({ ayah: positive.max(286) });
 const scoring = z.object({ ayahXp: z.number().int().min(0).max(10000), completionXpPerAyah: z.number().int().min(0).max(10000) }).strict();
-const goalBody = z.object({ dailyTarget: z.number().int().min(1).max(286), scoring: scoring.optional() }).strict();
+const assignment = z.object({ startAyah: z.number().int().positive(), endAyah: z.number().int().positive() }).strict();
+const goalBody = z.object({ assignment: assignment.optional(), dailyTarget: z.number().int().min(1).max(286), scoring: scoring.optional() }).strict();
 const verifyBody = z.object({ previouslyMemorized: z.boolean().default(false) }).strict();
 const handle = (fn: (req: Request, res: Response) => Promise<void>) => async (req: Request, res: Response, next: NextFunction) => {
   try { await fn(req, res); }
@@ -44,7 +45,7 @@ router.get("/members/:memberId", handle(async (req, res) => {
 router.put("/members/:memberId/goals/:surah", handle(async (req, res) => {
   const { memberId, surah } = goalParams.parse(req.params);
   const body = goalBody.parse(req.body);
-  res.json(await saveQuranGoal(req.householdId, memberId, surah, body.dailyTarget, body.scoring));
+  res.json(await saveQuranGoal(req.householdId, memberId, surah, body.dailyTarget, body.scoring, body.assignment));
 }));
 router.post("/members/:memberId/goals/:surah/ayat/:ayah/verify", handle(async (req, res) => {
   const { memberId, surah, ayah } = ayahParams.parse(req.params);

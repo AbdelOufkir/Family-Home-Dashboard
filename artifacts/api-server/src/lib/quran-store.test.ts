@@ -24,5 +24,21 @@ test("persists weighted progress and isolates household records",async()=>{
     assert.equal(progress.lifetimeXp,75);
     assert.equal(progress.spendableXp,75);
     assert.equal(progress.goals.find(g=>g.surah===113)?.fullSurahVerified,true);
+
+    const assign = (startAyah:number, endAyah:number) =>
+      saveQuranGoal(householdId, member.id, 78, 1, undefined, { startAyah, endAyah });
+    const read = async () => (await getQuranProgress(householdId, member.id)).goals.find(g=>g.surah===78);
+    await assign(5,6);
+    assert.deepEqual((await read())?.nextAyat,[5]);
+    await assert.rejects(verifyQuranAyah(householdId, member.id, 78, 4), QuranConflict);
+    await assert.rejects(verifyQuranAyah(householdId, member.id, 78, 7), QuranConflict);
+    for (const ayah of [5,6]) await verifyQuranAyah(householdId, member.id, 78, ayah);
+    assert.equal((await read())?.assignmentComplete,true);
+    await assert.rejects(verifyFullSurah(householdId, member.id, 78), QuranConflict);
+    await assign(6,8);
+    assert.deepEqual((await read())?.nextAyat,[7]);
+    assert.equal((await read())?.assignmentMemorized,1);
+    assert.equal((await verifyQuranAyah(householdId,member.id,78,6)).awardedXp,0);
+    assert.equal((await getQuranProgress(householdId, member.id)).lifetimeXp,95);
   } finally { await db.delete(members).where(eq(members.id,member.id)); }
 });

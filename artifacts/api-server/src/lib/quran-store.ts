@@ -1,6 +1,6 @@
 import { db, members, quranGoals, quranAyahProgress, quranSurahProgress, xpTransactions } from "@workspace/db";
 import { and, eq, sql } from "drizzle-orm";
-import { ayahCount, summarizeProgress, verificationAward, completionAward, defaultScoring, type Scoring } from "./quran-progress";
+import { ayahCount, summarizeProgress, summarizeAssignment, type AssignmentRange, verificationAward, completionAward, defaultScoring, type Scoring } from "./quran-progress";
 
 import { getHousehold } from "./household";
 import { quranAchievements } from "./quran-achievements";
@@ -14,17 +14,18 @@ const scope = (householdId: string, memberId: number, surah: number) => ({
   completion: and(eq(quranSurahProgress.householdId, householdId), eq(quranSurahProgress.memberId, memberId), eq(quranSurahProgress.surah, surah)),
 });
 
-export async function saveQuranGoal(householdId: string, memberId: number, surah: number, dailyTarget: number, scoring: Scoring = defaultScoring) {
-  summarizeProgress(surah, [], dailyTarget);
+export async function saveQuranGoal(householdId: string, memberId: number, surah: number, dailyTarget: number, scoring: Scoring = defaultScoring, range?: AssignmentRange) {
+  const assignment = range ?? { startAyah: 1, endAyah: ayahCount(surah) };
+  summarizeAssignment(surah, [], dailyTarget, assignment);
   verificationAward(surah, 1, [], scoring);
   completionAward(surah, [], false, scoring);
   return db.transaction(async tx => {
     const [member] = await tx.select().from(members).where(and(eq(members.householdId, householdId), eq(members.id, memberId)));
     if (!member) throw new QuranNotFound("Family member not found");
-    const values = { householdId, memberId, surah, dailyTarget, ...scoring };
+    const values = { householdId, memberId, surah, dailyTarget, ...scoring, ...assignment };
     await tx.insert(quranGoals).values(values).onConflictDoUpdate({
       target: [quranGoals.householdId, quranGoals.memberId, quranGoals.surah],
-      set: { dailyTarget, ...scoring },
+      set: { dailyTarget, ...scoring, ...assignment },
     });
     return values;
   });
@@ -36,6 +37,9 @@ export async function verifyQuranAyah(householdId: string, memberId: number, sur
   return db.transaction(async tx => {
     const [goal] = await tx.select().from(quranGoals).where(where.goal);
     if (!goal) throw new QuranNotFound("Quran goal not found");
+    if (ayah < (goal.startAyah ?? 1) || ayah > (goal.endAyah ?? ayahCount(surah))) {
+      throw new QuranConflict("This ayah is outside the current assignment. Refresh the journey.");
+    }
     const now = Date.now();
     const inserted = await tx.insert(quranAyahProgress).values({ householdId, memberId, surah, ayah, verifiedAt: now }).onConflictDoNothing().returning({ ayah: quranAyahProgress.ayah });
     if (!inserted.length) return { awardedXp: 0, alreadyVerified: true };
@@ -75,6 +79,9 @@ export async function getQuranProgress(householdId: string, memberId: number) {
   const achievements = quranAchievements({ayat:ayat.length,surahs:completed.length,activity:activity.map(a=>a.createdAt),timezone});
   return { memberId, ...balance, achievements, goals: goals.map(goal => {
     const verifiedAyat = ayat.filter(a => a.surah === goal.surah).map(a => a.ayah).sort((a,b)=>a-b);
-    return { ...goal, ...summarizeProgress(goal.surah, verifiedAyat, goal.dailyTarget), verifiedAyat, fullSurahVerified: completed.some(c => c.surah === goal.surah) };
+    return { ...goal, ...summarizeAssignment(goal.surah, verifiedAyat, goal.dailyTarget, {
+      startAyah: goal.startAyah ?? 1,
+      endAyah: goal.endAyah ?? ayahCount(goal.surah),
+    }), verifiedAyat, fullSurahVerified: completed.some(c => c.surah === goal.surah) };
   }) };
 }
