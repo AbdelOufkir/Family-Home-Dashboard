@@ -37,3 +37,24 @@ export function completionAward(surah: number, verified: readonly number[], alre
   const progress = summarizeProgress(surah, verified, 1);
   return progress.complete && !alreadyAwarded ? progress.total * rate : 0;
 }
+
+
+export type AssignmentRange = { startAyah: number; endAyah: number };
+
+export function summarizeAssignment(surah: number, verified: readonly number[], target: number, range: AssignmentRange) {
+  const progress = summarizeProgress(surah, verified, target);
+  const start = checkedAyah(range.startAyah, progress.total);
+  const end = checkedAyah(range.endAyah, progress.total);
+  if (end < start) throw new RangeError("End ayah precedes start ayah");
+  const known = new Set(verified);
+  const size = end - start + 1;
+  const remaining = Array.from({ length: size }, (_, i) => start + i).filter(a => !known.has(a));
+  return {
+    ...progress,
+    startAyah: start,
+    endAyah: end,
+    assignmentMemorized: size - remaining.length,
+    assignmentComplete: remaining.length === 0,
+    nextAyat: remaining.slice(0, target),
+  };
+}

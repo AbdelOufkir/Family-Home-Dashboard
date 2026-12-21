@@ -8,6 +8,8 @@ export const quranGoals = sqliteTable("quran_goals", {
   dailyTarget: integer("daily_target").notNull().default(1),
   ayahXp: integer("ayah_xp").notNull().default(10),
   completionXpPerAyah: integer("completion_xp_per_ayah").notNull().default(5),
+  startAyah: integer("start_ayah"),
+  endAyah: integer("end_ayah"),
 }, t => [uniqueIndex("quran_goals_key").on(t.householdId, t.memberId, t.surah)]);
 
 export const quranAyahProgress = sqliteTable("quran_ayah_progress", {
