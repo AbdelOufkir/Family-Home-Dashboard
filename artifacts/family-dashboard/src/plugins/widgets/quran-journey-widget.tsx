@@ -21,11 +21,12 @@ const chapterKey = (surah:number) => ["quran-journey","chapter",surah];
 function JourneyCard({ journey, goal, readOnly, name }: { journey: Journey; goal: Goal; readOnly: boolean; name: string }) {
   const [notice,setNotice] = useState("");
   const [imported,setImported] = useState(false);
+  const [hideText,setHideText] = useState(false);
   const qc = useQueryClient();
   const chapter = useQuery({queryKey:chapterKey(goal.surah),queryFn:()=>request<Chapter>("/surahs/"+goal.surah),staleTime:86400000});
   const verify = useMutation({
     mutationFn: (ayah: number | null) => request<{awardedXp:number;alreadyVerified:boolean}>("/members/"+journey.memberId+"/goals/"+goal.surah+(ayah === null ? "/verify" : "/ayat/"+ayah+"/verify"),"POST",ayah === null ? {} : {previouslyMemorized:imported}),
-    onSuccess: async result => { setNotice(result.alreadyVerified ? "Already verified" : result.awardedXp ? "MashaAllah! +" + result.awardedXp + " XP" : "Progress saved. MashaAllah!"); await qc.invalidateQueries({queryKey:progressKey}); },
+    onSuccess: async result => { setImported(false); setHideText(false); setNotice(result.alreadyVerified ? "Already verified" : result.awardedXp ? "MashaAllah! +" + result.awardedXp + " XP" : "Progress saved. MashaAllah!"); await qc.invalidateQueries({queryKey:progressKey}); },
     onError: err=>setNotice(err.message),
   });
   const next = goal.nextAyat[0];
@@ -46,9 +47,9 @@ function JourneyCard({ journey, goal, readOnly, name }: { journey: Journey; goal
     </div>
     {goal.fullSurahVerified ? <div className="qj-ayah"><Sparkles className="mx-auto"/><strong>MashaAllah — surah completed!</strong><p>Keep it fresh with regular revision.</p></div> : goal.complete ? <div className="qj-ayah"><strong>Ready for the full-surah recitation!</strong>{!readOnly&&<button className="qj-button" disabled={verify.isPending} onClick={()=>verify.mutate(null)}>Verify full surah</button>}</div> : <div className="qj-ayah">
       <div className="qj-kicker">Up next · Ayah {next}</div>
-      {text?<p lang="ar" dir="rtl" className="qj-arabic">{text}</p>:<p className="qj-subtitle">{chapter.isError?"Quran text temporarily unavailable.": "Loading ayah…"}</p>}
+      {text?<p lang={hideText?undefined:"ar"} dir={hideText?"ltr":"rtl"} className={hideText?"qj-subtitle":"qj-arabic"}>{hideText?"Recite from memory, then reveal to check.":text}</p>:<p className="qj-subtitle">{chapter.isError?"Quran text temporarily unavailable.": "Loading ayah…"}</p>}
       <p className="qj-subtitle">{nextMilestone? "Next milestone: "+nextMilestone+"% · ":""}Target: {goal.dailyTarget} ayat/day</p>
-      {!readOnly&&<><label className="qj-subtitle flex items-center justify-center gap-2"><input type="checkbox" checked={imported} onChange={e=>setImported(e.target.checked)}/>Already memorized (no ayah XP)</label><button className="qj-button" disabled={verify.isPending||next===undefined} onClick={()=>next!==undefined&&verify.mutate(next)}>Verify ayah {next}</button></>}
+      {!readOnly&&<><button type="button" className="qj-subtitle underline" onClick={()=>setHideText(v=>!v)}>{hideText?"Reveal ayah":"Practice from memory"}</button><label className="qj-subtitle flex items-center justify-center gap-2"><input type="checkbox" checked={imported} onChange={e=>setImported(e.target.checked)}/>Already memorized (no ayah XP)</label><button className="qj-button" disabled={verify.isPending||next===undefined} onClick={()=>next!==undefined&&verify.mutate(next)}>Verify ayah {next}</button></>}
     </div>}
     {notice&&<p role="status" className="qj-notice">{notice}</p>}
   </article>;
@@ -58,12 +59,16 @@ function GoalForm({ catalog }: { catalog: Catalog }) {
   const [member,setMember]=useState("");
   const [surah,setSurah]=useState("");
   const [target,setTarget]=useState(1);
+  const [ayahXp,setAyahXp]=useState(10);
+  const [completionXp,setCompletionXp]=useState(5);
   const qc=useQueryClient();
-  const save=useMutation({mutationFn:()=>request("/members/"+member+"/goals/"+surah,"PUT",{dailyTarget:target}),onSuccess:()=>qc.invalidateQueries({queryKey:progressKey})});
+  const save=useMutation({mutationFn:()=>request("/members/"+member+"/goals/"+surah,"PUT",{dailyTarget:target,scoring:{ayahXp,completionXpPerAyah:completionXp}}),onSuccess:()=>qc.invalidateQueries({queryKey:progressKey})});
   return <form className="qj-form" onSubmit={e=>{e.preventDefault();save.mutate();}}>
     <label>Family member<select required value={member} onChange={e=>setMember(e.target.value)}><option value="">Choose member</option>{members.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
     <label>Surah<select required value={surah} onChange={e=>setSurah(e.target.value)}><option value="">Choose surah</option>{catalog.map(s=><option key={s.number} value={s.number}>{s.number}. {s.englishName} ({s.numberOfAyahs})</option>)}</select></label>
     <label>Ayat per day<input type="number" min={1} max={286} required value={target} onChange={e=>setTarget(Number(e.target.value))}/></label>
+    <label>XP per ayah<input type="number" min={0} max={10000} required value={ayahXp} onChange={e=>setAyahXp(Number(e.target.value))}/></label>
+    <label>Completion XP per ayah<input type="number" min={0} max={10000} required value={completionXp} onChange={e=>setCompletionXp(Number(e.target.value))}/></label>
     <button className="qj-button" disabled={save.isPending||!member||!surah}>Save goal</button>
     {save.isError&&<p role="alert">{save.error.message}</p>}
     {save.isSuccess&&<p role="status">Goal saved.</p>}

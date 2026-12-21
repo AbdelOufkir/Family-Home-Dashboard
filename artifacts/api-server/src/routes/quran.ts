@@ -35,7 +35,7 @@ router.get("/progress", handle(async (req, res) => {
   const rows = await db.selectDistinct({ memberId: members.id, name: members.name, color: members.color }).from(quranGoals)
     .innerJoin(members, and(eq(members.id, quranGoals.memberId), eq(members.householdId, quranGoals.householdId)))
     .where(eq(quranGoals.householdId, req.householdId));
-  res.json(await Promise.all(rows.map(async row => ({ ...row, ...await getQuranProgress(req.householdId, row.memberId) }))));
+  res.json(await Promise.all(rows.map(async row => ({ name: row.name, color: row.color, ...await getQuranProgress(req.householdId, row.memberId) }))));
 }));
 router.get("/members/:memberId", handle(async (req, res) => {
   const { memberId } = memberParams.parse(req.params);
