@@ -2,6 +2,9 @@ import { db, members, quranGoals, quranAyahProgress, quranSurahProgress, xpTrans
 import { and, eq, sql } from "drizzle-orm";
 import { ayahCount, summarizeProgress, verificationAward, completionAward, defaultScoring, type Scoring } from "./quran-progress";
 
+import { getHousehold } from "./household";
+import { quranAchievements } from "./quran-achievements";
+
 export class QuranNotFound extends Error {}
 export class QuranConflict extends Error {}
 
@@ -67,7 +70,10 @@ export async function getQuranProgress(householdId: string, memberId: number) {
   const ayat = await db.select().from(quranAyahProgress).where(and(eq(quranAyahProgress.householdId, householdId), eq(quranAyahProgress.memberId, memberId)));
   const completed = await db.select().from(quranSurahProgress).where(and(eq(quranSurahProgress.householdId, householdId), eq(quranSurahProgress.memberId, memberId)));
   const [balance] = await db.select({ lifetimeXp: sql<number>`coalesce(sum(case when ${xpTransactions.points} > 0 then ${xpTransactions.points} else 0 end), 0)`, spendableXp: sql<number>`coalesce(sum(${xpTransactions.points}), 0)` }).from(xpTransactions).where(and(eq(xpTransactions.householdId, householdId), eq(xpTransactions.memberId, memberId)));
-  return { memberId, ...balance, goals: goals.map(goal => {
+  const { timezone } = await getHousehold(householdId);
+  const activity = await db.select({createdAt:xpTransactions.createdAt}).from(xpTransactions).where(and(eq(xpTransactions.householdId,householdId),eq(xpTransactions.memberId,memberId),sql`${xpTransactions.eventKey} like 'quran:ayah:%' and ${xpTransactions.points} > 0`));
+  const achievements = quranAchievements({ayat:ayat.length,surahs:completed.length,activity:activity.map(a=>a.createdAt),timezone});
+  return { memberId, ...balance, achievements, goals: goals.map(goal => {
     const verifiedAyat = ayat.filter(a => a.surah === goal.surah).map(a => a.ayah).sort((a,b)=>a-b);
     return { ...goal, ...summarizeProgress(goal.surah, verifiedAyat, goal.dailyTarget), verifiedAyat, fullSurahVerified: completed.some(c => c.surah === goal.surah) };
   }) };
