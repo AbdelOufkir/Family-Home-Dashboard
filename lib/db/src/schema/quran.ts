@@ -1,0 +1,34 @@
+import { sqliteTable, integer, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { members } from "./members";
+
+export const quranGoals = sqliteTable("quran_goals", {
+  householdId: text("household_id").notNull(),
+  memberId: integer("member_id").notNull().references(() => members.id, { onDelete: "cascade" }),
+  surah: integer("surah").notNull(),
+  dailyTarget: integer("daily_target").notNull().default(1),
+  ayahXp: integer("ayah_xp").notNull().default(10),
+  completionXpPerAyah: integer("completion_xp_per_ayah").notNull().default(5),
+}, t => [uniqueIndex("quran_goals_key").on(t.householdId, t.memberId, t.surah)]);
+
+export const quranAyahProgress = sqliteTable("quran_ayah_progress", {
+  householdId: text("household_id").notNull(),
+  memberId: integer("member_id").notNull().references(() => members.id, { onDelete: "cascade" }),
+  surah: integer("surah").notNull(),
+  ayah: integer("ayah").notNull(),
+  verifiedAt: integer("verified_at").notNull(),
+}, t => [uniqueIndex("quran_ayah_progress_key").on(t.householdId, t.memberId, t.surah, t.ayah)]);
+
+export const quranSurahProgress = sqliteTable("quran_surah_progress", {
+  householdId: text("household_id").notNull(),
+  memberId: integer("member_id").notNull().references(() => members.id, { onDelete: "cascade" }),
+  surah: integer("surah").notNull(),
+  verifiedAt: integer("verified_at").notNull(),
+}, t => [uniqueIndex("quran_surah_progress_key").on(t.householdId, t.memberId, t.surah)]);
+
+export const xpTransactions = sqliteTable("xp_transactions", {
+  householdId: text("household_id").notNull(),
+  memberId: integer("member_id").notNull().references(() => members.id, { onDelete: "cascade" }),
+  eventKey: text("event_key").notNull(),
+  points: integer("points").notNull(),
+  createdAt: integer("created_at").notNull(),
+}, t => [uniqueIndex("xp_transactions_key").on(t.householdId, t.memberId, t.eventKey)]);

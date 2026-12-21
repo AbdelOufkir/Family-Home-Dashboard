@@ -1,3 +1,5 @@
+import rewardsRouter from "./rewards";
+import quranRouter from "./quran";
 import homeworkInbox from "./homework-inbox";
 import { Router, type IRouter } from "express";
 import announcementRouter from "./announcement";
@@ -19,6 +21,8 @@ router.use(authRouter);
 router.use(householdScope);
 router.use("/integrations/homework-inbox", homeworkInbox);
 router.use(announcementRouter);
+router.use("/quran", quranRouter);
+router.use("/rewards", rewardsRouter);
 router.use(pluginsRouter);
 router.use(googleRouter);
 router.use(classroomRouter);
