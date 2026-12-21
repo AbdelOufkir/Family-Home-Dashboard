@@ -5,6 +5,7 @@ import { basePath } from "@/lib/base";
 import { useMembersQ } from "@/hooks/use-family";
 import type { PluginWidgetProps } from "../types";
 import "./quran-journey.css";
+import { RewardsShop } from "./rewards-shop";
 
 type Goal = { surah: number; total: number; memorized: number; percent: number; dailyTarget: number; nextAyat: number[]; verifiedAyat: number[]; fullSurahVerified: boolean; complete: boolean };
 type Journey = { memberId: number; name: string; lifetimeXp: number; spendableXp: number; goals: Goal[] };
@@ -90,6 +91,7 @@ export default function QuranJourneyWidget({variant,readOnly}:PluginWidgetProps)
     <header className="qj-header"><BookOpen size={32}/><div className="flex-1"><div className="eyebrow">Quran Journey · رحلة القرآن</div><h2 className="font-display text-3xl">One ayah at a time</h2><p className="qj-subtitle">For the sake of Allah, small steps every day.</p></div><div className="qj-family"><strong>{all.filter(x=>x.goal.fullSurahVerified).length}</strong><span>surahs completed together</span></div></header>
     {!readOnly&&<GoalForm catalog={catalog.data??[]}/>}
     {progress.isError?<p role="alert">Progress could not be loaded. <button onClick={()=>progress.refetch()}>Retry</button></p>:progress.isLoading?<p>Loading your journey…</p>:!all.length?<p>Assign a surah to begin your Quran journey.</p>:<div className="qj-grid">{cards.map(({journey,goal})=><JourneyCard key={journey.memberId+":"+goal.surah} journey={journey} goal={goal} readOnly={readOnly} name={catalog.data?.find(s=>s.number===goal.surah)?.englishName??"Surah "+goal.surah}/>)}</div>}
+    {!progress.isError&&<RewardsShop journeys={variant==="display"?(current?[current.journey]:[]):progress.data??[]} readOnly={readOnly||variant==="display"}/>}
     {variant==="display"&&slides.length>1&&<div className="qj-rotation"><button onClick={()=>setIndex(i=>(i+slides.length-1)%slides.length)} aria-label="Previous journey">‹</button><span>{index%slides.length+1} / {slides.length}</span><button onClick={()=>setPaused(p=>!p)}>{paused?"Resume":"Pause"}</button><button onClick={()=>setIndex(i=>(i+1)%slides.length)} aria-label="Next journey">›</button></div>}
   </section>;
 }
