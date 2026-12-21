@@ -1,4 +1,4 @@
-import { useWallStyle } from "./daily-theme";
+import { DayLabel, useWallStyle } from "./daily-theme";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { BookOpen, Moon } from "lucide-react";
@@ -43,7 +43,10 @@ export function HomeworkFocus({ open, members, now, tz, activeIds }: Props) {
       <header className="flex items-center justify-between gap-2">
         <div>
           <p className="flex items-center gap-2 font-semibold text-primary"><BookOpen size="1.2em" /> {fmtLongDate(now, tz)}</p>
-          <h1 className="font-display">Homework</h1>
+          <div className="flex flex-wrap items-center gap-x-4">
+            <h1 className="font-display">Homework</h1>
+            <DayLabel />
+          </div>
         </div>
         <div className="text-right">
           {activeIds.has("clock") && <div className="font-display tnum">{fmtTime(now, tz)}</div>}

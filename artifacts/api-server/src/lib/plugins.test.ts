@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { db, householdPlugins, households, runMigrations } from "@workspace/db";
-import { defaultSettings } from "./household";
+import { defaultSettings, getHousehold } from "./household";
 import { adhkarConfig, listHouseholdPlugins, pluginDefinitions, prayerConfig, validatePluginUpdate } from "./plugins";
 
 test("prayer settings saved before the Azan existed load with the Azan on for all five", () => {
@@ -78,4 +78,17 @@ test("schoolwork defaults to 4–9 PM and validates custom wall hours and weekda
   assert.deepEqual(config({ focusDays: [1,3] }).focusDays, [1,3]);
   for (const invalid of [{ focusStart: "25:00" }, { focusEnd: "16:00" }, { focusEnd: "09:00" },
     { focusDays: [0,0] }, { focusDays: [] }, { focusDays: [7] }]) assert.throws(() => config(invalid));
+});
+
+test("household wall preferences survive validation and require a complete week", async () => {
+  const { GetSettingsResponse, SaveSettingsBody } = await import("@workspace/api-zod");
+  const prefs = { ...defaultSettings, wallMode: "dark", wallWeek: Array(7).fill("shukr") };
+  assert.deepEqual(GetSettingsResponse.parse(SaveSettingsBody.parse(prefs)), prefs);
+  await runMigrations();
+  await db.insert(households).values({ id: "wall-preferences", preferences: SaveSettingsBody.parse(prefs), onboarded: true });
+  assert.deepEqual(await getHousehold("wall-preferences"), prefs);
+  assert.throws(() => SaveSettingsBody.parse({ ...prefs, wallMode: "other" }));
+  assert.throws(() => SaveSettingsBody.parse({ ...prefs, wallWeek: ["sabr"] }));
+  assert.throws(() => SaveSettingsBody.parse({ ...prefs, wallWeek: Array(7).fill("bad") }));
+  assert.deepEqual(GetSettingsResponse.parse(defaultSettings), defaultSettings);
 });

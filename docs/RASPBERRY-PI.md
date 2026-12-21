@@ -182,8 +182,10 @@ Cloudflare Tunnel) or `.ics` calendar import. Classroom has no equivalent.
 
 ### Wall display appearance
 
-Move the pointer or tap the wall to reveal the theme menu beside Full screen.
-**System** follows the light or dark preference Chromium reports, including changes
-while Sakina is open. If the Pi stays in one theme, System will stay there too.
-**Light** and **Dark** override it for this browser until you select System again.
-The wall preference is separate from the parent dashboard theme.
+In **Settings → Wall themes**, choose Dark (default), Light or System. System follows
+the preference reported by Chromium on the Pi. Assign a design to each day or use
+one all week, then press **Save settings**. The household time zone controls midnight.
+The same design carries through to Homework Focus.
+
+The menu beside Full screen previews light, dark or system locally until reload.
+Select Household to return to the saved setting. The parent dashboard keeps its own theme.

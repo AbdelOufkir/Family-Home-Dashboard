@@ -1,6 +1,7 @@
 import { WallDay, useWallStyle } from "@/components/daily-theme";
+import { safeTz } from "@/lib/time";
 import { dailyTheme } from "@/lib/daily-theme";
-import { useNow, useTz } from "@/hooks/use-family";
+import { useNow, useSettingsQ } from "@/hooks/use-family";
 import { AnnouncementOverlay } from "@/components/announcement";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { Link } from "wouter";
@@ -8,7 +9,7 @@ import { useAuth } from "@/lib/auth";
 import { Maximize, Minimize, X } from "lucide-react";
 import { PluginHost } from "@/plugins/plugin-host";
 import { cn } from "@/lib/utils";
-import { followWallTheme, readWallTheme, wallThemeKey, type WallTheme } from "@/lib/wall-theme";
+import { followWallTheme, resolveWallMode, type WallTheme } from "@/lib/wall-theme";
 import { basePath } from "@/lib/base";
 
 /** Reloads the page when the server reports a new revision (a deploy or a saved change). */
@@ -34,23 +35,26 @@ function useAutoReload(everyMs = 30_000) {
 
 export default function Display() {
   const now = useNow(10000);
-  const tz = useTz();
-  return <WallDay.Provider value={dailyTheme(now, tz)}><WallDisplay /></WallDay.Provider>;
+  const { data } = useSettingsQ();
+  const day = dailyTheme(now, safeTz(data?.timezone), data?.wallWeek);
+  return (
+    <WallDay.Provider value={day}>
+      <WallDisplay saved={resolveWallMode(data?.wallMode)} />
+    </WallDay.Provider>
+  );
 }
 
-function WallDisplay() {
+function WallDisplay({ saved }: { saved: WallTheme }) {
   const wallStyle = useWallStyle();
   const { isSignedIn } = useAuth();
   useAutoReload();
-  const [theme, setTheme] = useState(readWallTheme);
+  const [preview, setPreview] = useState<WallTheme>();
+  const theme = resolveWallMode(saved, preview);
+  useEffect(() => setPreview(undefined), [saved]);
   useLayoutEffect(() => followWallTheme(
     theme, window.matchMedia("(prefers-color-scheme: dark)"), document.documentElement,
   ), [theme]);
 
-  const chooseTheme = (mode: WallTheme) => {
-    setTheme(mode);
-    try { localStorage.setItem(wallThemeKey, mode); } catch { /* Keep the in-memory choice. */ }
-  };
   const [fs, setFs] = useState(!!document.fullscreenElement);
   const [idle, setIdle] = useState(false);
 
@@ -87,10 +91,11 @@ function WallDisplay() {
       <div className={cn("fixed right-5 top-5 z-40 flex max-w-[calc(100vw-2.5rem)] flex-wrap justify-end gap-2 transition-opacity duration-500", idle ? "pointer-events-none opacity-0" : "opacity-100")}>
         {!isSignedIn && <span className={cn(pill, "pointer-events-none text-primary")} data-testid="badge-demo">View only</span>}
         <select aria-label="Wall display theme" data-testid="wall-theme" className={pill}
-          value={theme} onChange={e => chooseTheme(e.target.value as WallTheme)}>
-          <option value="system">System</option>
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
+          value={preview ?? ""} onChange={e => setPreview((e.target.value || undefined) as WallTheme | undefined)}>
+          <option value="">Household · {saved}</option>
+          <option value="system">Preview system</option>
+          <option value="light">Preview light</option>
+          <option value="dark">Preview dark</option>
         </select>
         <button onClick={toggleFs} className={pill} data-testid="button-fullscreen">
           {fs ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}

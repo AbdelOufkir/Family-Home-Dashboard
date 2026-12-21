@@ -89,6 +89,8 @@ export const CompleteOnboardingBody = zod.object({
   "method": zod.enum(['NorthAmerica', 'MuslimWorldLeague', 'Egyptian', 'Karachi', 'UmmAlQura', 'Dubai', 'MoonsightingCommittee']),
   "asr": zod.enum(['Shafi', 'Hanafi']),
   "showHijri": zod.boolean(),
+  "wallMode": zod.enum(['dark', 'light', 'system']).optional(),
+  "wallWeek": zod.array(zod.enum(['niyyah', 'sabr', 'shukr', 'tawakkul', 'rahmah', 'jumuah', 'tafakkur'])).length(7).optional(),
   "demo": zod.boolean()
 }),
   "plugins": zod.array(zod.string()).max(completeOnboardingBodyPluginsMax)
@@ -610,6 +612,8 @@ export const GetSettingsResponse = zod.object({
   "method": zod.enum(['NorthAmerica', 'MuslimWorldLeague', 'Egyptian', 'Karachi', 'UmmAlQura', 'Dubai', 'MoonsightingCommittee']),
   "asr": zod.enum(['Shafi', 'Hanafi']),
   "showHijri": zod.boolean(),
+  "wallMode": zod.enum(['dark', 'light', 'system']).optional(),
+  "wallWeek": zod.array(zod.enum(['niyyah', 'sabr', 'shukr', 'tawakkul', 'rahmah', 'jumuah', 'tafakkur'])).length(7).optional(),
   "demo": zod.boolean()
 })
 
@@ -635,6 +639,8 @@ export const SaveSettingsBody = zod.object({
   "method": zod.enum(['NorthAmerica', 'MuslimWorldLeague', 'Egyptian', 'Karachi', 'UmmAlQura', 'Dubai', 'MoonsightingCommittee']),
   "asr": zod.enum(['Shafi', 'Hanafi']),
   "showHijri": zod.boolean(),
+  "wallMode": zod.enum(['dark', 'light', 'system']).optional(),
+  "wallWeek": zod.array(zod.enum(['niyyah', 'sabr', 'shukr', 'tawakkul', 'rahmah', 'jumuah', 'tafakkur'])).length(7).optional(),
   "demo": zod.boolean()
 })
 
@@ -659,6 +665,8 @@ export const SaveSettingsResponse = zod.object({
   "method": zod.enum(['NorthAmerica', 'MuslimWorldLeague', 'Egyptian', 'Karachi', 'UmmAlQura', 'Dubai', 'MoonsightingCommittee']),
   "asr": zod.enum(['Shafi', 'Hanafi']),
   "showHijri": zod.boolean(),
+  "wallMode": zod.enum(['dark', 'light', 'system']).optional(),
+  "wallWeek": zod.array(zod.enum(['niyyah', 'sabr', 'shukr', 'tawakkul', 'rahmah', 'jumuah', 'tafakkur'])).length(7).optional(),
   "demo": zod.boolean()
 })
 
