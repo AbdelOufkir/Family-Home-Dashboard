@@ -49,8 +49,8 @@ router.put("/members/:memberId/goals/:surah", handle(async (req, res) => {
 }));
 router.put("/members/:memberId/goals/:surah/today", handle(async (req, res) => {
   const { memberId, surah } = goalParams.parse(req.params);
-  const { ayah } = z.object({ ayah: z.number().int().positive().nullable() }).strict().parse(req.body);
-  res.json(await setTodayTarget(req.householdId, memberId, surah, ayah));
+  const { range } = z.object({ range: assignment.nullable() }).strict().parse(req.body);
+  res.json(await setTodayTarget(req.householdId, memberId, surah, range));
 }));
 router.post("/members/:memberId/goals/:surah/ayat/:ayah/verify", handle(async (req, res) => {
   const { memberId, surah, ayah } = ayahParams.parse(req.params);

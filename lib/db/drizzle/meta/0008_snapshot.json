@@ -1036,15 +1036,22 @@
           "notNull": false,
           "autoincrement": false
         },
-        "target_ayah": {
-          "name": "target_ayah",
+        "target_set_at": {
+          "name": "target_set_at",
           "type": "integer",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
         },
-        "target_set_at": {
-          "name": "target_set_at",
+        "target_start": {
+          "name": "target_start",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "target_end": {
+          "name": "target_end",
           "type": "integer",
           "primaryKey": false,
           "notNull": false,
