@@ -1,3 +1,4 @@
+import { useWallStyle } from "./daily-theme";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { BookOpen, Moon } from "lucide-react";
@@ -19,6 +20,7 @@ type Props = {
 };
 
 export function HomeworkFocus({ open, members, now, tz, activeIds }: Props) {
+  const wallStyle = useWallStyle();
   const prayer = activeIds.has("prayer-times");
   const { data: schedule } = usePrayersQ(prayer);
   const { playing } = useAzanState();
@@ -37,7 +39,7 @@ export function HomeworkFocus({ open, members, now, tz, activeIds }: Props) {
   const tasks = focusOrder(open, now, tz).slice(page * 3, page * 3 + 3);
   // Keep the widgets mounted for scheduled audio and put the board below announcements and display controls.
   return createPortal(
-    <section className="homework-focus fixed inset-0 z-[35] flex flex-col bg-background" data-testid="homework-focus">
+    <section className="homework-focus fixed inset-0 z-[35] flex flex-col bg-background" style={wallStyle} data-testid="homework-focus">
       <header className="flex items-center justify-between gap-2">
         <div>
           <p className="flex items-center gap-2 font-semibold text-primary"><BookOpen size="1.2em" /> {fmtLongDate(now, tz)}</p>

@@ -1,3 +1,6 @@
+import { WallDay, useWallStyle } from "@/components/daily-theme";
+import { dailyTheme } from "@/lib/daily-theme";
+import { useNow, useTz } from "@/hooks/use-family";
 import { AnnouncementOverlay } from "@/components/announcement";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { Link } from "wouter";
@@ -30,6 +33,13 @@ function useAutoReload(everyMs = 30_000) {
 }
 
 export default function Display() {
+  const now = useNow(10000);
+  const tz = useTz();
+  return <WallDay.Provider value={dailyTheme(now, tz)}><WallDisplay /></WallDay.Provider>;
+}
+
+function WallDisplay() {
+  const wallStyle = useWallStyle();
   const { isSignedIn } = useAuth();
   useAutoReload();
   const [theme, setTheme] = useState(readWallTheme);
@@ -73,7 +83,7 @@ export default function Display() {
   const pill = "inline-flex items-center gap-2 rounded-full border border-border bg-card/90 px-4 py-2.5 text-sm font-semibold backdrop-blur hover:bg-muted";
 
   return (
-    <div className={cn("min-h-[100dvh] p-6 lg:p-10", idle && "cursor-none")} data-testid="page-display">
+    <div className={cn("min-h-[100dvh] p-6 lg:p-10", idle && "cursor-none")} style={wallStyle} data-testid="page-display">
       <div className={cn("fixed right-5 top-5 z-40 flex max-w-[calc(100vw-2.5rem)] flex-wrap justify-end gap-2 transition-opacity duration-500", idle ? "pointer-events-none opacity-0" : "opacity-100")}>
         {!isSignedIn && <span className={cn(pill, "pointer-events-none text-primary")} data-testid="badge-demo">View only</span>}
         <select aria-label="Wall display theme" data-testid="wall-theme" className={pill}
