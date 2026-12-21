@@ -1,12 +1,7 @@
-export const wallThemeKey = "sakina-wall-theme";
 export type WallTheme = "system" | "light" | "dark";
 
-export function readWallTheme(): WallTheme {
-  try {
-    const saved = localStorage.getItem(wallThemeKey);
-    if (saved === "light" || saved === "dark") return saved;
-  } catch { /* Kiosks may disable storage. */ }
-  return "system";
+export function resolveWallMode(saved?: WallTheme, preview?: WallTheme): WallTheme {
+  return preview ?? saved ?? "dark";
 }
 
 export function followWallTheme(mode: WallTheme, media: MediaQueryList, root: HTMLElement) {

@@ -1,3 +1,4 @@
+import { WallAppearance } from "./wall-appearance";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Loader2, LocateFixed } from "lucide-react";
 import { SettingsAsr, SettingsMethod } from "@workspace/api-client-react";
@@ -144,6 +145,7 @@ export function HouseholdFields({ initial, submitLabel, pending, error, onSubmit
           </div>
         )}
       </div>
+      {showDemoToggle && <WallAppearance settings={s} onChange={patch => setS(old => ({ ...old, ...patch }))} />}
       {error && <p className="text-sm text-destructive" data-testid="text-settings-error">{error}</p>}
       <Button type="submit" disabled={pending} className="w-full sm:w-auto" data-testid="button-save-settings">
         {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : submitLabel}

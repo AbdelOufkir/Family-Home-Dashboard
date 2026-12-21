@@ -19,3 +19,10 @@ test("themes advance at household midnight and wrap after Saturday", () => {
   assert.equal(at("2026-12-20T04:59:59Z"), "tafakkur");
   assert.equal(at("2026-12-20T05:00:00Z"), "niyyah");
 });
+
+test("a custom week can repeat designs and falls back for missing entries", () => {
+  const sunday = new Date("2026-12-20T17:00:00Z");
+  assert.equal(dailyTheme(sunday, "UTC", Array(7).fill("sabr")).id, "sabr");
+  assert.equal(dailyTheme(sunday, "UTC", []).id, "niyyah");
+  assert.equal(dailyTheme(sunday, "UTC", ["unknown"]).id, "niyyah");
+});

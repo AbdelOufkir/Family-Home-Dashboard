@@ -22,7 +22,7 @@ export function HouseholdSection({ initial }: { initial: Settings }) {
         onSuccess: () => {
           invalidate(["settings", "prayers"]);
           qc.invalidateQueries({ queryKey: getGetSessionQueryKey() });
-          toast({ title: "Settings saved", description: "Prayer times will refresh shortly." });
+          toast({ title: "Settings saved", description: "The wall display will pick up your settings automatically." });
         },
         onError: (err) => setError(errMsg(err)),
       },

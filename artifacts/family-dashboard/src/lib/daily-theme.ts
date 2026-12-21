@@ -13,6 +13,9 @@ export const week = [
 
 export type DailyTheme = (typeof week)[number];
 
-export function dailyTheme(now: Date, tz: string): DailyTheme {
-  return week[weekdayOf(dayKey(now, tz))]!;
+export const defaultWeek = week.map(day => day.id);
+
+export function dailyTheme(now: Date, tz: string, schedule: readonly string[] = defaultWeek): DailyTheme {
+  const index = weekdayOf(dayKey(now, tz));
+  return week.find(day => day.id === schedule[index]) ?? week[index]!;
 }

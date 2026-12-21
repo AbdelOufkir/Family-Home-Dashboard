@@ -790,6 +790,13 @@ components:
         method: { type: string, enum: [NorthAmerica, MuslimWorldLeague, Egyptian, Karachi, UmmAlQura, Dubai, MoonsightingCommittee] }
         asr: { type: string, enum: [Shafi, Hanafi] }
         showHijri: { type: boolean }
+        wallMode: { type: string, enum: [dark, light, system] }
+        wallWeek:
+          type: array
+          description: Wall designs in Sunday through Saturday order
+          minItems: 7
+          maxItems: 7
+          items: { type: string, enum: [niyyah, sabr, shukr, tawakkul, rahmah, jumuah, tafakkur] }
         demo: { type: boolean }
     PrayerTime:
       type: object

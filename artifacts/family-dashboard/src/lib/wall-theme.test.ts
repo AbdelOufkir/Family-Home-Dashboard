@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { followWallTheme, readWallTheme } from "./wall-theme";
+import { followWallTheme, resolveWallMode } from "./wall-theme";
 
 function fixture() {
   const media = Object.assign(new EventTarget(), { matches: false });
@@ -18,8 +18,10 @@ function fixture() {
   };
 }
 
-test("wall defaults to system even without storage and follows live changes", () => {
-  assert.equal(readWallTheme(), "system");
+test("wall defaults to dark, accepts a preview and follows system changes when selected", () => {
+  assert.equal(resolveWallMode(), "dark");
+  assert.equal(resolveWallMode("system"), "system");
+  assert.equal(resolveWallMode("dark", "light"), "light");
   const wall = fixture();
   const stop = wall.follow("system");
   assert.equal(wall.dark(), false);
