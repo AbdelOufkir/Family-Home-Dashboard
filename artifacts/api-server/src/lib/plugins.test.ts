@@ -92,3 +92,16 @@ test("household wall preferences survive validation and require a complete week"
   assert.throws(() => SaveSettingsBody.parse({ ...prefs, wallWeek: Array(7).fill("bad") }));
   assert.deepEqual(GetSettingsResponse.parse(defaultSettings), defaultSettings);
 });
+
+test("weekdays and weekends persist separately while incomplete or invalid schedules are rejected", async () => {
+  await runMigrations();
+  const { SaveSettingsBody } = await import("@workspace/api-zod");
+  const weekday = ["05:00", "08:00", "15:00", "21:00", "23:00"];
+  const weekend = ["07:00", "10:00", "", "21:30", "23:30"];
+  const prefs = { ...defaultSettings, wallRoutines: [weekday, weekend] };
+  await db.insert(households).values({ id: "routines", preferences: SaveSettingsBody.parse(prefs), onboarded: true });
+  assert.deepEqual(await getHousehold("routines"), prefs);
+  for (const wallRoutines of [[weekday], [weekday, []], [weekday, ["25:00", "", "", "", ""]]]) {
+    assert.throws(() => SaveSettingsBody.parse({ ...prefs, wallRoutines }));
+  }
+});

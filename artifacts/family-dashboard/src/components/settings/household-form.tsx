@@ -1,3 +1,5 @@
+import { WallRoutines } from "./wall-routines";
+import { validRoutines } from "@/lib/wall-routines";
 import { WallAppearance } from "./wall-appearance";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Loader2, LocateFixed } from "lucide-react";
@@ -32,6 +34,7 @@ export function F({ label, children, hint }: { label: string; children: ReactNod
 
 /** Validates and returns a clean Settings object, or an error string. */
 export function validateSettings(s: Settings, lat: string, lng: string): Settings | string {
+  if (s.wallRoutines && !validRoutines(s.wallRoutines)) return "Check the order of your daily mode times.";
   const latitude = Number(lat), longitude = Number(lng);
   if (!s.familyName.trim() || !s.city.trim()) return "Family name and city are required.";
   if (!lat.trim() || !Number.isFinite(latitude) || latitude < -65 || latitude > 65) return "Latitude must be between -65 and 65.";
@@ -145,6 +148,7 @@ export function HouseholdFields({ initial, submitLabel, pending, error, onSubmit
           </div>
         )}
       </div>
+      {showDemoToggle && <WallRoutines value={s.wallRoutines} onChange={rows => set("wallRoutines", rows)} />}
       {showDemoToggle && <WallAppearance settings={s} onChange={patch => setS(old => ({ ...old, ...patch }))} />}
       {error && <p className="text-sm text-destructive" data-testid="text-settings-error">{error}</p>}
       <Button type="submit" disabled={pending} className="w-full sm:w-auto" data-testid="button-save-settings">

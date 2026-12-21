@@ -89,6 +89,7 @@ export const CompleteOnboardingBody = zod.object({
   "method": zod.enum(['NorthAmerica', 'MuslimWorldLeague', 'Egyptian', 'Karachi', 'UmmAlQura', 'Dubai', 'MoonsightingCommittee']),
   "asr": zod.enum(['Shafi', 'Hanafi']),
   "showHijri": zod.boolean(),
+  "wallRoutines": zod.array(zod.array(zod.string().regex(/^(([01][0-9]|2[0-3]):[0-5][0-9])?$/)).length(5)).length(2).optional(),
   "wallMode": zod.enum(['dark', 'light', 'system']).optional(),
   "wallWeek": zod.array(zod.enum(['niyyah', 'sabr', 'shukr', 'tawakkul', 'rahmah', 'jumuah', 'tafakkur'])).length(7).optional(),
   "demo": zod.boolean()
@@ -612,6 +613,7 @@ export const GetSettingsResponse = zod.object({
   "method": zod.enum(['NorthAmerica', 'MuslimWorldLeague', 'Egyptian', 'Karachi', 'UmmAlQura', 'Dubai', 'MoonsightingCommittee']),
   "asr": zod.enum(['Shafi', 'Hanafi']),
   "showHijri": zod.boolean(),
+  "wallRoutines": zod.array(zod.array(zod.string().regex(/^(([01][0-9]|2[0-3]):[0-5][0-9])?$/)).length(5)).length(2).optional(),
   "wallMode": zod.enum(['dark', 'light', 'system']).optional(),
   "wallWeek": zod.array(zod.enum(['niyyah', 'sabr', 'shukr', 'tawakkul', 'rahmah', 'jumuah', 'tafakkur'])).length(7).optional(),
   "demo": zod.boolean()
@@ -639,6 +641,7 @@ export const SaveSettingsBody = zod.object({
   "method": zod.enum(['NorthAmerica', 'MuslimWorldLeague', 'Egyptian', 'Karachi', 'UmmAlQura', 'Dubai', 'MoonsightingCommittee']),
   "asr": zod.enum(['Shafi', 'Hanafi']),
   "showHijri": zod.boolean(),
+  "wallRoutines": zod.array(zod.array(zod.string().regex(/^(([01][0-9]|2[0-3]):[0-5][0-9])?$/)).length(5)).length(2).optional(),
   "wallMode": zod.enum(['dark', 'light', 'system']).optional(),
   "wallWeek": zod.array(zod.enum(['niyyah', 'sabr', 'shukr', 'tawakkul', 'rahmah', 'jumuah', 'tafakkur'])).length(7).optional(),
   "demo": zod.boolean()
@@ -665,6 +668,7 @@ export const SaveSettingsResponse = zod.object({
   "method": zod.enum(['NorthAmerica', 'MuslimWorldLeague', 'Egyptian', 'Karachi', 'UmmAlQura', 'Dubai', 'MoonsightingCommittee']),
   "asr": zod.enum(['Shafi', 'Hanafi']),
   "showHijri": zod.boolean(),
+  "wallRoutines": zod.array(zod.array(zod.string().regex(/^(([01][0-9]|2[0-3]):[0-5][0-9])?$/)).length(5)).length(2).optional(),
   "wallMode": zod.enum(['dark', 'light', 'system']).optional(),
   "wallWeek": zod.array(zod.enum(['niyyah', 'sabr', 'shukr', 'tawakkul', 'rahmah', 'jumuah', 'tafakkur'])).length(7).optional(),
   "demo": zod.boolean()

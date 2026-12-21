@@ -13,6 +13,13 @@ router.get("/settings", async (req, res): Promise<void> => {
 router.put("/settings", async (req, res): Promise<void> => {
   const parsed = schemas.SaveSettingsBody.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
+  if (parsed.data.wallRoutines?.some(row => {
+    const starts = row.filter(Boolean);
+    return starts.some((time, i) => i > 0 && time <= starts[i - 1]!);
+  })) {
+    res.status(400).json({ error: "Set each active mode later than the previous one." });
+    return;
+  }
   try { new Intl.DateTimeFormat("en", { timeZone: parsed.data.timezone }); }
   catch { res.status(400).json({ error: "Enter a valid IANA time zone, such as America/New_York." }); return; }
   await db.insert(households).values({ id: req.householdId, preferences: parsed.data })

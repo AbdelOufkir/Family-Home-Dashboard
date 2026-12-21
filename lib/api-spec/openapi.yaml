@@ -790,6 +790,16 @@ components:
         method: { type: string, enum: [NorthAmerica, MuslimWorldLeague, Egyptian, Karachi, UmmAlQura, Dubai, MoonsightingCommittee] }
         asr: { type: string, enum: [Shafi, Hanafi] }
         showHijri: { type: boolean }
+        wallRoutines:
+          type: array
+          description: Weekday and weekend starts for morning, home, after school, wind down and night. Empty strings disable individual modes.
+          minItems: 2
+          maxItems: 2
+          items:
+            type: array
+            minItems: 5
+            maxItems: 5
+            items: { type: string, pattern: '^(([01][0-9]|2[0-3]):[0-5][0-9])?$' }
         wallMode: { type: string, enum: [dark, light, system] }
         wallWeek:
           type: array

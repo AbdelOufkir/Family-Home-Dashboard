@@ -1,3 +1,5 @@
+import { NightDisplay, WallRoutine, useRoutine } from "@/components/wall-routine";
+import { routineAt, routines, type Routine } from "@/lib/wall-routines";
 import { WallDay, useWallStyle } from "@/components/daily-theme";
 import { safeTz } from "@/lib/time";
 import { dailyTheme } from "@/lib/daily-theme";
@@ -36,15 +38,26 @@ function useAutoReload(everyMs = 30_000) {
 export default function Display() {
   const now = useNow(10000);
   const { data } = useSettingsQ();
-  const day = dailyTheme(now, safeTz(data?.timezone), data?.wallWeek);
+  const tz = safeTz(data?.timezone);
+  const day = dailyTheme(now, tz, data?.wallWeek);
+  const [previewMode, setPreviewMode] = useState<Routine>();
+  useEffect(() => {
+    if (!previewMode) return;
+    const timer = setTimeout(() => setPreviewMode(undefined), 5 * 60_000);
+    return () => clearTimeout(timer);
+  }, [previewMode]);
+  const scheduled = data ? routineAt(now, tz, data.wallRoutines) : "standard";
   return (
     <WallDay.Provider value={day}>
-      <WallDisplay saved={resolveWallMode(data?.wallMode)} />
+      <WallRoutine.Provider value={{ mode: previewMode ?? scheduled, preview: !!previewMode }}>
+        <WallDisplay saved={resolveWallMode(data?.wallMode)} setMode={setPreviewMode} />
+      </WallRoutine.Provider>
     </WallDay.Provider>
   );
 }
 
-function WallDisplay({ saved }: { saved: WallTheme }) {
+function WallDisplay({ saved, setMode }: { saved: WallTheme; setMode: (mode?: Routine) => void }) {
+  const { mode, preview: previewing } = useRoutine();
   const wallStyle = useWallStyle();
   const { isSignedIn } = useAuth();
   useAutoReload();
@@ -87,9 +100,15 @@ function WallDisplay({ saved }: { saved: WallTheme }) {
   const pill = "inline-flex items-center gap-2 rounded-full border border-border bg-card/90 px-4 py-2.5 text-sm font-semibold backdrop-blur hover:bg-muted";
 
   return (
-    <div className={cn("min-h-[100dvh] p-6 lg:p-10", idle && "cursor-none")} style={wallStyle} data-testid="page-display">
+    <div className={cn("min-h-[100dvh] p-6 lg:p-10", idle && "cursor-none")} style={wallStyle} data-routine={mode} data-testid="page-display">
       <div className={cn("fixed right-5 top-5 z-40 flex max-w-[calc(100vw-2.5rem)] flex-wrap justify-end gap-2 transition-opacity duration-500", idle ? "pointer-events-none opacity-0" : "opacity-100")}>
         {!isSignedIn && <span className={cn(pill, "pointer-events-none text-primary")} data-testid="badge-demo">View only</span>}
+        <select aria-label="Preview daily mode for five minutes" className={pill} value={previewing ? mode : ""}
+          onChange={e => setMode((e.target.value || undefined) as Routine | undefined)}>
+          <option value="">Automatic</option>
+          <option value="standard">Regular · 5 min</option>
+          {routines.map(r => <option key={r.id} value={r.id}>{r.label} · 5 min</option>)}
+        </select>
         <select aria-label="Wall display theme" data-testid="wall-theme" className={pill}
           value={preview ?? ""} onChange={e => setPreview((e.target.value || undefined) as WallTheme | undefined)}>
           <option value="">Household · {saved}</option>
@@ -106,6 +125,7 @@ function WallDisplay({ saved }: { saved: WallTheme }) {
         </Link>
       </div>
       <AnnouncementOverlay />
+      {mode === "night" && <NightDisplay />}
       <PluginHost variant="display" readOnly />
     </div>
   );
