@@ -10,6 +10,7 @@ export const PLUGIN_REGISTRY: Record<string, PluginRenderer> = {
   "family-calendar": { component: lazy(() => import("./widgets/calendar-widget")), span: { dashboard: "lg:col-span-6", display: "lg:col-span-7 xl:col-span-4" } },
   schoolwork: { component: lazy(() => import("./widgets/schoolwork-widget")), span: { dashboard: "lg:col-span-6", display: "lg:col-span-7 xl:col-span-3" } },
   "google-classroom": { component: lazy(() => import("./widgets/classroom-widget")), span: { dashboard: "lg:col-span-6", display: "lg:col-span-5 xl:col-span-3" } },
+  "quran-journey": { component: lazy(() => import("./widgets/quran-journey-widget")), span: { dashboard: "lg:col-span-12", display: "lg:col-span-12" } },
   adhkar: { component: lazy(() => import("./widgets/adhkar-widget")), span: { dashboard: "lg:col-span-6", display: "lg:col-span-6" } },
   "islamic-texts": { component: content, span: { dashboard: "lg:col-span-6", display: "lg:col-span-6" } },
   "book-quotes": { component: content, span: { dashboard: "lg:col-span-6", display: "lg:col-span-6" } },

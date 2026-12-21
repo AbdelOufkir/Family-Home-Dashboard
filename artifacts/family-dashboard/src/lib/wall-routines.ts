@@ -41,8 +41,8 @@ const priorities: Record<Routine, string[]> = {
   standard: [],
   morning: ["clock", "prayer-times", "weather", "family-calendar", "schoolwork", "commute"],
   home: ["clock", "prayer-times", "family-calendar", "local-news", "weather"],
-  afternoon: ["clock", "prayer-times", "schoolwork", "family-calendar", "weather"],
-  evening: ["clock", "prayer-times", "adhkar", "family-calendar", "islamic-texts", "schoolwork"],
+  afternoon: ["clock", "prayer-times", "schoolwork", "quran-journey", "family-calendar", "weather"],
+  evening: ["clock", "prayer-times", "adhkar", "quran-journey", "family-calendar", "islamic-texts", "schoolwork"],
   night: ["clock", "prayer-times"],
 };
 

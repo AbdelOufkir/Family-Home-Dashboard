@@ -144,6 +144,13 @@ export const pluginDefinitions: readonly Definition[] = [
     configKind: "adhkar", capabilities: ["display.text", "audio.playback"], dependencies: [],
     validateConfig: v => adhkarConfig.parse(v),
   },
+  {
+    id: "quran-journey", name: "Quran Journey",
+    description: "Personal memorization journeys, ayah milestones and family encouragement. Assign and verify goals from the parent dashboard.",
+    category: "faith", version: 1, availability: "available", defaultEnabled: false,
+    defaultConfig: {}, configKind: "none", capabilities: ["display.quran", "quran.progress"], dependencies: [],
+    validateConfig: v => noConfig.parse(v),
+  },
   content("islamic-texts", "Islamic texts", "Display a personal collection of verses, hadith and reflections with attribution.", "faith"),
   content("book-quotes", "Book quotes", "Keep meaningful passages from your books in view, with author and source.", "inspiration"),
   {
