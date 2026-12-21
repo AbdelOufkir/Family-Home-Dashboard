@@ -57,6 +57,13 @@
       "when": 1797869000000,
       "tag": "0007_quran_assignment_range",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797875000000,
+      "tag": "0008_quran_today",
+      "breakpoints": true
     }
   ]
 }

@@ -2,7 +2,7 @@ import { db, members, quranGoals, quranAyahProgress, quranSurahProgress, xpTrans
 import { and, eq, sql } from "drizzle-orm";
 import { ayahCount, summarizeProgress, summarizeAssignment, type AssignmentRange, verificationAward, completionAward, defaultScoring, type Scoring } from "./quran-progress";
 
-import { getHousehold } from "./household";
+import { getHousehold, localDay } from "./household";
 import { quranAchievements } from "./quran-achievements";
 
 export class QuranNotFound extends Error {}
@@ -31,13 +31,31 @@ export async function saveQuranGoal(householdId: string, memberId: number, surah
   });
 }
 
+export function todayRange(goal: {targetStart: number | null; targetEnd: number | null; targetSetAt: number | null}, timezone: string, now = Date.now()) {
+  if (goal.targetStart == null || goal.targetEnd == null || goal.targetSetAt == null) return null;
+  return localDay(new Date(goal.targetSetAt), timezone) === localDay(new Date(now), timezone) ? {startAyah: goal.targetStart, endAyah: goal.targetEnd} : null;
+}
+
+export async function setTodayTarget(householdId: string, memberId: number, surah: number, range: AssignmentRange | null) {
+  if (range) summarizeAssignment(surah, [], 1, range);
+  const [saved] = await db.update(quranGoals)
+    .set({targetStart: range?.startAyah ?? null, targetEnd: range?.endAyah ?? null, targetSetAt: range === null ? null : Date.now()})
+    .where(scope(householdId, memberId, surah).goal)
+    .returning({targetStart: quranGoals.targetStart, targetEnd: quranGoals.targetEnd});
+  if (!saved) throw new QuranNotFound("Quran goal not found");
+  return saved;
+}
+
 export async function verifyQuranAyah(householdId: string, memberId: number, surah: number, ayah: number, previouslyMemorized = false) {
   verificationAward(surah, ayah, []);
+  const { timezone } = await getHousehold(householdId);
   const where = scope(householdId, memberId, surah);
   return db.transaction(async tx => {
     const [goal] = await tx.select().from(quranGoals).where(where.goal);
     if (!goal) throw new QuranNotFound("Quran goal not found");
-    if (ayah < (goal.startAyah ?? 1) || ayah > (goal.endAyah ?? ayahCount(surah))) {
+    const target = todayRange(goal, timezone);
+    if (target !== null && (ayah < target.startAyah || ayah > target.endAyah)) throw new QuranConflict("Today's target changed. Refresh the journey.");
+    if (target === null && (ayah < (goal.startAyah ?? 1) || ayah > (goal.endAyah ?? ayahCount(surah)))) {
       throw new QuranConflict("This ayah is outside the current assignment. Refresh the journey.");
     }
     const now = Date.now();
@@ -79,9 +97,14 @@ export async function getQuranProgress(householdId: string, memberId: number) {
   const achievements = quranAchievements({ayat:ayat.length,surahs:completed.length,activity:activity.map(a=>a.createdAt),timezone});
   return { memberId, ...balance, achievements, goals: goals.map(goal => {
     const verifiedAyat = ayat.filter(a => a.surah === goal.surah).map(a => a.ayah).sort((a,b)=>a-b);
-    return { ...goal, ...summarizeAssignment(goal.surah, verifiedAyat, goal.dailyTarget, {
+    const summary = summarizeAssignment(goal.surah, verifiedAyat, goal.dailyTarget, {
       startAyah: goal.startAyah ?? 1,
       endAyah: goal.endAyah ?? ayahCount(goal.surah),
-    }), verifiedAyat, fullSurahVerified: completed.some(c => c.surah === goal.surah) };
+    });
+    const today = todayRange(goal, timezone);
+    const target = today && summarizeAssignment(goal.surah, verifiedAyat, 1, today);
+    return { ...goal, ...summary, today,
+      nextAyat: target?.nextAyat ?? summary.nextAyat,
+      verifiedAyat, fullSurahVerified: completed.some(c => c.surah === goal.surah) };
   }) };
 }

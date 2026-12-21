@@ -8,7 +8,7 @@ import "./quran-journey.css";
 import { QuranAchievements, type AchievementSummary } from "./quran-achievements";
 import { RewardsShop } from "./rewards-shop";
 
-type Goal = { startAyah:number; endAyah:number; assignmentMemorized:number; assignmentComplete:boolean; ayahXp:number; completionXpPerAyah:number; surah: number; total: number; memorized: number; percent: number; dailyTarget: number; nextAyat: number[]; verifiedAyat: number[]; fullSurahVerified: boolean; complete: boolean };
+type Goal = { today: { startAyah:number; endAyah:number } | null; startAyah:number; endAyah:number; assignmentMemorized:number; assignmentComplete:boolean; ayahXp:number; completionXpPerAyah:number; surah: number; total: number; memorized: number; percent: number; dailyTarget: number; nextAyat: number[]; verifiedAyat: number[]; fullSurahVerified: boolean; complete: boolean };
 type Journey = { memberId: number; name: string; lifetimeXp: number; spendableXp: number; achievements?: AchievementSummary; goals: Goal[] };
 type Chapter = { number: number; englishName: string; name: string; numberOfAyahs: number; ayahs: { numberInSurah: number; text: string }[] };
 type Catalog = Omit<Chapter,"ayahs">[];
@@ -20,6 +20,41 @@ async function request<T>(path: string, method = "GET", body?: unknown): Promise
 const progressKey = ["quran-journey","progress"];
 const catalogKey = ["quran-journey","catalog"];
 const chapterKey = (surah:number) => ["quran-journey","chapter",surah];
+function TodayTarget({memberId, goal}: {memberId: number; goal: Goal}) {
+  const [editing, setEditing] = useState(false);
+  const [start, setStart] = useState("");
+  const [end, setEnd] = useState("");
+  const qc = useQueryClient();
+  const save = useMutation({
+    mutationFn: (range: Goal["today"]) => request("/members/"+memberId+"/goals/"+goal.surah+"/today", "PUT", {range}),
+    onSuccess: async () => {
+      await qc.invalidateQueries({queryKey: progressKey});
+      setEditing(false);
+    },
+  });
+  if (!editing) return <button type="button" className="qj-button" onClick={()=>{
+    setStart(String(goal.today?.startAyah ?? goal.nextAyat[0] ?? goal.startAyah));
+    setEnd(String(goal.today?.endAyah ?? goal.endAyah));
+    save.reset();
+    setEditing(true);
+  }}>{goal.today == null ? "Set today’s target" : "Change today’s target"}</button>;
+  return <form className="qj-form" onSubmit={e=>{e.preventDefault(); save.mutate({startAyah:Number(start),endAyah:Number(end)});}}>
+    <label>Start ayah
+      <input autoFocus type="number" inputMode="numeric" required min={1} max={goal.total}
+        value={start} onChange={e=>setStart(e.target.value)} disabled={save.isPending}/>
+    </label>
+    <label>End ayah
+      <input type="number" inputMode="numeric" required min={Number(start)||1} max={goal.total}
+        value={end} onChange={e=>setEnd(e.target.value)} disabled={save.isPending}/>
+    </label>
+    <button className="qj-button" disabled={save.isPending}>Save target</button>
+    {goal.today != null && <button type="button" disabled={save.isPending} onClick={()=>save.mutate(null)}>Clear target</button>}
+    <button type="button" disabled={save.isPending} onClick={()=>setEditing(false)}>Cancel</button>
+    <p className="qj-subtitle">Until midnight. Your assignment stays saved.</p>
+    {save.isError && <p role="alert">{save.error.message}</p>}
+  </form>;
+}
+
 function JourneyCard({ journey, goal, readOnly, name, focused }: { focused: boolean; journey: Journey; goal: Goal; readOnly: boolean; name: string }) {
   const [notice,setNotice] = useState("");
   const [imported,setImported] = useState(false);
@@ -31,9 +66,13 @@ function JourneyCard({ journey, goal, readOnly, name, focused }: { focused: bool
     onSuccess: async result => { setImported(false); setHideText(false); setNotice(result.alreadyVerified ? "Already verified" : result.awardedXp ? "MashaAllah! +" + result.awardedXp + " XP" : "Progress saved. MashaAllah!"); await qc.invalidateQueries({queryKey:progressKey}); },
     onError: err=>setNotice(err.message),
   });
-  const size = goal.endAyah - goal.startAyah + 1;
+  const {startAyah, endAyah} = goal.today ?? goal;
+  const size = endAyah - startAyah + 1;
+  const verified = goal.verifiedAyat.filter(a=>a>=startAyah && a<=endAyah).length;
   const partial = size < goal.total;
+  const today = goal.today != null;
   const next = goal.nextAyat[0];
+
   const text = chapter.data?.ayahs.find(a=>a.numberInSurah===next)?.text;
   const milestones = [25,50,75,100];
   const nextMilestone = milestones.find(m=>goal.percent<m);
@@ -43,23 +82,24 @@ function JourneyCard({ journey, goal, readOnly, name, focused }: { focused: bool
       <div className="min-w-0 flex-1"><h3 className="qj-name">{journey.name}</h3><div className="qj-subtitle">{name}</div></div>
       <div className="qj-xp"><Star size={17} aria-hidden="true"/>{journey.lifetimeXp.toLocaleString()} XP</div>
     </div>
+    {!readOnly && <TodayTarget memberId={journey.memberId} goal={goal}/>}
     <div className="qj-progress-head"><span>Surah · {goal.memorized} of {goal.total} ayat</span><strong>{goal.percent}%</strong></div>
     <div className="qj-track" role="progressbar" aria-label={name+" memorization"} aria-valuenow={goal.memorized} aria-valuemax={goal.total} aria-valuemin={0}><div className="qj-fill" style={{width:(100*goal.memorized/goal.total)+"%"}}/></div>
     <div className="qj-milestones">{milestones.map(m=><span key={m} className={goal.percent>=m?"qj-reached":""}>{goal.percent>=m?<Check size={14}/>:<Flag size={14}/>} {m}%</span>)}</div>
-    {partial && <div className="qj-progress-head">
-      <strong>{size === 1 ? "Ayah " + goal.startAyah : "Ayat " + goal.startAyah + "–" + goal.endAyah}</strong>
-      <span>{goal.assignmentMemorized} of {size} verified</span>
+    {(today || partial) && <div className="qj-progress-head">
+      <strong>{today && "Today · "}{size === 1 ? "Ayah " + startAyah : "Ayat " + startAyah + "–" + endAyah}</strong>
+      <span>{verified} of {size} verified</span>
     </div>}
     <div className="qj-tiles" aria-label="Assignment progress">
-      {Array.from({length:size},(_,i)=>i+goal.startAyah).map(a=><span key={a} title={"Ayah "+a} className={goal.verifiedAyat.includes(a)?"qj-tile qj-done":goal.nextAyat.includes(a)?"qj-tile qj-next":"qj-tile"} aria-label={"Ayah "+a+(goal.verifiedAyat.includes(a)?" memorized":goal.nextAyat.includes(a)?" up next":" not yet memorized")}>{size<=40?a:""}</span>)}
+      {Array.from({length:size},(_,i)=>i+startAyah).map(a=><span key={a} title={"Ayah "+a} className={goal.verifiedAyat.includes(a)?"qj-tile qj-done":goal.nextAyat.includes(a)?"qj-tile qj-next":"qj-tile"} aria-label={"Ayah "+a+(goal.verifiedAyat.includes(a)?" memorized":goal.nextAyat.includes(a)?" up next":" not yet memorized")}>{size<=40?a:""}</span>)}
     </div>
-    {goal.fullSurahVerified ? <div className="qj-ayah"><Sparkles className="mx-auto"/><strong>MashaAllah — surah completed!</strong><p>Keep it fresh with regular revision.</p></div> : goal.complete ? <div className="qj-ayah"><strong>Ready for the full-surah recitation!</strong>{!readOnly&&<button className="qj-button" disabled={verify.isPending} onClick={()=>verify.mutate(null)}>Verify full surah</button>}</div> : goal.assignmentComplete ? <div className="qj-ayah">
-      <strong>MashaAllah! Assignment complete.</strong>
+    {goal.fullSurahVerified ? <div className="qj-ayah"><Sparkles className="mx-auto"/><strong>MashaAllah — surah completed!</strong><p>Keep it fresh with regular revision.</p></div> : goal.complete ? <div className="qj-ayah"><strong>Ready for the full-surah recitation!</strong>{!readOnly&&<button className="qj-button" disabled={verify.isPending} onClick={()=>verify.mutate(null)}>Verify full surah</button>}</div> : verified === size ? <div className="qj-ayah">
+      <strong>MashaAllah! {today ? "Today’s target complete." : "Assignment complete."}</strong>
       <p>Review these ayat until your next assignment.</p>
     </div> : <div className="qj-ayah">
-      <div className="qj-kicker">Up next · Ayah {next}</div>
+      <div className="qj-kicker">{today ? "Today’s target" : "Up next"} · Ayah {next}</div>
       {text?<p lang={hideText?undefined:"ar"} dir={hideText?"ltr":"rtl"} className={hideText?"qj-subtitle":"qj-arabic"}>{hideText?"Recite from memory, then reveal to check.":text}</p>:<p className="qj-subtitle">{chapter.isError?"Quran text temporarily unavailable.": "Loading ayah…"}</p>}
-      {!partial && <p className="qj-subtitle">{nextMilestone? "Next milestone: "+nextMilestone+"% · ":""}Target: {goal.dailyTarget} ayat/day</p>}
+      {!today && !partial && <p className="qj-subtitle">{nextMilestone? "Next milestone: "+nextMilestone+"% · ":""}Target: {goal.dailyTarget} ayat/day</p>}
       {!readOnly&&<><button type="button" className="qj-subtitle underline" onClick={()=>setHideText(v=>!v)}>{hideText?"Reveal ayah":"Practice from memory"}</button><label className="qj-subtitle flex items-center justify-center gap-2"><input type="checkbox" checked={imported} onChange={e=>setImported(e.target.checked)}/>Already memorized (no ayah XP)</label><button className="qj-button" disabled={verify.isPending||next===undefined} onClick={()=>next!==undefined&&verify.mutate(next)}>Verify ayah {next}</button></>}
     </div>}
     {notice&&<p role="status" className="qj-notice">{notice}</p>}
@@ -106,7 +146,7 @@ export default function QuranJourneyWidget({variant,readOnly}:PluginWidgetProps)
   const [index,setIndex]=useState(0);
   const [paused,setPaused]=useState(false);
   const all=(progress.data??[]).flatMap(j=>j.goals.map(g=>({journey:j,goal:g})));
-  const active=all.filter(x=>!x.goal.fullSurahVerified);
+  const active=all.filter(x=>!x.goal.fullSurahVerified || x.goal.today != null);
   const wall = variant === "display";
   const slides = wall && active.length ? active : all;
   useEffect(()=>{if(variant!=="display"||paused||slides.length<=1)return; const timer=setInterval(()=>setIndex(i=>(i+1)%slides.length),25000); return()=>clearInterval(timer);},[variant,paused,slides.length]);
@@ -127,7 +167,7 @@ export default function QuranJourneyWidget({variant,readOnly}:PluginWidgetProps)
         <button type="button" onClick={()=>setIndex((focus+1)%slides.length)} aria-label="Next journey">›</button>
       </div>
     )}
-    {progress.isError?<p role="alert">Progress could not be loaded. <button onClick={()=>progress.refetch()}>Retry</button></p>:progress.isLoading?<p>Loading your journey…</p>:!all.length?<p>Assign a surah to begin your Quran journey.</p>:<div className="qj-grid">{cards.map(({journey,goal})=><JourneyCard focused={goal===current?.goal} key={journey.memberId+":"+goal.surah+":"+goal.startAyah+":"+goal.endAyah} journey={journey} goal={goal} readOnly={readOnly} name={catalog.data?.find(s=>s.number===goal.surah)?.englishName??"Surah "+goal.surah}/>)}</div>}
+    {progress.isError?<p role="alert">Progress could not be loaded. <button onClick={()=>progress.refetch()}>Retry</button></p>:progress.isLoading?<p>Loading your journey…</p>:!all.length?<p>Assign a surah to begin your Quran journey.</p>:<div className="qj-grid">{cards.map(({journey,goal})=><JourneyCard focused={goal===current?.goal} key={journey.memberId+":"+goal.surah+":"+goal.startAyah+":"+goal.endAyah+":"+goal.today?.startAyah+":"+goal.today?.endAyah} journey={journey} goal={goal} readOnly={readOnly} name={catalog.data?.find(s=>s.number===goal.surah)?.englishName??"Surah "+goal.surah}/>)}</div>}
     {!progress.isError&&<QuranAchievements journeys={variant==="display"?(current?[current.journey]:[]):progress.data??[]} compact={variant==="display"}/>}
     {!progress.isError&&<RewardsShop journeys={variant==="display"?(current?[current.journey]:[]):progress.data??[]} readOnly={readOnly||variant==="display"}/>}
   </section>;

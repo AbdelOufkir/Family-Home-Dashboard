@@ -2,7 +2,7 @@ import { Router, type IRouter, type Request, type Response, type NextFunction } 
 import { z } from "zod";
 import { db, quranGoals, members } from "@workspace/db";
 import { and, eq } from "drizzle-orm";
-import { getQuranProgress, saveQuranGoal, verifyQuranAyah, verifyFullSurah, QuranNotFound, QuranConflict } from "../lib/quran-store";
+import { setTodayTarget, getQuranProgress, saveQuranGoal, verifyQuranAyah, verifyFullSurah, QuranNotFound, QuranConflict } from "../lib/quran-store";
 import { getQuranCatalog, getQuranChapter } from "../lib/quran-content";
 const router: IRouter = Router();
 const positive = z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER);
@@ -46,6 +46,11 @@ router.put("/members/:memberId/goals/:surah", handle(async (req, res) => {
   const { memberId, surah } = goalParams.parse(req.params);
   const body = goalBody.parse(req.body);
   res.json(await saveQuranGoal(req.householdId, memberId, surah, body.dailyTarget, body.scoring, body.assignment));
+}));
+router.put("/members/:memberId/goals/:surah/today", handle(async (req, res) => {
+  const { memberId, surah } = goalParams.parse(req.params);
+  const { range } = z.object({ range: assignment.nullable() }).strict().parse(req.body);
+  res.json(await setTodayTarget(req.householdId, memberId, surah, range));
 }));
 router.post("/members/:memberId/goals/:surah/ayat/:ayah/verify", handle(async (req, res) => {
   const { memberId, surah, ayah } = ayahParams.parse(req.params);
