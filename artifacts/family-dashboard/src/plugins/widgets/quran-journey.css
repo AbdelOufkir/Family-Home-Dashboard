@@ -69,3 +69,13 @@
   .qj-card[data-focused="false"] { display: none; }
   .qj-header { flex-wrap: wrap; }
 }
+
+.qj-practice{display:grid;gap:.6rem}
+.qj-practice-toggle{border:1px solid hsl(var(--primary)/.35);color:hsl(var(--primary));border-radius:.7rem;padding:.65rem .85rem;font-weight:600}
+.qj-listening{display:grid;gap:.75rem;padding:1rem;background:hsl(var(--primary)/.06);border-radius:1rem;text-align:center;min-width:0}
+.qj-listening-heading,.qj-listening-actions{display:flex;align-items:center;justify-content:center;gap:.6rem;flex-wrap:wrap}
+.qj-listening-actions .qj-button{display:flex;align-items:center;gap:.4rem}
+.qj-listening-options{display:flex;gap:.6rem}
+.qj-listening-options label{display:grid;flex:1;gap:.35rem;text-align:left;font-size:.85rem;min-width:0}
+.qj-listening-options select{width:100%;background:hsl(var(--card));border:1px solid hsl(var(--border));border-radius:.6rem;padding:.5rem}
+.qj-listening progress{width:100%;accent-color:hsl(var(--primary));height:.7rem}
