@@ -37,3 +37,14 @@ export const xpTransactions = sqliteTable("xp_transactions", {
   points: integer("points").notNull(),
   createdAt: integer("created_at").notNull(),
 }, t => [uniqueIndex("xp_transactions_key").on(t.householdId, t.memberId, t.eventKey)]);
+
+/** One verified, due Muraja'ah session per sequence; the history drives the next date. */
+export const quranReviews = sqliteTable("quran_reviews", {
+  householdId: text("household_id").notNull(),
+  memberId: integer("member_id").notNull().references(() => members.id, { onDelete: "cascade" }),
+  surah: integer("surah").notNull(),
+  reviewNumber: integer("review_number").notNull(),
+  reviewedAt: integer("reviewed_at").notNull(),
+  outcome: text("outcome", { enum: ["fluent", "needs-practice"] }).notNull(),
+  intervalDays: integer("interval_days").notNull(),
+}, t => [uniqueIndex("quran_reviews_key").on(t.householdId, t.memberId, t.surah, t.reviewNumber)]);

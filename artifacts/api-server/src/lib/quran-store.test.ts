@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { db, members, runMigrations } from "@workspace/db";
+import { db, members, quranSurahProgress, runMigrations } from "@workspace/db";
 import { eq } from "drizzle-orm";
-import { todayRange, setTodayTarget, saveQuranGoal, verifyQuranAyah, verifyFullSurah, getQuranProgress, QuranConflict, QuranNotFound } from "./quran-store";
+import { todayRange, setTodayTarget, saveQuranGoal, verifyQuranAyah, verifyFullSurah, recordQuranReview, getQuranProgress, QuranConflict, QuranNotFound } from "./quran-store";
 test("persists weighted progress and isolates household records",async()=>{
   await runMigrations();
   const householdId="quran-test-a";
@@ -64,4 +64,39 @@ test("today's target expires at household midnight", () => {
   const goal = {targetStart: 5, targetEnd: 8, targetSetAt: Date.parse("2026-12-21T23:00:00Z")};
   assert.deepEqual(todayRange(goal, "America/New_York", Date.parse("2026-12-22T04:59:59Z")),{startAyah:5,endAyah:8});
   assert.equal(todayRange(goal, "America/New_York", Date.parse("2026-12-22T05:00:00Z")),null);
+});
+
+test("Muraja’ah persists schedule and weighted points, rejects early reviews and duplicate awards",async()=>{
+  await runMigrations();
+  const householdId="quran-review-test";
+  const [member]=await db.insert(members).values({householdId,name:"Review",color:"#000000",role:"child"}).returning();
+  assert.ok(member);
+  try {
+    await saveQuranGoal(householdId,member.id,112,1);
+    const at=Date.parse("2026-12-01T17:00:00-05:00");
+    const tomorrow=at+86400000;
+    await assert.rejects(recordQuranReview(householdId,member.id,112,"fluent",0,tomorrow),QuranNotFound);
+    for(let a=1;a<=4;a++) await verifyQuranAyah(householdId,member.id,112,a);
+    await verifyFullSurah(householdId,member.id,112);
+    await db.update(quranSurahProgress).set({verifiedAt:at}).where(eq(quranSurahProgress.memberId,member.id));
+    await assert.rejects(recordQuranReview("other-household",member.id,112,"fluent",0,tomorrow),QuranNotFound);
+    await assert.rejects(recordQuranReview(householdId,member.id,112,"fluent",0,at),QuranConflict);
+    const first=await recordQuranReview(householdId,member.id,112,"fluent",0,tomorrow);
+    assert.equal(first.awardedXp,4);
+    assert.equal(first.revision.intervalDays,3);
+    assert.equal(first.revision.dueDay,"2026-12-05");
+    const duplicate=await recordQuranReview(householdId,member.id,112,"fluent",0,tomorrow);
+    assert.equal(duplicate.alreadyRecorded,true);
+    assert.equal(duplicate.awardedXp,0);
+    await assert.rejects(recordQuranReview(householdId,member.id,112,"needs-practice",0,tomorrow),QuranConflict);
+    await assert.rejects(recordQuranReview(householdId,member.id,112,"fluent",1,tomorrow),QuranConflict);
+    const next=await recordQuranReview(householdId,member.id,112,"needs-practice",1,tomorrow+3*86400000);
+    assert.equal(next.awardedXp,0);
+    assert.equal(next.revision.intervalDays,1);
+    const progress=await getQuranProgress(householdId,member.id);
+    assert.equal(progress.lifetimeXp,64);
+    assert.equal(progress.goals[0]?.revision?.reviewCount,2);
+    assert.equal(progress.goals[0]?.revision?.lastOutcome,"needs-practice");
+    assert.equal(progress.goals[0]?.fullSurahVerified,true);
+  } finally { await db.delete(members).where(eq(members.id,member.id)); }
 });

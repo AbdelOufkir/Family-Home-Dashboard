@@ -10,8 +10,9 @@ import "./quran-journey.css";
 import { QuranAchievements, type AchievementSummary } from "./quran-achievements";
 import { RewardsShop } from "./rewards-shop";
 import { QuranListening, type PracticeVerse } from "./quran-listening";
+import { QuranRevision, type RevisionSchedule } from "./quran-revision";
 
-type Goal = { today: { startAyah:number; endAyah:number } | null; startAyah:number; endAyah:number; assignmentMemorized:number; assignmentComplete:boolean; ayahXp:number; completionXpPerAyah:number; surah: number; total: number; memorized: number; percent: number; dailyTarget: number; nextAyat: number[]; verifiedAyat: number[]; fullSurahVerified: boolean; complete: boolean };
+type Goal = { revision?: RevisionSchedule | null; today: { startAyah:number; endAyah:number } | null; startAyah:number; endAyah:number; assignmentMemorized:number; assignmentComplete:boolean; ayahXp:number; completionXpPerAyah:number; surah: number; total: number; memorized: number; percent: number; dailyTarget: number; nextAyat: number[]; verifiedAyat: number[]; fullSurahVerified: boolean; complete: boolean };
 type Journey = { memberId: number; name: string; lifetimeXp: number; spendableXp: number; achievements?: AchievementSummary; goals: Goal[] };
 type Chapter = { number: number; englishName: string; name: string; numberOfAyahs: number; reciter: string; ayahs: PracticeVerse[] };
 type Catalog = Omit<Chapter,"ayahs">[];
@@ -192,6 +193,7 @@ function GoalForm({ catalog, journeys }: { catalog: Catalog; journeys: Journey[]
   </form>;
 }
 export default function QuranJourneyWidget({variant,readOnly,plugin}:PluginWidgetProps) {
+  const queryClient=useQueryClient();
   const progress=useQuery({queryKey:progressKey,queryFn:()=>request<Journey[]>("/progress"),refetchInterval:30000});
   const catalog=useQuery({queryKey:catalogKey,queryFn:()=>request<Catalog>("/catalog"),staleTime:86400000});
   const [index,setIndex]=useState(0);
@@ -270,6 +272,9 @@ export default function QuranJourneyWidget({variant,readOnly,plugin}:PluginWidge
       {audioMode && (audioError || audioChapter.isError) && <button type="button" onClick={()=>{setAudioError(false);setPaused(false);void audioChapter.refetch();}}>Retry audio</button>}
     </div>}
     {progress.isError?<p role="alert">Progress could not be loaded. <button onClick={()=>progress.refetch()}>Retry</button></p>:progress.isLoading?<p>Loading your journey…</p>:!all.length?<p>Assign a surah to begin your Quran journey.</p>:<div className="qj-grid">{cards.map(({journey,goal})=><JourneyCard practiceOpen={practiceId===journey.memberId+":"+goal.surah} onTogglePractice={()=>setPracticeId(previous=>{const id=journey.memberId+":"+goal.surah;return previous===id?null:id;})} playback={wall ? {paused:paused||audioMode,positions,setPositions} : undefined} focused={goal===current?.goal} key={journey.memberId+":"+goal.surah+":"+goal.startAyah+":"+goal.endAyah+":"+goal.today?.startAyah+":"+goal.today?.endAyah} journey={journey} goal={goal} readOnly={readOnly} name={catalog.data?.find(s=>s.number===goal.surah)?.englishName??"Surah "+goal.surah}/>)}</div>}
+    {!progress.isError&&<QuranRevision items={all.flatMap(({journey,goal})=>goal.revision?[{
+      memberId:journey.memberId,memberName:journey.name,surah:goal.surah,surahName:catalog.data?.find(s=>s.number===goal.surah)?.englishName??"Surah "+goal.surah,total:goal.total,revision:goal.revision
+    }]:[])} readOnly={readOnly||wall} compact={wall} record={(item,outcome)=>request("/members/"+item.memberId+"/goals/"+item.surah+"/review","POST",{outcome,expectedReviewCount:item.revision.reviewCount})} onSaved={()=>queryClient.invalidateQueries({queryKey:progressKey})}/>}
     {!progress.isError&&<QuranAchievements journeys={variant==="display"?(current?[current.journey]:[]):progress.data??[]} compact={variant==="display"}/>}
     {!progress.isError&&<RewardsShop journeys={variant==="display"?(current?[current.journey]:[]):progress.data??[]} readOnly={readOnly||variant==="display"}/>}
   </section>;
