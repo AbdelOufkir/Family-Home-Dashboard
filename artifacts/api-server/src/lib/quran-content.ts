@@ -19,7 +19,14 @@ export function parseQuranChapter(raw: unknown, surah: number) {
   const data = z.object({ code: z.literal(200), data: chapter }).parse(raw).data;
   if (data.number !== surah || data.numberOfAyahs !== total || data.ayahs.length !== total ||
       data.ayahs.some((a, i) => a.numberInSurah !== i + 1 || !/\p{Script=Arabic}/u.test(a.text))) throw new Error("Unexpected Quran chapter");
-  return { number: data.number, name: data.name, englishName: data.englishName, numberOfAyahs: total, ayahs: data.ayahs, edition, source };
+  // The CDN uses absolute ayah numbering, not verse numbers within a surah.
+  let offset = 0;
+  for (let previous = 1; previous < surah; previous++) offset += ayahCount(previous);
+  const ayahs = data.ayahs.map(a => ({
+    ...a,
+    audioUrl: "https://cdn.islamic.network/quran/audio/128/ar.husary/" + (offset + a.numberInSurah) + ".mp3",
+  }));
+  return { number: data.number, name: data.name, englishName: data.englishName, numberOfAyahs: total, ayahs, edition, source, reciter: "Mahmoud Khalil Al-Husary" };
 }
 const day = 86400000;
 const load = async (path: string) => JSON.parse(await fetchPublicText(base + path, { accept: "application/json", maxBytes: 1000000 }));
@@ -28,5 +35,5 @@ export async function getQuranCatalog() {
 }
 export async function getQuranChapter(surah: number) {
   ayahCount(surah);
-  return cached("quran:uthmani:" + surah, day * 30, async () => parseQuranChapter(await load("/surah/" + surah + "/" + edition), surah), day * 365);
+  return cached("quran:uthmani:husary:" + surah, day * 30, async () => parseQuranChapter(await load("/surah/" + surah + "/" + edition), surah), day * 365);
 }
