@@ -19,4 +19,5 @@ export const DashboardPluginConfigKind = {
   prayer: 'prayer',
   adhkar: 'adhkar',
   schoolwork: 'schoolwork',
+  quran: 'quran',
 } as const;

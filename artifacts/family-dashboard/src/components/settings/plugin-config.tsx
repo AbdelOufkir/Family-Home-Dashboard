@@ -412,6 +412,7 @@ function PrayerEditor({ plugin, pending, onSave }: { plugin: DashboardPlugin; pe
 }
 
 export function PluginConfigEditor(props: { plugin: DashboardPlugin; pending: boolean; onSave: Save }) {
+  if (props.plugin.configKind === "quran") return <QuranEditor {...props} />;
   if (props.plugin.configKind === "schoolwork") return <SchoolworkEditor {...props} />;
   if (props.plugin.configKind === "content" || props.plugin.configKind === "adhkar") return <ContentEditor {...props} />;
   if (props.plugin.configKind === "reminders") return <ReminderEditor {...props} />;
@@ -451,4 +452,25 @@ function SchoolworkEditor({ plugin, pending, onSave }: { plugin: DashboardPlugin
         onClick={() => onSave({ focusEnabled: enabled, focusStart: start, focusEnd: end, focusDays: days })}>Save schedule</Button>
     </div>
   );
+}
+
+function QuranEditor({ plugin, pending, onSave }: { plugin: DashboardPlugin; pending: boolean; onSave: Save }) {
+  const [enabled, setEnabled] = useState(plugin.config.quranAutoPlay ?? false);
+  const [start, setStart] = useState(plugin.config.quranStart ?? "17:00");
+  const [end, setEnd] = useState(plugin.config.quranEnd ?? "17:30");
+  const [repeats, setRepeats] = useState(plugin.config.quranRepeats ?? 3);
+  const [volume, setVolume] = useState(plugin.config.volume ?? 0.6);
+  const valid = !!start && !!end && start < end;
+  return <div className="space-y-3">
+    <label className="flex items-center gap-2 font-semibold"><input type="checkbox" checked={enabled} onChange={e=>setEnabled(e.target.checked)}/> Automatically recite on the wall</label>
+    <p className="text-sm text-muted-foreground">Al-Husary recites assigned ayat during these daily household hours. Adhan and adhkar take priority. You can also start or stop a practice loop on the wall itself.</p>
+    <div className="grid grid-cols-2 gap-3">
+      <F label="Start"><Input type="time" value={start} onChange={e=>setStart(e.target.value)}/></F>
+      <F label="End"><Input type="time" value={end} onChange={e=>setEnd(e.target.value)}/></F>
+    </div>
+    <label className="block text-sm">Repeat each ayah <select className="block w-full rounded-md border bg-background p-2" value={repeats} onChange={e=>setRepeats(Number(e.target.value))}>{[1,3,5,10].map(n=><option key={n} value={n}>{n}×</option>)}</select></label>
+    <F label={"Volume "+Math.round(volume*100)+"%"}><input className="w-full" type="range" min={0} max={1} step={0.05} value={volume} onChange={e=>setVolume(Number(e.target.value))}/></F>
+    {!valid && <p role="alert">Choose an end time later on the same day.</p>}
+    <Button type="button" disabled={pending || !valid} onClick={()=>onSave({quranAutoPlay:enabled,quranStart:start,quranEnd:end,quranRepeats:repeats,volume})}>Save Quran audio settings</Button>
+  </div>;
 }

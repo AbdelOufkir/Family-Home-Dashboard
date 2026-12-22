@@ -105,3 +105,13 @@ test("weekdays and weekends persist separately while incomplete or invalid sched
     assert.throws(() => SaveSettingsBody.parse({ ...prefs, wallRoutines }));
   }
 });
+
+test("Quran wall audio is opt-in and validates time, repetitions and volume", () => {
+  const def = pluginDefinitions.find(d => d.id === "quran-journey")!;
+  assert.equal(def.configKind, "quran");
+  const config = (value: unknown) => def.validateConfig(value);
+  assert.deepEqual(config({}), { quranAutoPlay: false, quranStart: "17:00", quranEnd: "17:30", quranRepeats: 3, volume: 0.6 });
+  assert.equal(config({ quranAutoPlay: true, quranRepeats: 5 }).quranAutoPlay, true);
+  for (const value of [{ quranStart: "25:00" }, { quranEnd: "16:00" }, { quranRepeats: 2 }, { volume: 2 }])
+    assert.throws(() => config(value));
+});

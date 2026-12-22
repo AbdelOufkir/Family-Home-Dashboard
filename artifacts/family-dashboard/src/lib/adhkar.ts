@@ -7,9 +7,16 @@ export interface AdhkarPlaying { kind: AdhkarKind; source: MediaSource; title?: 
 let playing: AdhkarPlaying | null = null;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
+const startHandlers = new Set<() => void>();
+export const adhkarIsPlaying = () => !!playing;
+export function onAdhkarStart(handler: () => void) {
+  startHandlers.add(handler);
+  return () => { startHandlers.delete(handler); };
+}
 
 /** The display renders the player for whatever is set here (see AdhkarBar). */
 export function startAdhkar(kind: AdhkarKind, source: MediaSource, title?: string) {
+  startHandlers.forEach(handler => handler());
   playing = { kind, source, title };
   emit();
 }

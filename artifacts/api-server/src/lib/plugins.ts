@@ -13,6 +13,13 @@ type Definition = Omit<Plugin, "enabled" | "order" | "config"> & {
 export const inputError = (message: string, status = 400) => Object.assign(new Error(message), { status, expose: true });
 const noConfig = z.object({}).strict();
 const wallTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+const quranConfig = z.object({
+  quranAutoPlay: z.boolean().default(false),
+  quranStart: wallTime.default("17:00"),
+  quranEnd: wallTime.default("17:30"),
+  quranRepeats: z.number().int().refine(n => [1,3,5,10].includes(n)).default(3),
+  volume: z.number().min(0).max(1).default(0.6),
+}).strict().refine(c => c.quranStart < c.quranEnd, "Choose an end time later on the same day.");
 const schoolworkConfig = z.object({
   focusEnabled: z.boolean().default(true),
   focusStart: wallTime.default("16:00"),
@@ -148,8 +155,8 @@ export const pluginDefinitions: readonly Definition[] = [
     id: "quran-journey", name: "Quran Journey",
     description: "Personal memorization journeys, ayah milestones and family encouragement. Assign and verify goals from the parent dashboard.",
     category: "faith", version: 1, availability: "available", defaultEnabled: false,
-    defaultConfig: {}, configKind: "none", capabilities: ["display.quran", "quran.progress"], dependencies: [],
-    validateConfig: v => noConfig.parse(v),
+    defaultConfig: quranConfig.parse({}), configKind: "quran", capabilities: ["display.quran", "quran.progress", "audio.playback"], dependencies: [],
+    validateConfig: v => quranConfig.parse(v),
   },
   content("islamic-texts", "Islamic texts", "Display a personal collection of verses, hadith and reflections with attribution.", "faith"),
   content("book-quotes", "Book quotes", "Keep meaningful passages from your books in view, with author and source.", "inspiration"),
