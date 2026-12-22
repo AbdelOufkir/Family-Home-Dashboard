@@ -46,6 +46,7 @@ export function onAzanStart(handler: () => void) {
 
 const runScheduled = createAzanRunner();
 let attempt: AbortController | undefined;
+export const azanIsBusy = () => !!attempt || !!state.playing;
 
 export async function playAzan(label: string, volume: number, deadline = Infinity): Promise<boolean> {
   startHandlers.forEach((h) => h());

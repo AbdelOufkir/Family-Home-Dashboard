@@ -66,6 +66,10 @@ export interface PluginConfig {
   njtTrains?: number;
   /** both ways, only njtFrom to njtTo (outbound), or only njtTo to njtFrom (return) */
   njtDirections?: PluginConfigNjtDirections;
+  quranAutoPlay?: boolean;
+  quranStart?: string;
+  quranEnd?: string;
+  quranRepeats?: number;
   focusEnabled?: boolean;
   focusStart?: string;
   focusEnd?: string;

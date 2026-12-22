@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useRef, useState, useCallback, type Dispatch, type SetStateAction } from "react";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { BookOpen, Check, Sparkles, Flag, Star } from "lucide-react";
 import { basePath } from "@/lib/base";
-import { useMembersQ } from "@/hooks/use-family";
+import { useMembersQ, useSettingsQ } from "@/hooks/use-family";
+import { safeTz } from "@/lib/time";
+import { useQuranWallAudio } from "@/lib/quran-wall-audio";
 import type { PluginWidgetProps } from "../types";
 import "./quran-journey.css";
 import { QuranAchievements, type AchievementSummary } from "./quran-achievements";
@@ -189,7 +191,7 @@ function GoalForm({ catalog, journeys }: { catalog: Catalog; journeys: Journey[]
     {save.isSuccess&&<p role="status">Assignment saved.</p>}
   </form>;
 }
-export default function QuranJourneyWidget({variant,readOnly}:PluginWidgetProps) {
+export default function QuranJourneyWidget({variant,readOnly,plugin}:PluginWidgetProps) {
   const progress=useQuery({queryKey:progressKey,queryFn:()=>request<Journey[]>("/progress"),refetchInterval:30000});
   const catalog=useQuery({queryKey:catalogKey,queryFn:()=>request<Catalog>("/catalog"),staleTime:86400000});
   const [index,setIndex]=useState(0);
@@ -200,9 +202,50 @@ export default function QuranJourneyWidget({variant,readOnly}:PluginWidgetProps)
   const active=all.filter(x=>!x.goal.fullSurahVerified || x.goal.today != null);
   const wall = variant === "display";
   const slides = wall && active.length ? active : all;
-  useEffect(()=>{if(variant!=="display"||paused||slides.length<=1)return; const timer=setInterval(()=>setIndex(i=>(i+1)%slides.length),25000); return()=>clearInterval(timer);},[variant,paused,slides.length]);
+
   const focus = index % Math.max(1, slides.length);
   const current = slides[focus];
+  const settings = useSettingsQ();
+  const tz = safeTz(settings.data?.timezone);
+  const [scheduled,setScheduled] = useState(false);
+  const [manual,setManual] = useState<boolean | null>(null);
+  const [audioError,setAudioError] = useState(false);
+  const [cycle,setCycle] = useState(0);
+  const scheduleStart = plugin.config.quranStart ?? "17:00";
+  const scheduleEnd = plugin.config.quranEnd ?? "17:30";
+  const auto = plugin.config.quranAutoPlay === true;
+  const repeats = plugin.config.quranRepeats ?? 3;
+  const volume = plugin.config.volume ?? 0.6;
+  useEffect(() => {
+    if (!wall || !auto || !settings.data) { setScheduled(false); return; }
+    const tick = () => {
+      const time = new Intl.DateTimeFormat("en-GB",{timeZone:tz,hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date());
+      setScheduled(time >= scheduleStart && time < scheduleEnd);
+    };
+    tick();
+    const timer = setInterval(tick,1000);
+    return () => clearInterval(timer);
+  },[wall,auto,tz,scheduleStart,scheduleEnd,!!settings.data]);
+  useEffect(()=>{setManual(null);setAudioError(false);},[scheduled]);
+  const audioMode = wall && (manual ?? scheduled);
+  const currentSurah = current?.goal.surah;
+  const currentId = current ? current.journey.memberId+":"+current.goal.surah : "";
+  const rangeStart = current?.goal.today?.startAyah ?? current?.goal.startAyah ?? 1;
+  const rangeEnd = current?.goal.today?.endAyah ?? current?.goal.endAyah ?? 1;
+  const cursor = positions[currentId];
+  const spokenAyah = cursor?.start === rangeStart && cursor.end === rangeEnd ? cursor.ayah : rangeStart;
+  const audioChapter = useQuery({queryKey:chapterKey(currentSurah ?? 1), queryFn:()=>request<Chapter>("/surahs/"+currentSurah), enabled:audioMode && currentSurah!==undefined, staleTime:86400000});
+  const audioUrl = audioChapter.data?.ayahs.find(a=>a.numberInSurah===spokenAyah)?.audioUrl;
+  const advance = useCallback(()=>{
+    if (!currentId) return;
+    const last = spokenAyah === rangeEnd;
+    setPositions(p=>({...p,[currentId]:{start:rangeStart,end:rangeEnd,ayah:last?rangeStart:spokenAyah+1}}));
+    if(last) setIndex(i=>(i+1)%Math.max(1,slides.length));
+    setCycle(n=>n+1); // single-ayah assignments and identical audio URLs still replay
+  },[currentId,spokenAyah,rangeStart,rangeEnd,slides.length]);
+  const fail = useCallback(()=>setAudioError(true),[]);
+  const {busy,listens} = useQuranWallAudio({enabled:audioMode&&!paused&&!audioError&&!progress.isError, url:audioUrl, repeats, volume, advance, fail, cycle});
+  useEffect(()=>{if(!wall||paused||audioMode||slides.length<=1)return; const timer=setInterval(()=>setIndex(i=>(i+1)%slides.length),25000); return()=>clearInterval(timer);},[wall,paused,audioMode,slides.length]);
   // Keep each pair in place while the spotlight and rewards rotate.
   const start = focus - focus % 2;
   const cards = wall ? slides.slice(start, start + 2) : slides;
@@ -221,7 +264,12 @@ export default function QuranJourneyWidget({variant,readOnly}:PluginWidgetProps)
     {wall && slides.length === 1 && <div className="qj-rotation">
       <button type="button" onClick={()=>setPaused(p=>!p)}>{paused?"Resume":"Pause"}</button>
     </div>}
-    {progress.isError?<p role="alert">Progress could not be loaded. <button onClick={()=>progress.refetch()}>Retry</button></p>:progress.isLoading?<p>Loading your journey…</p>:!all.length?<p>Assign a surah to begin your Quran journey.</p>:<div className="qj-grid">{cards.map(({journey,goal})=><JourneyCard practiceOpen={practiceId===journey.memberId+":"+goal.surah} onTogglePractice={()=>setPracticeId(previous=>{const id=journey.memberId+":"+goal.surah;return previous===id?null:id;})} playback={wall ? {paused,positions,setPositions} : undefined} focused={goal===current?.goal} key={journey.memberId+":"+goal.surah+":"+goal.startAyah+":"+goal.endAyah+":"+goal.today?.startAyah+":"+goal.today?.endAyah} journey={journey} goal={goal} readOnly={readOnly} name={catalog.data?.find(s=>s.number===goal.surah)?.englishName??"Surah "+goal.surah}/>)}</div>}
+    {wall && slides.length>0 && <div className="qj-rotation">
+      <button type="button" onClick={()=>{setAudioError(false);setPaused(false);setManual(!audioMode);}}>{audioMode?"Stop recitation":"Start recitation"}</button>
+      {audioMode && <span role="status">{audioError || audioChapter.isError ? "Audio unavailable · stop or retry" : paused ? "Recitation paused" : busy ? "Waiting for adhan or adhkar" : !audioUrl ? "Loading recitation…" : "Al-Husary · "+listens+"/"+repeats+" listens"}</span>}
+      {audioMode && (audioError || audioChapter.isError) && <button type="button" onClick={()=>{setAudioError(false);setPaused(false);void audioChapter.refetch();}}>Retry audio</button>}
+    </div>}
+    {progress.isError?<p role="alert">Progress could not be loaded. <button onClick={()=>progress.refetch()}>Retry</button></p>:progress.isLoading?<p>Loading your journey…</p>:!all.length?<p>Assign a surah to begin your Quran journey.</p>:<div className="qj-grid">{cards.map(({journey,goal})=><JourneyCard practiceOpen={practiceId===journey.memberId+":"+goal.surah} onTogglePractice={()=>setPracticeId(previous=>{const id=journey.memberId+":"+goal.surah;return previous===id?null:id;})} playback={wall ? {paused:paused||audioMode,positions,setPositions} : undefined} focused={goal===current?.goal} key={journey.memberId+":"+goal.surah+":"+goal.startAyah+":"+goal.endAyah+":"+goal.today?.startAyah+":"+goal.today?.endAyah} journey={journey} goal={goal} readOnly={readOnly} name={catalog.data?.find(s=>s.number===goal.surah)?.englishName??"Surah "+goal.surah}/>)}</div>}
     {!progress.isError&&<QuranAchievements journeys={variant==="display"?(current?[current.journey]:[]):progress.data??[]} compact={variant==="display"}/>}
     {!progress.isError&&<RewardsShop journeys={variant==="display"?(current?[current.journey]:[]):progress.data??[]} readOnly={readOnly||variant==="display"}/>}
   </section>;

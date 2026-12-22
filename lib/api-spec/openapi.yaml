@@ -602,6 +602,10 @@ components:
           type: string
           enum: [both, outbound, return]
           description: both ways, only njtFrom to njtTo (outbound), or only njtTo to njtFrom (return)
+        quranAutoPlay: { type: boolean }
+        quranStart: { type: string }
+        quranEnd: { type: string }
+        quranRepeats: { type: integer }
         focusEnabled: { type: boolean }
         focusStart: { type: string }
         focusEnd: { type: string }
@@ -664,7 +668,7 @@ components:
         enabled: { type: boolean }
         order: { type: integer }
         config: { $ref: "#/components/schemas/PluginConfig" }
-        configKind: { type: string, enum: [none, content, reminders, weather, news, commute, prayer, adhkar, schoolwork] }
+        configKind: { type: string, enum: [none, content, reminders, weather, news, commute, prayer, adhkar, schoolwork, quran] }
         capabilities:
           type: array
           items: { type: string }
