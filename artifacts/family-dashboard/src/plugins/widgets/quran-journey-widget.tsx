@@ -7,10 +7,11 @@ import type { PluginWidgetProps } from "../types";
 import "./quran-journey.css";
 import { QuranAchievements, type AchievementSummary } from "./quran-achievements";
 import { RewardsShop } from "./rewards-shop";
+import { QuranListening, type PracticeVerse } from "./quran-listening";
 
 type Goal = { today: { startAyah:number; endAyah:number } | null; startAyah:number; endAyah:number; assignmentMemorized:number; assignmentComplete:boolean; ayahXp:number; completionXpPerAyah:number; surah: number; total: number; memorized: number; percent: number; dailyTarget: number; nextAyat: number[]; verifiedAyat: number[]; fullSurahVerified: boolean; complete: boolean };
 type Journey = { memberId: number; name: string; lifetimeXp: number; spendableXp: number; achievements?: AchievementSummary; goals: Goal[] };
-type Chapter = { number: number; englishName: string; name: string; numberOfAyahs: number; ayahs: { numberInSurah: number; text: string }[] };
+type Chapter = { number: number; englishName: string; name: string; numberOfAyahs: number; reciter: string; ayahs: PracticeVerse[] };
 type Catalog = Omit<Chapter,"ayahs">[];
 async function request<T>(path: string, method = "GET", body?: unknown): Promise<T> {
   const response = await fetch(basePath + "/api/quran" + path, { method, credentials:"same-origin", ...(body !== undefined ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {}) });
@@ -63,12 +64,12 @@ type Playback = {
   setPositions: Dispatch<SetStateAction<Positions>>;
 };
 
-function JourneyCard({ journey, goal, readOnly, name, focused, playback }: { playback?: Playback; focused: boolean; journey: Journey; goal: Goal; readOnly: boolean; name: string }) {
+function JourneyCard({ journey, goal, readOnly, name, focused, playback, practiceOpen, onTogglePractice }: { practiceOpen: boolean; onTogglePractice: () => void; playback?: Playback; focused: boolean; journey: Journey; goal: Goal; readOnly: boolean; name: string }) {
   const [notice,setNotice] = useState("");
   const [imported,setImported] = useState(false);
   const [hideText,setHideText] = useState(false);
   const qc = useQueryClient();
-  const chapter = useQuery({queryKey:chapterKey(goal.surah),queryFn:()=>request<Chapter>("/surahs/"+goal.surah),enabled:!!playback || goal.nextAyat.length>0,staleTime:86400000});
+  const chapter = useQuery({queryKey:chapterKey(goal.surah),queryFn:()=>request<Chapter>("/surahs/"+goal.surah),enabled:!!playback || practiceOpen || goal.nextAyat.length>0,staleTime:86400000});
   const verify = useMutation({
     mutationFn: (ayah: number | null) => request<{awardedXp:number;alreadyVerified:boolean}>("/members/"+journey.memberId+"/goals/"+goal.surah+(ayah === null ? "/verify" : "/ayat/"+ayah+"/verify"),"POST",ayah === null ? {} : {previouslyMemorized:imported}),
     onSuccess: async result => { setImported(false); setHideText(false); setNotice(result.alreadyVerified ? "Already verified" : result.awardedXp ? "MashaAllah! +" + result.awardedXp + " XP" : "Progress saved. MashaAllah!"); await qc.invalidateQueries({queryKey:progressKey}); },
@@ -140,6 +141,16 @@ function JourneyCard({ journey, goal, readOnly, name, focused, playback }: { pla
       {!today && !partial && <p className="qj-subtitle">{nextMilestone? "Next milestone: "+nextMilestone+"% · ":""}Target: {goal.dailyTarget} ayat/day</p>}
       {!readOnly&&<><button type="button" className="qj-subtitle underline" onClick={()=>setHideText(v=>!v)}>{hideText?"Reveal ayah":"Practice from memory"}</button><label className="qj-subtitle flex items-center justify-center gap-2"><input type="checkbox" checked={imported} onChange={e=>setImported(e.target.checked)}/>Already memorized (no ayah XP)</label><button className="qj-button" disabled={verify.isPending||next===undefined} onClick={()=>next!==undefined&&verify.mutate(next)}>Verify ayah {next}</button></>}
     </div>}
+    {!readOnly && !playback && <div className="qj-practice">
+      <button type="button" className="qj-practice-toggle" aria-expanded={practiceOpen} onClick={onTogglePractice}>
+        {practiceOpen ? "Close listening practice" : "Listen & repeat"}
+      </button>
+      {practiceOpen && (chapter.isError ? <p role="alert">Practice audio could not be loaded. <button type="button" onClick={()=>chapter.refetch()}>Retry</button></p>
+        : chapter.data ? <QuranListening key={id+":"+startAyah+":"+endAyah}
+          verses={chapter.data.ayahs.filter(a=>a.numberInSurah>=startAyah && a.numberInSurah<=endAyah)}
+          reciter={chapter.data.reciter} initialAyah={next ?? startAyah}/>
+        : <p className="qj-subtitle">Loading listening practice…</p>)}
+    </div>}
     {notice&&<p role="status" className="qj-notice">{notice}</p>}
   </article>;
 }
@@ -183,6 +194,7 @@ export default function QuranJourneyWidget({variant,readOnly}:PluginWidgetProps)
   const catalog=useQuery({queryKey:catalogKey,queryFn:()=>request<Catalog>("/catalog"),staleTime:86400000});
   const [index,setIndex]=useState(0);
   const [paused,setPaused]=useState(false);
+  const [practiceId,setPracticeId]=useState<string | null>(null);
   const [positions,setPositions]=useState<Positions>({});
   const all=(progress.data??[]).flatMap(j=>j.goals.map(g=>({journey:j,goal:g})));
   const active=all.filter(x=>!x.goal.fullSurahVerified || x.goal.today != null);
@@ -200,16 +212,16 @@ export default function QuranJourneyWidget({variant,readOnly}:PluginWidgetProps)
     {!readOnly&&progress.isSuccess&&<GoalForm journeys={progress.data??[]} catalog={catalog.data??[]}/>}
     {slides.length > 1 && (
       <div className="qj-rotation">
-        <button type="button" onClick={()=>setIndex((focus+slides.length-1)%slides.length)} aria-label="Previous journey">‹</button>
+        <button type="button" onClick={()=>{setPracticeId(null);setIndex((focus+slides.length-1)%slides.length);}} aria-label="Previous journey">‹</button>
         <span>{current?.journey.name} · {focus+1} / {slides.length}</span>
         {wall && <button type="button" onClick={()=>setPaused(p=>!p)}>{paused?"Resume":"Pause"}</button>}
-        <button type="button" onClick={()=>setIndex((focus+1)%slides.length)} aria-label="Next journey">›</button>
+        <button type="button" onClick={()=>{setPracticeId(null);setIndex((focus+1)%slides.length);}} aria-label="Next journey">›</button>
       </div>
     )}
     {wall && slides.length === 1 && <div className="qj-rotation">
       <button type="button" onClick={()=>setPaused(p=>!p)}>{paused?"Resume":"Pause"}</button>
     </div>}
-    {progress.isError?<p role="alert">Progress could not be loaded. <button onClick={()=>progress.refetch()}>Retry</button></p>:progress.isLoading?<p>Loading your journey…</p>:!all.length?<p>Assign a surah to begin your Quran journey.</p>:<div className="qj-grid">{cards.map(({journey,goal})=><JourneyCard playback={wall ? {paused,positions,setPositions} : undefined} focused={goal===current?.goal} key={journey.memberId+":"+goal.surah+":"+goal.startAyah+":"+goal.endAyah+":"+goal.today?.startAyah+":"+goal.today?.endAyah} journey={journey} goal={goal} readOnly={readOnly} name={catalog.data?.find(s=>s.number===goal.surah)?.englishName??"Surah "+goal.surah}/>)}</div>}
+    {progress.isError?<p role="alert">Progress could not be loaded. <button onClick={()=>progress.refetch()}>Retry</button></p>:progress.isLoading?<p>Loading your journey…</p>:!all.length?<p>Assign a surah to begin your Quran journey.</p>:<div className="qj-grid">{cards.map(({journey,goal})=><JourneyCard practiceOpen={practiceId===journey.memberId+":"+goal.surah} onTogglePractice={()=>setPracticeId(previous=>{const id=journey.memberId+":"+goal.surah;return previous===id?null:id;})} playback={wall ? {paused,positions,setPositions} : undefined} focused={goal===current?.goal} key={journey.memberId+":"+goal.surah+":"+goal.startAyah+":"+goal.endAyah+":"+goal.today?.startAyah+":"+goal.today?.endAyah} journey={journey} goal={goal} readOnly={readOnly} name={catalog.data?.find(s=>s.number===goal.surah)?.englishName??"Surah "+goal.surah}/>)}</div>}
     {!progress.isError&&<QuranAchievements journeys={variant==="display"?(current?[current.journey]:[]):progress.data??[]} compact={variant==="display"}/>}
     {!progress.isError&&<RewardsShop journeys={variant==="display"?(current?[current.journey]:[]):progress.data??[]} readOnly={readOnly||variant==="display"}/>}
   </section>;
