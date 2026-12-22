@@ -24,9 +24,9 @@ export function parseQuranChapter(raw: unknown, surah: number) {
   for (let previous = 1; previous < surah; previous++) offset += ayahCount(previous);
   const ayahs = data.ayahs.map(a => ({
     ...a,
-    audioUrl: "https://cdn.islamic.network/quran/audio/128/ar.alafasy/" + (offset + a.numberInSurah) + ".mp3",
+    audioUrl: "https://cdn.islamic.network/quran/audio/128/ar.husary/" + (offset + a.numberInSurah) + ".mp3",
   }));
-  return { number: data.number, name: data.name, englishName: data.englishName, numberOfAyahs: total, ayahs, edition, source, reciter: "Mishary Rashid Alafasy" };
+  return { number: data.number, name: data.name, englishName: data.englishName, numberOfAyahs: total, ayahs, edition, source, reciter: "Mahmoud Khalil Al-Husary" };
 }
 const day = 86400000;
 const load = async (path: string) => JSON.parse(await fetchPublicText(base + path, { accept: "application/json", maxBytes: 1000000 }));
@@ -35,5 +35,5 @@ export async function getQuranCatalog() {
 }
 export async function getQuranChapter(surah: number) {
   ayahCount(surah);
-  return cached("quran:uthmani:" + surah, day * 30, async () => parseQuranChapter(await load("/surah/" + surah + "/" + edition), surah), day * 365);
+  return cached("quran:uthmani:husary:" + surah, day * 30, async () => parseQuranChapter(await load("/surah/" + surah + "/" + edition), surah), day * 365);
 }
