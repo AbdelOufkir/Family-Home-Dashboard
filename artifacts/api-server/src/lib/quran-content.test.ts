@@ -18,9 +18,9 @@ test("rejects missing, duplicate or misnumbered chapters",()=>{
 
 test("practice audio uses canonical absolute ayah numbers and the trusted reciter", () => {
   const chapter = parseQuranChapter(sample,112);
-  assert.equal(chapter.reciter, "Mishary Rashid Alafasy");
-  assert.equal(chapter.ayahs[0]?.audioUrl, "https://cdn.islamic.network/quran/audio/128/ar.alafasy/6222.mp3");
-  assert.equal(chapter.ayahs[3]?.audioUrl, "https://cdn.islamic.network/quran/audio/128/ar.alafasy/6225.mp3");
+  assert.equal(chapter.reciter, "Mahmoud Khalil Al-Husary");
+  assert.equal(chapter.ayahs[0]?.audioUrl, "https://cdn.islamic.network/quran/audio/128/ar.husary/6222.mp3");
+  assert.equal(chapter.ayahs[3]?.audioUrl, "https://cdn.islamic.network/quran/audio/128/ar.husary/6225.mp3");
   const first = { ...sample, data: { ...sample.data, number: 1, numberOfAyahs: 7, ayahs: Array.from({length:7},(_,i)=>({numberInSurah:i+1,text:"اختبار"})) } };
   assert.match(parseQuranChapter(first,1).ayahs[0]!.audioUrl, /\/1\.mp3$/);
   const last = { ...sample, data: { ...sample.data, number: 114, numberOfAyahs: 6, ayahs: Array.from({length:6},(_,i)=>({numberInSurah:i+1,text:"اختبار"})) } };
