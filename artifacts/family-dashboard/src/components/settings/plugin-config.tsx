@@ -435,7 +435,7 @@ function SchoolworkEditor({ plugin, pending, onSave }: { plugin: DashboardPlugin
         <input type="checkbox" checked={enabled} onChange={e => setEnabled(e.target.checked)} />
         Homework focus on the wall display
       </label>
-      <p className="text-sm text-muted-foreground">Show open schoolwork full screen during these household hours. The regular dashboard returns when the list is clear or time is up.</p>
+      <p className="text-sm text-muted-foreground">Prioritize open schoolwork during these household hours. Other widgets remain available in the adaptive display.</p>
       <div className="grid grid-cols-2 gap-3">
         <F label="Start"><Input aria-label="Homework focus start" type="time" value={start} onChange={e => setStart(e.target.value)} /></F>
         <F label="End"><Input aria-label="Homework focus end" type="time" value={end} onChange={e => setEnd(e.target.value)} /></F>

@@ -1,3 +1,4 @@
+import { homeworkPollMinutes } from "./lib/homework-schedule";
 import { syncInbox } from "./lib/homework-inbox";
 import { HOUSEHOLD_ID } from "./lib/parent-auth";
 import fs from "node:fs";
@@ -44,5 +45,5 @@ app.listen(port, (err) => {
 
 // Poll while the server is awake. A restart also catches up after idle periods.
 const pollInbox = (trigger: "startup" | "scheduled") => void syncInbox(HOUSEHOLD_ID, trigger).catch(() => logger.warn("Homework inbox sync unavailable"));
-setInterval(() => pollInbox("scheduled"), 15 * 60_000).unref();
+setInterval(() => pollInbox("scheduled"), homeworkPollMinutes(process.env.HOMEWORK_POLL_MINUTES) * 60_000).unref();
 pollInbox("startup");

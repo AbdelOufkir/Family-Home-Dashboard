@@ -50,7 +50,7 @@ function WallWeatherIcon({ icon, label }: { icon: LucideIcon; label?: string }) 
   );
 }
 
-export default function WeatherWidget({ plugin, variant }: PluginWidgetProps) {
+export default function WeatherWidget({ plugin, variant, compact }: PluginWidgetProps) {
   const tz = useTz();
   const { data, error, isLoading, refetch } = useWeatherQ();
   const xl = variant === "display";
@@ -80,7 +80,7 @@ export default function WeatherWidget({ plugin, variant }: PluginWidgetProps) {
                 <div className="flex items-center justify-end gap-1"><Droplets className="h-3.5 w-3.5" />{data.current.humidity}%</div>
               </div>
             </div>
-            {days.length > 0 && (
+            {!compact && days.length > 0 && (
               <ul className="mt-5 grid gap-2" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}>
                 {days.map((d) => {
                   const DayIcon = weatherIcon(d.code);

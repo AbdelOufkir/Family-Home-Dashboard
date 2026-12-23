@@ -192,7 +192,7 @@ function GoalForm({ catalog, journeys }: { catalog: Catalog; journeys: Journey[]
     {save.isSuccess&&<p role="status">Assignment saved.</p>}
   </form>;
 }
-export default function QuranJourneyWidget({variant,readOnly,plugin}:PluginWidgetProps) {
+export default function QuranJourneyWidget({variant,readOnly,plugin,compact}:PluginWidgetProps) {
   const queryClient=useQueryClient();
   const progress=useQuery({queryKey:progressKey,queryFn:()=>request<Journey[]>("/progress"),refetchInterval:30000});
   const catalog=useQuery({queryKey:catalogKey,queryFn:()=>request<Catalog>("/catalog"),staleTime:86400000});
@@ -272,10 +272,14 @@ export default function QuranJourneyWidget({variant,readOnly,plugin}:PluginWidge
       {audioMode && (audioError || audioChapter.isError) && <button type="button" onClick={()=>{setAudioError(false);setPaused(false);void audioChapter.refetch();}}>Retry audio</button>}
     </div>}
     {progress.isError?<p role="alert">Progress could not be loaded. <button onClick={()=>progress.refetch()}>Retry</button></p>:progress.isLoading?<p>Loading your journey…</p>:!all.length?<p>Assign a surah to begin your Quran journey.</p>:<div className="qj-grid">{cards.map(({journey,goal})=><JourneyCard practiceOpen={practiceId===journey.memberId+":"+goal.surah} onTogglePractice={()=>setPracticeId(previous=>{const id=journey.memberId+":"+goal.surah;return previous===id?null:id;})} playback={wall ? {paused:paused||audioMode,positions,setPositions} : undefined} focused={goal===current?.goal} key={journey.memberId+":"+goal.surah+":"+goal.startAyah+":"+goal.endAyah+":"+goal.today?.startAyah+":"+goal.today?.endAyah} journey={journey} goal={goal} readOnly={readOnly} name={catalog.data?.find(s=>s.number===goal.surah)?.englishName??"Surah "+goal.surah}/>)}</div>}
-    {!progress.isError&&<QuranRevision items={all.flatMap(({journey,goal})=>goal.revision?[{
+    {!compact&&!progress.isError&&<QuranRevision items={all.flatMap(({journey,goal})=>goal.revision?[{
       memberId:journey.memberId,memberName:journey.name,surah:goal.surah,surahName:catalog.data?.find(s=>s.number===goal.surah)?.englishName??"Surah "+goal.surah,total:goal.total,revision:goal.revision
     }]:[])} readOnly={readOnly||wall} compact={wall} record={(item,outcome)=>request("/members/"+item.memberId+"/goals/"+item.surah+"/review","POST",{outcome,expectedReviewCount:item.revision.reviewCount})} onSaved={()=>queryClient.invalidateQueries({queryKey:progressKey})}/>}
-    {!progress.isError&&<QuranAchievements journeys={variant==="display"?(current?[current.journey]:[]):progress.data??[]} compact={variant==="display"}/>}
-    {!progress.isError&&<RewardsShop journeys={variant==="display"?(current?[current.journey]:[]):progress.data??[]} readOnly={readOnly||variant==="display"}/>}
+    {!compact&&!progress.isError&&<QuranAchievements journeys={variant==="display"?(current?[current.journey]:[]):progress.data??[]} compact={variant==="display"}/>}
+    {!compact&&!progress.isError&&<RewardsShop journeys={variant==="display"?(current?[current.journey]:[]):progress.data??[]} readOnly={readOnly||variant==="display"}/>}
+    {compact && !progress.isError && <div className="qj-compact-summary">{cards.map(({journey,goal})=><span key={journey.memberId+":"+goal.surah}>
+      {journey.name} · {journey.spendableXp} XP · {journey.achievements?.currentStreak ?? 0} day streak
+      {goal.revision?.dueDay ? " · Review "+goal.revision.dueDay : ""}
+    </span>)}</div>}
   </section>;
 }

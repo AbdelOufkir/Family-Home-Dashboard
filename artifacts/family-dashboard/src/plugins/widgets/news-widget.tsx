@@ -12,19 +12,19 @@ function ago(iso: string | null | undefined, now: number) {
   return `${Math.round(m / 1440)}d ago`;
 }
 
-export default function NewsWidget({ plugin, variant }: PluginWidgetProps) {
+export default function NewsWidget({ plugin, variant, compact: summary }: PluginWidgetProps) {
   const { data, error, isLoading, refetch } = useNewsQ();
   const xl = variant === "display";
   const items = data?.items ?? [];
   const seconds = Math.min(3600, Math.max(10, plugin.config.rotationSeconds ?? 15));
-  const page = xl ? 4 : 5;
+  const page = summary ? 1 : xl ? 4 : 5;
   const [start, setStart] = useState(0);
   // Match the short portrait wall grid in index.css.
   const [media] = useState(() => window.matchMedia(
     "(orientation: portrait) and (min-width: 600px) and (max-height: 1699px)"
   ));
   const [compact, setCompact] = useState(media.matches);
-  const columns = xl && compact ? 2 : 1;
+  const columns = summary ? 1 : xl && compact ? 2 : 1;
   const rotating = items.length > page;
 
   useEffect(() => {

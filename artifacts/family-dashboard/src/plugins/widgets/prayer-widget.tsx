@@ -37,7 +37,7 @@ function SoundBar() {
   return null;
 }
 
-export default function PrayerWidget({ plugin, variant }: PluginWidgetProps) {
+export default function PrayerWidget({ plugin, variant, compact }: PluginWidgetProps) {
   const tz = useTz();
   const now = useNow();
   const prayers = usePrayersQ();
@@ -49,9 +49,9 @@ export default function PrayerWidget({ plugin, variant }: PluginWidgetProps) {
   return (
     <section className={xl ? "panel flex h-full flex-col justify-center p-6 lg:p-8" : "panel h-full p-5 md:p-6"}>
       {!xl && <div className="eyebrow mb-3">Salah · {prayers.data?.date ?? dayKey(now, tz)}</div>}
-      <PrayerBoard schedule={prayers.data} isLoading={prayers.isLoading} error={prayers.error} onRetry={() => prayers.refetch()} now={now} tz={tz} size={xl ? "xl" : undefined} />
+      <PrayerBoard schedule={prayers.data} isLoading={prayers.isLoading} error={prayers.error} onRetry={() => prayers.refetch()} now={now} tz={tz} size={xl ? "xl" : undefined} compact={compact} />
       {azanOn && <SoundBar />}
-      {xl && (
+      {xl && !compact && (
         <div className="mt-5">
           <SetupNotice compact />
         </div>

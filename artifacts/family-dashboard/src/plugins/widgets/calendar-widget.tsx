@@ -8,7 +8,7 @@ import type { PluginWidgetProps } from "../types";
 
 const PREVIEW_LIMIT = 3;
 
-export default function CalendarWidget({ variant, readOnly }: PluginWidgetProps) {
+export default function CalendarWidget({ variant, readOnly, compact }: PluginWidgetProps) {
   const wall = variant === "display";
   const { mode } = useRoutine();
   const windDown = wall && mode === "evening";
@@ -22,7 +22,8 @@ export default function CalendarWidget({ variant, readOnly }: PluginWidgetProps)
     .filter(e => e.allDay || Date.parse(e.endAt) > now.getTime())
     .sort((a, b) => Number(a.allDay) - Number(b.allDay));
   const tomorrow = wall ? [] : eventsOn(events.data, addDays(today, 1), tz);
-  const extra = remaining.length - PREVIEW_LIMIT;
+  const limit = compact ? 2 : PREVIEW_LIMIT;
+  const extra = remaining.length - limit;
 
   return (
     <section className="panel px-4 py-3" data-testid="section-today-events">
@@ -42,7 +43,7 @@ export default function CalendarWidget({ variant, readOnly }: PluginWidgetProps)
         <>
           {remaining.length === 0 && <p className="py-1 text-base text-muted-foreground">{windDown ? "Nothing scheduled tomorrow." : "Nothing else today."}</p>}
           <ul className="divide-y divide-border">
-            {remaining.slice(0, PREVIEW_LIMIT).map(e => {
+            {remaining.slice(0, limit).map(e => {
               const member = members.find(m => m.id === e.memberId);
               const ongoing = !windDown && !e.allDay && Date.parse(e.startAt) <= now.getTime();
               const title = member ? `${member.name} · ${e.title}` : e.title;

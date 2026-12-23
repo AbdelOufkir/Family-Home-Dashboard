@@ -11,7 +11,7 @@ import { dayKey } from "@/lib/time";
 import { compareDue } from "@/lib/assignment";
 import type { PluginWidgetProps } from "../types";
 
-export default function SchoolworkWidget({ variant, readOnly, plugin, activeIds }: PluginWidgetProps) {
+export default function SchoolworkWidget({ variant, readOnly, plugin, activeIds, compact, managedLayout }: PluginWidgetProps) {
   const { preview: previewMode } = useRoutine();
   const tz = useTz();
   const now = useNow(variant === "display" ? 5000 : 30000);
@@ -27,14 +27,15 @@ export default function SchoolworkWidget({ variant, readOnly, plugin, activeIds 
   if (variant === "display")
     return (
       <section className="panel h-full border-t-4 border-t-[hsl(var(--chart-2))] p-5">
-        {!previewMode && open.length > 0 && !assignments.error && inFocusWindow(plugin.config, now, tz) &&
+        {!managedLayout && !previewMode && open.length > 0 && !assignments.error && inFocusWindow(plugin.config, now, tz) &&
           <HomeworkFocus open={open} members={byId} now={now} tz={tz} activeIds={activeIds} />}
         <div className="eyebrow mb-3 text-sm">Schoolwork · {heading}</div>
         {preview.length === 0 ? (
           <p className="font-display text-2xl text-muted-foreground">{assignments.isLoading ? "Loading…" : assignments.error ? "Could not load schoolwork." : "No open items."}</p>
         ) : (
-          preview.slice(0, 5).map((a) => <AssignmentRow key={a.id} a={a} today={today} member={byId.get(a.memberId)} readOnly large />)
+          preview.slice(0, compact ? 2 : 5).map((a) => <AssignmentRow key={a.id} a={a} today={today} member={byId.get(a.memberId)} readOnly large={!compact} />)
         )}
+        {compact && open.length > 2 && <p className="text-sm text-muted-foreground">{open.length} open tasks · details in Schoolwork</p>}
       </section>
     );
 
