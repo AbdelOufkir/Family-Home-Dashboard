@@ -28,3 +28,5 @@ export * from "./classroom";
 export * from "./service-tokens";
 export * from "./quran";
 export * from "./rewards";
+
+export * from "./display-plans";

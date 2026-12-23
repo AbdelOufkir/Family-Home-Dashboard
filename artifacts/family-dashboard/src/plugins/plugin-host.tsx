@@ -14,6 +14,7 @@ import { ErrorState } from "@/components/bits";
 import { useActivePlugins } from "@/hooks/use-plugins";
 import { cn } from "@/lib/utils";
 import { PLUGIN_REGISTRY } from "./registry";
+import type { WallDensity } from "@/lib/wall-layout";
 import type { PluginVariant } from "./types";
 
 function WidgetFallback({ error, resetError }: ErrorFallbackProps) {
@@ -116,7 +117,10 @@ export function PluginHost({
           .map((p) => ({
             id: p.id,
             ...PLUGIN_REGISTRY[p.id]!.wall,
-            render: (compact: boolean) => {
+            priority:
+              PLUGIN_REGISTRY[p.id]!.wall?.detailPriority ??
+              Math.max(1, 10 - priority(p.id)),
+            render: (detail: WallDensity) => {
               const Widget = PLUGIN_REGISTRY[p.id]!.component;
               return (
                 <ErrorBoundary
@@ -129,7 +133,8 @@ export function PluginHost({
                       variant={variant}
                       readOnly={readOnly}
                       activeIds={ids}
-                      compact={compact}
+                      compact={detail === "compact"}
+                      wallDetail={detail}
                       managedLayout
                     />
                   </Suspense>

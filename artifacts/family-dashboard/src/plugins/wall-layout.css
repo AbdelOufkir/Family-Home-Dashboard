@@ -48,19 +48,19 @@
   border-radius: 12px;
   background: hsl(var(--card));
 }
-[data-testid="page-display"] .wall-layout[data-density="compact"] .panel {
+[data-testid="page-display"] .wall-slot[data-density="compact"] .panel {
   padding: 12px;
 }
 [data-testid="page-display"]
-  .wall-layout[data-density="compact"]
+  .wall-slot[data-density="compact"]
   [data-testid="text-time"] {
   font-size: clamp(3rem, 8vw, 7rem);
 }
 [data-testid="page-display"]
-  .wall-layout[data-density="compact"]
+  .wall-slot[data-density="compact"]
   [data-testid="text-next-prayer"],
 [data-testid="page-display"]
-  .wall-layout[data-density="compact"]
+  .wall-slot[data-density="compact"]
   [data-testid="text-countdown"] {
   font-size: clamp(1.5rem, 3vw, 2.5rem);
 }
@@ -123,3 +123,6 @@
     scroll-behavior: auto;
   }
 }
+
+/* Geometry probes must not animate or change layout over several frames. */
+.wall-layout[data-calibrating="true"] * { animation:none !important; transition:none !important; }
