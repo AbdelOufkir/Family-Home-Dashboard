@@ -1,9 +1,10 @@
-import { db, members, quranGoals, quranAyahProgress, quranSurahProgress, xpTransactions } from "@workspace/db";
-import { and, eq, sql } from "drizzle-orm";
+import { db, members, quranGoals, quranAyahProgress, quranSurahProgress, quranReviews, xpTransactions } from "@workspace/db";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { ayahCount, summarizeProgress, summarizeAssignment, type AssignmentRange, verificationAward, completionAward, defaultScoring, type Scoring } from "./quran-progress";
 
 import { getHousehold, localDay } from "./household";
 import { quranAchievements } from "./quran-achievements";
+import { nextReviewInterval, revisionSchedule, reviewAward, type ReviewOutcome } from "./quran-review";
 
 export class QuranNotFound extends Error {}
 export class QuranConflict extends Error {}
@@ -85,12 +86,41 @@ export async function verifyFullSurah(householdId: string, memberId: number, sur
   });
 }
 
+/** Parent-confirmed reviews are due-only. Sequence compare and ledger insert are atomic. */
+export async function recordQuranReview(householdId: string, memberId: number, surah: number, outcome: ReviewOutcome, expectedReviewCount: number, now = Date.now()) {
+  ayahCount(surah);
+  const { timezone } = await getHousehold(householdId);
+  const where = scope(householdId, memberId, surah);
+  const reviewWhere = and(eq(quranReviews.householdId,householdId),eq(quranReviews.memberId,memberId),eq(quranReviews.surah,surah));
+  return db.transaction(async tx=>{
+    const [completed] = await tx.select().from(quranSurahProgress).where(where.completion);
+    if(!completed) throw new QuranNotFound("Complete and verify the surah before reviewing it.");
+    const [latest] = await tx.select().from(quranReviews).where(reviewWhere).orderBy(desc(quranReviews.reviewNumber)).limit(1);
+    const schedule = revisionSchedule(completed.verifiedAt,latest,timezone,now);
+    if(expectedReviewCount!==schedule.reviewCount){
+      if(latest && latest.reviewNumber===expectedReviewCount+1 && latest.outcome===outcome)
+        return { awardedXp:0, alreadyRecorded:true, revision:schedule };
+      throw new QuranConflict("The revision schedule changed. Refresh and try again.");
+    }
+    if(!schedule.due) throw new QuranConflict("This surah is not due for revision yet.");
+    const reviewNumber = schedule.reviewCount+1;
+    const intervalDays = nextReviewInterval(schedule.intervalDays,outcome);
+    const review = { householdId,memberId,surah,reviewNumber,reviewedAt:now,outcome,intervalDays };
+    const inserted = await tx.insert(quranReviews).values(review).onConflictDoNothing().returning({reviewNumber:quranReviews.reviewNumber});
+    if(!inserted.length) throw new QuranConflict("This revision was already recorded. Refresh.");
+    const points = reviewAward(surah,outcome);
+    const award = points ? await tx.insert(xpTransactions).values({householdId,memberId,eventKey:`quran:review:${surah}:${reviewNumber}`,points,createdAt:now}).onConflictDoNothing().returning({points:xpTransactions.points}) : [];
+    return { awardedXp:award[0]?.points ?? 0, alreadyRecorded:false, revision:revisionSchedule(completed.verifiedAt,review,timezone,now) };
+  });
+}
+
 export async function getQuranProgress(householdId: string, memberId: number) {
   const [member] = await db.select({ id: members.id }).from(members).where(and(eq(members.householdId, householdId), eq(members.id, memberId)));
   if (!member) throw new QuranNotFound("Family member not found");
   const goals = await db.select().from(quranGoals).where(and(eq(quranGoals.householdId, householdId), eq(quranGoals.memberId, memberId)));
   const ayat = await db.select().from(quranAyahProgress).where(and(eq(quranAyahProgress.householdId, householdId), eq(quranAyahProgress.memberId, memberId)));
   const completed = await db.select().from(quranSurahProgress).where(and(eq(quranSurahProgress.householdId, householdId), eq(quranSurahProgress.memberId, memberId)));
+  const reviews = await db.select().from(quranReviews).where(and(eq(quranReviews.householdId,householdId),eq(quranReviews.memberId,memberId))).orderBy(desc(quranReviews.reviewNumber));
   const [balance] = await db.select({ lifetimeXp: sql<number>`coalesce(sum(case when ${xpTransactions.points} > 0 then ${xpTransactions.points} else 0 end), 0)`, spendableXp: sql<number>`coalesce(sum(${xpTransactions.points}), 0)` }).from(xpTransactions).where(and(eq(xpTransactions.householdId, householdId), eq(xpTransactions.memberId, memberId)));
   const { timezone } = await getHousehold(householdId);
   const activity = await db.select({createdAt:xpTransactions.createdAt}).from(xpTransactions).where(and(eq(xpTransactions.householdId,householdId),eq(xpTransactions.memberId,memberId),sql`${xpTransactions.eventKey} like 'quran:ayah:%' and ${xpTransactions.points} > 0`));
@@ -103,7 +133,9 @@ export async function getQuranProgress(householdId: string, memberId: number) {
     });
     const today = todayRange(goal, timezone);
     const target = today && summarizeAssignment(goal.surah, verifiedAyat, 1, today);
-    return { ...goal, ...summary, today,
+    const completion = completed.find(c=>c.surah===goal.surah);
+    const revision = completion ? revisionSchedule(completion.verifiedAt,reviews.find(r=>r.surah===goal.surah),timezone) : null;
+    return { ...goal, ...summary, today, revision,
       nextAyat: target?.nextAyat ?? summary.nextAyat,
       verifiedAyat, fullSurahVerified: completed.some(c => c.surah === goal.surah) };
   }) };

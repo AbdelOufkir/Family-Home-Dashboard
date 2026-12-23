@@ -2,7 +2,7 @@ import { Router, type IRouter, type Request, type Response, type NextFunction } 
 import { z } from "zod";
 import { db, quranGoals, members } from "@workspace/db";
 import { and, eq } from "drizzle-orm";
-import { setTodayTarget, getQuranProgress, saveQuranGoal, verifyQuranAyah, verifyFullSurah, QuranNotFound, QuranConflict } from "../lib/quran-store";
+import { setTodayTarget, getQuranProgress, saveQuranGoal, verifyQuranAyah, verifyFullSurah, recordQuranReview, QuranNotFound, QuranConflict } from "../lib/quran-store";
 import { getQuranCatalog, getQuranChapter } from "../lib/quran-content";
 const router: IRouter = Router();
 const positive = z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER);
@@ -60,5 +60,10 @@ router.post("/members/:memberId/goals/:surah/ayat/:ayah/verify", handle(async (r
 router.post("/members/:memberId/goals/:surah/verify", handle(async (req, res) => {
   const { memberId, surah } = goalParams.parse(req.params);
   res.json(await verifyFullSurah(req.householdId, memberId, surah));
+}));
+router.post("/members/:memberId/goals/:surah/review", handle(async (req,res)=>{
+  const {memberId,surah} = goalParams.parse(req.params);
+  const {outcome,expectedReviewCount} = z.object({outcome:z.enum(["fluent","needs-practice"]),expectedReviewCount:z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER)}).strict().parse(req.body);
+  res.json(await recordQuranReview(req.householdId,memberId,surah,outcome,expectedReviewCount));
 }));
 export default router;

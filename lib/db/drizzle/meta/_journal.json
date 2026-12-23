@@ -64,6 +64,13 @@
       "when": 1797875000000,
       "tag": "0008_quran_today",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797885000000,
+      "tag": "0009_quran_reviews",
+      "breakpoints": true
     }
   ]
 }
