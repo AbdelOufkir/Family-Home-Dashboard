@@ -5,7 +5,7 @@ import { useEventReminders } from "@/lib/reminders";
 import { AudioDeviceControls } from "@/components/audio-device";
 import type { PluginWidgetProps } from "../types";
 
-export default function RemindersWidget({ plugin, activeIds }: PluginWidgetProps) {
+export default function RemindersWidget({ plugin, activeIds, compact }: PluginWidgetProps) {
   const { userId } = useAuth();
   const tz = useTz();
   const calendarOn = activeIds.has("family-calendar");
@@ -28,7 +28,7 @@ export default function RemindersWidget({ plugin, activeIds }: PluginWidgetProps
       <div className="text-sm">
         <span className="eyebrow mr-2">Spoken reminders</span>
         <span className="text-muted-foreground">
-          {calendarOn ? `Announces timed events ${lead} min ahead while this page is open.` : "Needs the family calendar module."}
+          {calendarOn ? compact ? `${lead} min before events` : `Announces timed events ${lead} min ahead while this page is open.` : "Needs the family calendar module."}
         </span>
       </div>
       <AudioDeviceControls volume={plugin.config.volume ?? 0.8} language={plugin.config.language || "en-US"} compact />

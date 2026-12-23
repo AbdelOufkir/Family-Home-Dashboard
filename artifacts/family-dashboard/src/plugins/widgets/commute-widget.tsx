@@ -136,7 +136,7 @@ function NjtLive({ live, now, clock, readOnly, wide }: { live: Live; now: Date; 
   );
 }
 
-export default function CommuteWidget({ variant, readOnly }: PluginWidgetProps) {
+export default function CommuteWidget({ variant, readOnly, compact }: PluginWidgetProps) {
   const { data, error, isLoading, refetch } = useCommuteQ();
   const now = useNow(15_000);
   const tz = useTz();
@@ -145,6 +145,19 @@ export default function CommuteWidget({ variant, readOnly }: PluginWidgetProps) 
   // Arrivals are absolute times, so the countdown stays right between refreshes.
   const arrivals = (path?.arrivals ?? []).filter((a) => minutesUntil(a.arrivalAt, now) >= 0);
   const clock = (iso: string) => new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: tz }).format(new Date(iso));
+
+  if (compact && data && path) return <section className="panel" data-testid="commute-widget">
+    <div className="eyebrow">Commute</div>
+    {data.njtLive.directions.map(d=>{
+      const t=d.trains.find(t=>minutesUntil(t.departAt,now)+t.delayMinutes>=0 && !/cancel/i.test(t.status??""));
+      return <p key={d.from+":"+d.to}>{d.fromName} → {d.toName}: {data.njtLive.ok ? t ? wait(minutesUntil(t.departAt,now)+t.delayMinutes) : "No departures" : "Unavailable"}</p>;
+    })}
+    {!data.njtLive.configured && <p>NJ TRANSIT not connected</p>}
+    <p>PATH · {path.stationName}: {path.ok ? arrivals[0] ? wait(minutesUntil(arrivals[0].arrivalAt,now)) : "No departures" : "Unavailable"}</p>
+    <p className="text-sm text-muted-foreground">{data.njt.ok ? `${data.njt.advisories.length} transit advisories` : "Advisories unavailable"}</p>
+    {data.njt.advisories[0] && <p className="text-sm">{data.njt.advisories[0].text}</p>}
+    {error && <p className="text-sm">Showing the last update. Refresh failed.</p>}
+  </section>;
 
   return (
     <section className={cn("panel h-full p-5 md:p-6", xl && "lg:p-8")} data-testid="commute-widget">

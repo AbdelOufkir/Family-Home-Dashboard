@@ -100,7 +100,7 @@ function WallDisplay({ saved, setMode }: { saved: WallTheme; setMode: (mode?: Ro
   const pill = "inline-flex items-center gap-2 rounded-full border border-border bg-card/90 px-4 py-2.5 text-sm font-semibold backdrop-blur hover:bg-muted";
 
   return (
-    <div className={cn("min-h-[100dvh] p-6 lg:p-10", idle && "cursor-none")} style={wallStyle} data-routine={mode} data-testid="page-display">
+    <div className={cn("wall-display min-h-[100dvh] p-6 lg:p-10", idle && "cursor-none")} style={wallStyle} data-routine={mode} data-testid="page-display">
       <div className={cn("fixed right-5 top-5 z-40 flex max-w-[calc(100vw-2.5rem)] flex-wrap justify-end gap-2 transition-opacity duration-500", idle ? "pointer-events-none opacity-0" : "opacity-100")}>
         {!isSignedIn && <span className={cn(pill, "pointer-events-none text-primary")} data-testid="badge-demo">View only</span>}
         <select aria-label="Preview daily mode for five minutes" className={pill} value={previewing ? mode : ""}

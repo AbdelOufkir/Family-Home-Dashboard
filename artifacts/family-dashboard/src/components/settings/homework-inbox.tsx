@@ -135,7 +135,7 @@ export function HomeworkInbox() {
             <Input type="email" required aria-label="Original school email" placeholder="Child’s school email" value={address} onChange={e => setAddress(e.target.value)} />
             <Button disabled={busy}>Link school address</Button>
           </form>
-          <p className="text-muted-foreground">Checks every 15 minutes while the server is awake. Last sync · {s.synced ? new Date(s.synced).toLocaleString() : "Never"}</p>
+          <p className="text-muted-foreground">Checks hourly by default while the server is awake (server configurable). Last sync · {s.synced ? new Date(s.synced).toLocaleString() : "Never"}</p>
           {s.lastError && <p className="text-destructive">{s.lastError}</p>}
           <div className="flex flex-wrap gap-2">
             <Button disabled={busy || !mapped.length || !s.enabled} onClick={() => act("/sync")}>Sync now</Button>

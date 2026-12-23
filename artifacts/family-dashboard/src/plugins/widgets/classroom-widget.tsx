@@ -18,12 +18,18 @@ const ago = (iso: string | null) => {
 };
 
 /** Connection summary only. Homework itself appears in the Schoolwork widget. */
-export default function ClassroomWidget({ variant, readOnly }: PluginWidgetProps) {
+export default function ClassroomWidget({ variant, readOnly, compact }: PluginWidgetProps) {
   const q = useClassroomQ();
   const { data: members = [] } = useMembersQ();
   const byId = useMemo(() => new Map(members.map((m) => [m.id, m])), [members]);
   const display = variant === "display";
   const conns = q.data?.connections ?? [];
+
+  if (compact && q.data && !q.error) return <section className="panel" data-testid="section-classroom">
+    <div className="eyebrow">Google Classroom</div>
+    <p>{conns.length} accounts · {conns.filter(c=>c.status==="error").length} need attention</p>
+    <p className="text-sm text-muted-foreground">{conns.map(c=>byId.get(c.memberId)?.name ?? "Family member").join(" · ") || "No accounts connected"}</p>
+  </section>;
 
   return (
     <section className={cn("panel h-full p-5", !display && "md:p-6")} data-testid="section-classroom">

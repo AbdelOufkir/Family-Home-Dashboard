@@ -8,7 +8,7 @@ export default function ContentWidget(props: PluginWidgetProps) {
 }
 
 /** Rotating texts. `footer` sits under them (the Adhkar module's audio); `empty` replaces the "No entries" note. */
-export function ContentCard({ plugin, variant, readOnly, footer, empty }: PluginWidgetProps & { footer?: ReactNode; empty?: ReactNode }) {
+export function ContentCard({ plugin, variant, readOnly, footer, empty, compact }: PluginWidgetProps & { footer?: ReactNode; empty?: ReactNode }) {
   const items = plugin.config.items ?? [];
   const seconds = Math.min(3600, Math.max(10, plugin.config.rotationSeconds ?? 60));
   const [idx, setIdx] = useState(0);
@@ -37,11 +37,11 @@ export function ContentCard({ plugin, variant, readOnly, footer, empty }: Plugin
         </div>
       ) : (
         <figure key={idx} className="rise space-y-3">
-          <blockquote dir="auto" className={cn("font-display leading-snug", xl ? "text-4xl" : "text-2xl md:text-3xl")} data-testid="text-content-item">
+          <blockquote dir="auto" className={cn("font-display leading-snug", xl && !compact ? "text-4xl" : "text-2xl md:text-3xl")} data-testid="text-content-item">
             {item.text}
           </blockquote>
           {item.translation && (
-            <p dir="auto" className={cn("text-muted-foreground", xl ? "text-xl" : "text-base")} data-testid="text-content-translation">
+            <p dir="auto" className={cn("text-muted-foreground", xl && !compact ? "text-xl" : "text-base")} data-testid="text-content-translation">
               {item.translation}
             </p>
           )}

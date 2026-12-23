@@ -15,7 +15,7 @@ function Stat({ label, value, tone }: { label: string; value?: number; tone?: st
   );
 }
 
-export default function ClockWidget({ variant, activeIds }: PluginWidgetProps) {
+export default function ClockWidget({ variant, activeIds, compact }: PluginWidgetProps) {
   const { mode } = useRoutine();
   const modeLabel = routines.find(r => r.id === mode)?.label;
   const tz = useTz();
@@ -36,7 +36,7 @@ export default function ClockWidget({ variant, activeIds }: PluginWidgetProps) {
           <span className="eyebrow text-base">{settings?.familyName ?? "Sakina"}{modeLabel && " · " + modeLabel}</span>
           <DayLabel />
         </div>
-        <BigClock now={now} tz={tz} size="xl" hijri={hijri} />
+        <BigClock now={now} tz={tz} size={compact ? "lg" : "xl"} hijri={hijri} />
       </div>
     );
 

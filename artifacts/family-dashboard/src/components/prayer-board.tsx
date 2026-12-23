@@ -12,6 +12,7 @@ export function PrayerBoard({
   now,
   tz,
   size = "lg",
+  compact = false,
 }: {
   schedule?: PrayerSchedule;
   isLoading: boolean;
@@ -20,6 +21,7 @@ export function PrayerBoard({
   now: Date;
   tz: string;
   size?: "lg" | "xl";
+  compact?: boolean;
 }) {
   const target = schedule?.nextPrayerAt;
   const passed = !!target && new Date(target).getTime() <= now.getTime();
@@ -57,7 +59,7 @@ export function PrayerBoard({
         <div className="mt-1 text-sm opacity-80">at {fmtTime(schedule.nextPrayerAt, tz)}</div>
       </div>
 
-      <ul className="mt-3 divide-y divide-border">
+      {!compact && <ul className="mt-3 divide-y divide-border">
         {schedule.prayers.map((p, i) => {
           const past = new Date(p.time).getTime() < now.getTime() && i !== nextIdx;
           const isNext = i === nextIdx;
@@ -80,7 +82,7 @@ export function PrayerBoard({
             </li>
           );
         })}
-      </ul>
+      </ul>}
       <div className="mt-2 flex justify-between px-2 text-xs text-muted-foreground">
         <span>Sunrise {fmtTime(schedule.sunrise, tz)}</span>
         <span className="truncate pl-3">{schedule.location}</span>
