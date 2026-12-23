@@ -192,7 +192,7 @@ function GoalForm({ catalog, journeys }: { catalog: Catalog; journeys: Journey[]
     {save.isSuccess&&<p role="status">Assignment saved.</p>}
   </form>;
 }
-export default function QuranJourneyWidget({variant,readOnly,plugin,compact}:PluginWidgetProps) {
+export default function QuranJourneyWidget({variant,readOnly,plugin,compact,wallDetail}:PluginWidgetProps) {
   const queryClient=useQueryClient();
   const progress=useQuery({queryKey:progressKey,queryFn:()=>request<Journey[]>("/progress"),refetchInterval:30000});
   const catalog=useQuery({queryKey:catalogKey,queryFn:()=>request<Catalog>("/catalog"),staleTime:86400000});
@@ -275,9 +275,9 @@ export default function QuranJourneyWidget({variant,readOnly,plugin,compact}:Plu
     {!compact&&!progress.isError&&<QuranRevision items={all.flatMap(({journey,goal})=>goal.revision?[{
       memberId:journey.memberId,memberName:journey.name,surah:goal.surah,surahName:catalog.data?.find(s=>s.number===goal.surah)?.englishName??"Surah "+goal.surah,total:goal.total,revision:goal.revision
     }]:[])} readOnly={readOnly||wall} compact={wall} record={(item,outcome)=>request("/members/"+item.memberId+"/goals/"+item.surah+"/review","POST",{outcome,expectedReviewCount:item.revision.reviewCount})} onSaved={()=>queryClient.invalidateQueries({queryKey:progressKey})}/>}
-    {!compact&&!progress.isError&&<QuranAchievements journeys={variant==="display"?(current?[current.journey]:[]):progress.data??[]} compact={variant==="display"}/>}
-    {!compact&&!progress.isError&&<RewardsShop journeys={variant==="display"?(current?[current.journey]:[]):progress.data??[]} readOnly={readOnly||variant==="display"}/>}
-    {compact && !progress.isError && <div className="qj-compact-summary">{cards.map(({journey,goal})=><span key={journey.memberId+":"+goal.surah}>
+    {!compact&&wallDetail!=="standard"&&!progress.isError&&<QuranAchievements journeys={variant==="display"?(current?[current.journey]:[]):progress.data??[]} compact={variant==="display"}/>}
+    {!compact&&wallDetail!=="standard"&&!progress.isError&&<RewardsShop journeys={variant==="display"?(current?[current.journey]:[]):progress.data??[]} readOnly={readOnly||variant==="display"}/>}
+    {(compact || wallDetail==="standard") && !progress.isError && <div className="qj-compact-summary">{cards.map(({journey,goal})=><span key={journey.memberId+":"+goal.surah}>
       {journey.name} · {journey.spendableXp} XP · {journey.achievements?.currentStreak ?? 0} day streak
       {goal.revision?.dueDay ? " · Review "+goal.revision.dueDay : ""}
     </span>)}</div>}

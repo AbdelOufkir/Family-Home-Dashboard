@@ -1,3 +1,4 @@
+import { useDisplayPlan } from "@/hooks/use-display-plan";
 import {
   useEffect,
   useLayoutEffect,
@@ -6,14 +7,16 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { packWall } from "@/lib/wall-layout";
+import { expandWall, packWall, type WallDensity } from "@/lib/wall-layout";
 import "./wall-layout.css";
 
 export type WallCard = {
   id: string;
   wide?: boolean;
   pinned?: boolean;
-  render: (compact: boolean) => ReactNode;
+  intermediate?: boolean;
+  priority?: number;
+  render: (density: WallDensity) => ReactNode;
 };
 
 /** Widgets stay mounted across pages: scheduled adhan, adhkar and reminders must keep running. */
@@ -26,9 +29,17 @@ export function WallLayout({
 }) {
   const host = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
-  const [heights, setHeights] = useState<Record<string, number>>({});
+  const plan = useDisplayPlan(size.width, size.height);
+  const [measurements, setMeasurements] = useState<
+    Record<string, Partial<Record<WallDensity, number>>>
+  >({});
+  const [probe, setProbe] = useState<WallDensity | null>("compact");
+  const calibrationTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
+  const recalibrate = () => setProbe("compact");
   const [density, setDensity] = useState<"auto" | "compact" | "full">("auto");
-  const [autoCompact, setAutoCompact] = useState(false);
+
   const [page, setPage] = useState(0);
   const [paused, setPaused] = useState(false);
   const [interacting, setInteracting] = useState(false);
@@ -37,7 +48,7 @@ export function WallLayout({
     const timer = setTimeout(() => setInteracting(false), 60000);
     return () => clearTimeout(timer);
   }, [interacting]);
-  const compact = density === "compact" || (density === "auto" && autoCompact);
+
   const signature = cards
     .map((c) => `${c.id}:${!!c.wide}:${!!c.pinned}`)
     .join(",");
@@ -53,63 +64,98 @@ export function WallLayout({
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
-  useEffect(() => {
-    setAutoCompact(false);
-    setPage(0);
-  }, [signature, mode]);
-  useEffect(() => {
-    const reset = () => {
-      setAutoCompact(false);
-      setPage(0);
-    };
-    window.addEventListener("resize", reset);
-    return () => window.removeEventListener("resize", reset);
-  }, []);
   useLayoutEffect(() => {
-    const el = host.current;
-    if (!el) return;
-    const measure = () => {
-      const next: Record<string, number> = {};
-      el.querySelectorAll<HTMLElement>("[data-wall-content]").forEach(
-        (node) => {
-          next[node.dataset.wallContent!] = Math.ceil(
-            node.getBoundingClientRect().height,
-          );
-        },
-      );
-      setHeights((old) =>
-        JSON.stringify(old) === JSON.stringify(next) ? old : next,
-      );
+    setProbe("compact");
+    setPage(0);
+  }, [size.width, signature, mode]);
+  // Recheck expanded variants even if a compact widget's outer height did not change.
+  useEffect(() => {
+    const timer = setInterval(recalibrate, 60000);
+    document.fonts?.addEventListener("loadingdone", recalibrate);
+    return () => {
+      clearInterval(timer);
+      document.fonts?.removeEventListener("loadingdone", recalibrate);
+      clearTimeout(calibrationTimer.current);
     };
-    const observer = new ResizeObserver(measure);
-    el.querySelectorAll<HTMLElement>("[data-wall-content]").forEach((node) =>
-      observer.observe(node),
+  }, []);
+  // Calibrate the existing widget instances in layout effects, before paint. No duplicate
+  // widgets (and therefore no duplicate audio hooks) are mounted to measure variants.
+  useLayoutEffect(() => {
+    if (!probe || !host.current || size.width <= 0) return;
+    const measured: Record<string, number> = {};
+    host.current
+      .querySelectorAll<HTMLElement>("[data-wall-content]")
+      .forEach((node) => {
+        measured[node.dataset.wallContent!] = Math.ceil(
+          node.getBoundingClientRect().height,
+        );
+      });
+    setMeasurements((old) => {
+      const next = { ...old };
+      for (const [id, height] of Object.entries(measured))
+        next[id] = { ...next[id], [probe]: height };
+      return next;
+    });
+    setProbe(
+      probe === "compact" ? "standard" : probe === "standard" ? "full" : null,
     );
-    measure();
-    return () => observer.disconnect();
-  }, [signature, compact, size.width]);
-  const pages = useMemo(
-    () =>
-      packWall(
-        cards.map((c) => ({
-          id: c.id,
-          height: heights[c.id] ?? 0,
-          wide: c.wide,
-          pinned: c.pinned,
-        })),
+  }, [probe, size.width, signature]);
+  const choice = useMemo(() => {
+    const items = cards.map((c) => ({
+      ...c,
+      priority:
+        (c.priority ?? 1) +
+        (plan.data?.priorities.includes(c.id)
+          ? (cards.length - plan.data.priorities.indexOf(c.id)) * 3
+          : 0),
+      heights: {
+        compact: measurements[c.id]?.compact ?? 0,
+        ...(c.intermediate ? { standard: measurements[c.id]?.standard } : {}),
+        full: measurements[c.id]?.full,
+      },
+    }));
+    if (density === "auto") return expandWall(items, size.width, size.height);
+    const densities: Record<string, WallDensity> = Object.fromEntries(
+      cards.map((c) => [c.id, density]),
+    );
+    return {
+      densities,
+      pages: packWall(
+        items.map((i) => ({ ...i, height: i.heights[density] ?? 0 })),
         size.width,
         size.height,
       ),
-    [signature, heights, size],
-  );
-  useEffect(() => {
-    if (
-      density === "auto" &&
-      (pages.length > 1 ||
-        pages.some((page) => page.some((p) => p.height < (heights[p.id] ?? 0))))
-    )
-      setAutoCompact(true);
-  }, [density, pages, heights]);
+    };
+  }, [
+    signature,
+    measurements,
+    size,
+    density,
+    cards.map((c) => c.priority ?? 1).join(","),
+    plan.data,
+  ]);
+  const { pages } = choice;
+  useLayoutEffect(() => {
+    if (probe || !host.current) return;
+    const observer = new ResizeObserver((entries) => {
+      let changed = false;
+      for (const entry of entries) {
+        const el = entry.target as HTMLElement,
+          id = el.dataset.wallContent!;
+        const measured = Math.ceil(el.getBoundingClientRect().height);
+        if (measured !== (measurements[id]?.[choice.densities[id]!] ?? 0))
+          changed = true;
+      }
+      if (changed) {
+        clearTimeout(calibrationTimer.current);
+        calibrationTimer.current = setTimeout(recalibrate, 200);
+      }
+    });
+    host.current
+      .querySelectorAll<HTMLElement>("[data-wall-content]")
+      .forEach((node) => observer.observe(node));
+    return () => observer.disconnect();
+  }, [probe, measurements, choice.densities, signature]);
   const current = page % pages.length;
   useEffect(() => {
     if (paused || interacting || pages.length < 2) return;
@@ -137,7 +183,7 @@ export function WallLayout({
   }, [paused, interacting]);
   const placement = new Map(pages[current]!.map((p) => [p.id, p]));
   return (
-    <div className="wall-layout" data-density={compact ? "compact" : "full"}>
+    <div className="wall-layout" data-calibrating={probe !== null}>
       <div
         ref={host}
         className="wall-canvas"
@@ -150,6 +196,7 @@ export function WallLayout({
       >
         {cards.map((card) => {
           const p = placement.get(card.id);
+          const cardDensity = probe ?? choice.densities[card.id] ?? "compact";
           const wide = card.wide;
           const width =
             wide || size.width < 680 ? size.width : (size.width - 16) / 2;
@@ -157,6 +204,7 @@ export function WallLayout({
             <div
               key={card.id}
               className="wall-slot"
+              data-density={cardDensity}
               data-testid={`plugin-${card.id}`}
               data-wall-visible={!!p}
               aria-hidden={!p}
@@ -169,7 +217,7 @@ export function WallLayout({
                 visibility: p ? "visible" : "hidden",
               }}
             >
-              <div data-wall-content={card.id}>{card.render(compact)}</div>
+              <div data-wall-content={card.id}>{card.render(cardDensity)}</div>
             </div>
           );
         })}
@@ -180,7 +228,7 @@ export function WallLayout({
           value={density}
           onChange={(e) => {
             setDensity(e.target.value as typeof density);
-            setAutoCompact(false);
+            recalibrate();
           }}
         >
           <option value="auto">Auto fit</option>

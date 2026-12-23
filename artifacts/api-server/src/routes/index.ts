@@ -1,3 +1,4 @@
+import displayPlanRouter from "./display-plan";
 import rewardsRouter from "./rewards";
 import quranRouter from "./quran";
 import homeworkInbox from "./homework-inbox";
@@ -19,6 +20,7 @@ const router: IRouter = Router();
 router.use(healthRouter);
 router.use(authRouter);
 router.use(householdScope);
+router.use(displayPlanRouter);
 router.use("/integrations/homework-inbox", homeworkInbox);
 router.use(announcementRouter);
 router.use("/quran", quranRouter);

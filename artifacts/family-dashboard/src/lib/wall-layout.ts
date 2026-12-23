@@ -82,3 +82,100 @@ export function packWall(
   } while (remaining.length);
   return pages;
 }
+
+export type WallDensity = "compact" | "standard" | "full";
+export type MeasuredWallItem = Omit<WallItem, "height"> & {
+  heights: Partial<Record<WallDensity, number>>;
+  priority?: number;
+};
+export type WallChoice = {
+  densities: Record<string, WallDensity>;
+  pages: WallPlacement[][];
+};
+
+/** Upgrade individual cards while preserving reachability and avoiding new clipping.
+ * Every accepted step adds information; density is never latched globally. */
+export function expandWall(
+  items: MeasuredWallItem[],
+  width: number,
+  height: number,
+): WallChoice {
+  const densities: Record<string, WallDensity> = Object.fromEntries(
+    items.map((i) => [i.id, "compact"]),
+  );
+  const layout = (choices: Record<string, WallDensity>) =>
+    packWall(
+      items.map((i) => ({
+        ...i,
+        height: i.heights[choices[i.id]!] ?? i.heights.compact ?? 0,
+      })),
+      width,
+      height,
+    );
+  const clipping = (
+    pages: WallPlacement[][],
+    choices: Record<string, WallDensity>,
+  ) =>
+    pages
+      .flat()
+      .reduce(
+        (sum, p) =>
+          sum +
+          Math.max(
+            0,
+            (items.find((i) => i.id === p.id)?.heights[choices[p.id]!] ?? 0) -
+              p.height,
+          ),
+        0,
+      );
+  let pages = layout(densities);
+  let clipped = clipping(pages, densities);
+  for (let step = 0; step < items.length * 2; step++) {
+    let best:
+      | {
+          id: string;
+          density: WallDensity;
+          pages: WallPlacement[][];
+          clipped: number;
+          score: number;
+        }
+      | undefined;
+    for (const item of items) {
+      if (!(item.heights.compact! > 0)) continue;
+      const options = (["compact", "standard", "full"] as const).filter(
+        (d) => item.heights[d] !== undefined,
+      );
+      const at = options.indexOf(densities[item.id]!);
+      for (const density of options.slice(at + 1)) {
+        const trial = { ...densities, [item.id]: density };
+        const next = layout(trial),
+          nextClipped = clipping(next, trial);
+        if (next.length > pages.length || nextClipped > clipped) continue;
+        // Favor meaningful detail and the planner's priority, with occupied space as a tiebreaker.
+        const gain = Math.max(
+          0,
+          item.heights[density]! - item.heights[densities[item.id]!]!,
+        );
+        const score =
+          (pages.length - next.length) * 100000 +
+          (clipped - nextClipped) * 1000 +
+          (item.priority ?? 1) * 100 +
+          (density === "full" ? 2 : 1) * 10 +
+          gain / Math.max(1, height);
+        if (!best || score > best.score)
+          best = {
+            id: item.id,
+            density,
+            pages: next,
+            clipped: nextClipped,
+            score,
+          };
+      }
+    }
+    if (!best) break;
+    densities[best.id] = best.density;
+    pages = best.pages;
+    clipped = best.clipped;
+  }
+  return { densities, pages };
+}
