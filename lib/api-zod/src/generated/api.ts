@@ -208,7 +208,7 @@ export const ListPluginsResponseItem = zod.object({
   "morningAdhkarSeconds": zod.number().int().min(listPluginsResponseConfigMorningAdhkarSecondsMin).max(listPluginsResponseConfigMorningAdhkarSecondsMax).optional(),
   "eveningAdhkarSeconds": zod.number().int().min(listPluginsResponseConfigEveningAdhkarSecondsMin).max(listPluginsResponseConfigEveningAdhkarSecondsMax).optional(),
   "adhkarVolume": zod.number().min(listPluginsResponseConfigAdhkarVolumeMin).max(listPluginsResponseConfigAdhkarVolumeMax).optional(),
-  "customAdhkar": zod.array(zod.object({ id: zod.string().min(1).max(100), title: zod.string().min(1).max(100), url: zod.string().min(1).max(500), time: zod.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/) })).max(20).optional()
+  "customAdhkar": zod.array(zod.object({ id: zod.string().min(1).max(100), title: zod.string().min(1).max(100), url: zod.string().min(1).max(500), time: zod.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/), days: zod.array(zod.number().int().min(0).max(6)).min(1).max(7).refine(days => new Set(days).size === days.length).optional(), enabled: zod.boolean().optional() })).max(20).optional()
 }),
   "configKind": zod.enum(['none', 'content', 'reminders', 'weather', 'news', 'commute', 'prayer', 'adhkar', 'schoolwork', 'quran']),
   "capabilities": zod.array(zod.string()),
@@ -328,7 +328,7 @@ export const ReorderPluginsResponseItem = zod.object({
   "morningAdhkarSeconds": zod.number().int().min(reorderPluginsResponseConfigMorningAdhkarSecondsMin).max(reorderPluginsResponseConfigMorningAdhkarSecondsMax).optional(),
   "eveningAdhkarSeconds": zod.number().int().min(reorderPluginsResponseConfigEveningAdhkarSecondsMin).max(reorderPluginsResponseConfigEveningAdhkarSecondsMax).optional(),
   "adhkarVolume": zod.number().min(reorderPluginsResponseConfigAdhkarVolumeMin).max(reorderPluginsResponseConfigAdhkarVolumeMax).optional(),
-  "customAdhkar": zod.array(zod.object({ id: zod.string().min(1).max(100), title: zod.string().min(1).max(100), url: zod.string().min(1).max(500), time: zod.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/) })).max(20).optional()
+  "customAdhkar": zod.array(zod.object({ id: zod.string().min(1).max(100), title: zod.string().min(1).max(100), url: zod.string().min(1).max(500), time: zod.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/), days: zod.array(zod.number().int().min(0).max(6)).min(1).max(7).refine(days => new Set(days).size === days.length).optional(), enabled: zod.boolean().optional() })).max(20).optional()
 }),
   "configKind": zod.enum(['none', 'content', 'reminders', 'weather', 'news', 'commute', 'prayer', 'adhkar', 'schoolwork', 'quran']),
   "capabilities": zod.array(zod.string()),
@@ -437,7 +437,7 @@ export const UpdatePluginBody = zod.object({
   "morningAdhkarSeconds": zod.number().int().min(updatePluginBodyConfigMorningAdhkarSecondsMin).max(updatePluginBodyConfigMorningAdhkarSecondsMax).optional(),
   "eveningAdhkarSeconds": zod.number().int().min(updatePluginBodyConfigEveningAdhkarSecondsMin).max(updatePluginBodyConfigEveningAdhkarSecondsMax).optional(),
   "adhkarVolume": zod.number().min(updatePluginBodyConfigAdhkarVolumeMin).max(updatePluginBodyConfigAdhkarVolumeMax).optional(),
-  "customAdhkar": zod.array(zod.object({ id: zod.string().min(1).max(100), title: zod.string().min(1).max(100), url: zod.string().min(1).max(500), time: zod.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/) })).max(20).optional()
+  "customAdhkar": zod.array(zod.object({ id: zod.string().min(1).max(100), title: zod.string().min(1).max(100), url: zod.string().min(1).max(500), time: zod.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/), days: zod.array(zod.number().int().min(0).max(6)).min(1).max(7).refine(days => new Set(days).size === days.length).optional(), enabled: zod.boolean().optional() })).max(20).optional()
 })
 })
 
@@ -544,7 +544,7 @@ export const UpdatePluginResponse = zod.object({
   "morningAdhkarSeconds": zod.number().int().min(updatePluginResponseConfigMorningAdhkarSecondsMin).max(updatePluginResponseConfigMorningAdhkarSecondsMax).optional(),
   "eveningAdhkarSeconds": zod.number().int().min(updatePluginResponseConfigEveningAdhkarSecondsMin).max(updatePluginResponseConfigEveningAdhkarSecondsMax).optional(),
   "adhkarVolume": zod.number().min(updatePluginResponseConfigAdhkarVolumeMin).max(updatePluginResponseConfigAdhkarVolumeMax).optional(),
-  "customAdhkar": zod.array(zod.object({ id: zod.string().min(1).max(100), title: zod.string().min(1).max(100), url: zod.string().min(1).max(500), time: zod.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/) })).max(20).optional()
+  "customAdhkar": zod.array(zod.object({ id: zod.string().min(1).max(100), title: zod.string().min(1).max(100), url: zod.string().min(1).max(500), time: zod.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/), days: zod.array(zod.number().int().min(0).max(6)).min(1).max(7).refine(days => new Set(days).size === days.length).optional(), enabled: zod.boolean().optional() })).max(20).optional()
 }),
   "configKind": zod.enum(['none', 'content', 'reminders', 'weather', 'news', 'commute', 'prayer', 'adhkar', 'schoolwork', 'quran']),
   "capabilities": zod.array(zod.string()),

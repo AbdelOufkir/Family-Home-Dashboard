@@ -103,7 +103,11 @@ export const adhkarConfig = z.object({
     id: z.string().min(1).max(100),
     title: z.string().trim().min(1).max(100),
     url: mediaUrl.refine(v => v.length > 0, "Enter a recording link."),
-    time: z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/),
+    time: wallTime,
+    days: z.array(z.number().int().min(0).max(6)).min(1).max(7)
+      .refine(days => new Set(days).size === days.length, "Choose unique weekdays.")
+      .default([0, 1, 2, 3, 4, 5, 6]),
+    enabled: z.boolean().default(true),
   }).strict()).max(20).refine(xs => new Set(xs.map(x => x.id)).size === xs.length, "Recording IDs must be unique.").default([]),
 }).strict();
 const hasAdhkarAudio = (c: { morningAdhkarUrl?: string; eveningAdhkarUrl?: string; customAdhkar?: unknown[] }) => Boolean(c.morningAdhkarUrl || c.eveningAdhkarUrl || c.customAdhkar?.length);

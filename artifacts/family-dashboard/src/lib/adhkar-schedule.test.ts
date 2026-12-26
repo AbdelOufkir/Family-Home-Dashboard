@@ -52,3 +52,16 @@ test("custom schedules follow household time and daylight saving and play once",
   assert.equal(new Date(summer[0]!.startAt).toISOString(), "2026-07-13T20:30:00.000Z");
   assert.equal(dueAdhkar(winter, ["custom"], winter[0]!.startAt, [winter[0]!.key]), null);
 });
+
+test("custom schedules honor household weekdays, disabled state and independent playback times", () => {
+  const entry = { id: "a", title: "Al-Kahf", url: "https://example.org/a.mp3", time: "20:00", days: [5] };
+  const tz = "America/New_York";
+  // Saturday in UTC, but still Friday in the household.
+  const now = Date.parse("2026-12-26T01:00:00Z");
+  const plans = customAdhkarPlans([entry, { ...entry, id: "b", time: "21:00" }, { ...entry, id: "c", enabled: false }, { ...entry, id: "d", days: [6] }], now, tz);
+  assert.deepEqual(plans.map(p => new Date(p.startAt).toISOString()), ["2026-12-26T01:00:00.000Z", "2026-12-26T02:00:00.000Z"]);
+  assert.equal(dueAdhkar(plans, ["custom"], now, [])?.key, "custom:a@2026-12-25");
+  assert.equal(dueAdhkar(plans, ["custom"], now, [plans[0]!.key]), null);
+  assert.equal(dueAdhkar(plans, ["custom"], now + 3600_000, [plans[0]!.key])?.key, "custom:b@2026-12-25");
+  assert.equal(customAdhkarPlans([entry], Date.parse("2026-12-26T15:00:00Z"), tz).length, 0);
+});
