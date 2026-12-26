@@ -403,7 +403,7 @@ export interface PluginConfig {
      * @maximum 1
      */
   adhkarVolume?: number;
-  customAdhkar?: { id: string; title: string; url: string; time: string }[];
+  customAdhkar?: { id: string; title: string; url: string; time: string; days?: number[]; enabled?: boolean }[];
 }
 
 export interface PluginUpdate {

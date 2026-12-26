@@ -65,7 +65,12 @@ test("custom adhkar can enable the module and invalid schedules are rejected", (
   const def = pluginDefinitions.find(d => d.id === "adhkar")!;
   const entry = { id: "after-school", title: "After school", url: "https://example.org/a.mp3", time: "16:30" };
   const config = { ...def.defaultConfig, customAdhkar: [entry] };
-  assert.deepEqual(validatePluginUpdate(def, config, true).customAdhkar, [entry]);
+  assert.deepEqual(validatePluginUpdate(def, config, true).customAdhkar, [{ ...entry, days: [0,1,2,3,4,5,6], enabled: true }]);
+  const scheduled = { ...entry, days: [1,5], enabled: false };
+  assert.deepEqual(validatePluginUpdate(def, { ...config, customAdhkar: [scheduled] }, true).customAdhkar, [scheduled]);
+  for (const days of [[], [5,5], [7], [-1], [1.5]]) {
+    assert.throws(() => adhkarConfig.parse({ ...config, customAdhkar: [{ ...entry, days }] }));
+  }
   assert.throws(() => adhkarConfig.parse({ ...config, customAdhkar: [{ ...entry, time: "25:00" }] }));
   assert.throws(() => adhkarConfig.parse({ ...config, customAdhkar: [entry, entry] }));
 });
@@ -114,4 +119,19 @@ test("Quran wall audio is opt-in and validates time, repetitions and volume", ()
   assert.equal(config({ quranAutoPlay: true, quranRepeats: 5 }).quranAutoPlay, true);
   for (const value of [{ quranStart: "25:00" }, { quranEnd: "16:00" }, { quranRepeats: 2 }, { volume: 2 }])
     assert.throws(() => config(value));
+});
+
+test("custom adhkar weekdays and enabled state survive API request and response parsing", async () => {
+  const { UpdatePluginBody, UpdatePluginResponse, ListPluginsResponse, ReorderPluginsResponse } = await import("@workspace/api-zod");
+  const def = pluginDefinitions.find(d => d.id === "adhkar")!;
+  const customAdhkar = [{ id: "friday", title: "Al-Kahf", url: "https://example.org/a.mp3", time: "08:00", days: [5], enabled: false }];
+  const config = { ...def.defaultConfig, customAdhkar };
+  const request = UpdatePluginBody.parse({ enabled: true, config });
+  assert.deepEqual(request.config.customAdhkar, customAdhkar);
+  const validated = validatePluginUpdate(def, request.config, true);
+  const { defaultConfig, defaultEnabled, validateConfig, ...manifest } = def;
+  const response = { ...manifest, enabled: true, order: 0, config: validated };
+  assert.deepEqual(UpdatePluginResponse.parse(response).config.customAdhkar, customAdhkar);
+  assert.deepEqual(ListPluginsResponse.parse([response])[0]!.config.customAdhkar, customAdhkar);
+  assert.deepEqual(ReorderPluginsResponse.parse([response])[0]!.config.customAdhkar, customAdhkar);
 });

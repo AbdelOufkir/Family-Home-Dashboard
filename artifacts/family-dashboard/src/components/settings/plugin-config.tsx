@@ -11,6 +11,8 @@ import { AdhkarMedia } from "@/components/adhkar-media";
 import { parseMediaUrl } from "@/lib/adhkar-schedule";
 
 type Save = (config: PluginConfig) => void;
+const ADHKAR_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const EVERY_DAY = [0,1,2,3,4,5,6];
 
 function ContentEditor({ plugin, pending, onSave }: { plugin: DashboardPlugin; pending: boolean; onSave: Save }) {
   const [items, setItems] = useState<ContentItem[]>(plugin.config.items ?? []);
@@ -23,7 +25,7 @@ function ContentEditor({ plugin, pending, onSave }: { plugin: DashboardPlugin; p
   const [morningSeconds, setMorningSeconds] = useState(plugin.config.morningAdhkarSeconds ?? 0);
   const [eveningSeconds, setEveningSeconds] = useState(plugin.config.eveningAdhkarSeconds ?? 0);
   const [adhkarVolume, setAdhkarVolume] = useState(plugin.config.adhkarVolume ?? 0.6);
-  const [custom, setCustom] = useState(plugin.config.customAdhkar ?? []);
+  const [custom, setCustom] = useState((plugin.config.customAdhkar ?? []).map(x => ({ ...x, days: x.days ?? [...EVERY_DAY], enabled: x.enabled ?? true })));
   const patchCustom = (id: string, patch: Partial<(typeof custom)[number]>) => setCustom(xs => xs.map(x => x.id === id ? { ...x, ...patch } : x));
   const patch = (i: number, k: keyof ContentItem, v: string) => setItems((xs) => xs.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
 
@@ -40,6 +42,7 @@ function ContentEditor({ plugin, pending, onSave }: { plugin: DashboardPlugin; p
     }
     if ([morningUrl, eveningUrl].some((u) => u.trim() && !parseMediaUrl(u))) return setErr("Fix the adhkar links first, or clear them.");
     if (custom.some(x => !x.title.trim() || !parseMediaUrl(x.url) || !/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(x.time))) return setErr("Give each custom recording a name, valid HTTPS link and playback time.");
+    if (custom.some(x => !x.days.length)) return setErr("Choose at least one playback day for each custom recording.");
     if (plugin.enabled && clean.length === 0 && !morningUrl.trim() && !eveningUrl.trim() && !custom.length) return setErr("Adhkar needs at least one entry or one adhkar link while it is switched on.");
     onSave({
       items: clean, rotationSeconds: r,
@@ -94,14 +97,36 @@ function ContentEditor({ plugin, pending, onSave }: { plugin: DashboardPlugin; p
           volume={adhkarVolume} testId="evening-adhkar" when={(sec) => `starts ${Math.ceil(sec / 60) + 1} min before Maghrib`} />
         <div className="space-y-3 border-t border-border pt-4">
           <div className="text-sm font-semibold">Custom recordings</div>
-          <p className="text-xs text-muted-foreground">Schedule additional YouTube videos or direct HTTPS audio links every day in your household timezone. Adhan takes priority.</p>
+          <p className="text-xs text-muted-foreground">Schedule additional YouTube videos or direct HTTPS audio links on selected weekdays in your household timezone. Add another schedule for the same recording to play at a different time. Adhan takes priority.</p>
           {custom.map(x => <div key={x.id} className="space-y-2 rounded-xl border border-border p-3">
             <F label="Recording name"><Input maxLength={100} value={x.title} onChange={e => patchCustom(x.id, { title: e.target.value })} /></F>
             <F label="Recording link"><Input maxLength={500} placeholder="https://…" value={x.url} onChange={e => patchCustom(x.id, { url: e.target.value })} /></F>
-            <F label="Daily playback time"><Input type="time" value={x.time} onChange={e => patchCustom(x.id, { time: e.target.value })} /></F>
-            <Button type="button" variant="outline" onClick={() => setCustom(xs => xs.filter(y => y.id !== x.id))}><Trash2 className="h-4 w-4" /> Remove recording</Button>
+            <label className="inline-flex items-center gap-2 text-sm font-semibold">
+              <input type="checkbox" checked={x.enabled} onChange={e => patchCustom(x.id, { enabled: e.target.checked })} className="h-4 w-4 accent-[hsl(var(--primary))]" />
+              Schedule enabled
+            </label>
+            <F label="Playback time"><Input type="time" value={x.time} onChange={e => patchCustom(x.id, { time: e.target.value })} /></F>
+            <div role="group" aria-label="Playback days" className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-medium">Repeat on</span>
+                <Button type="button" variant="ghost" size="sm" onClick={() => patchCustom(x.id, { days: [...EVERY_DAY] })}>Every day</Button>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {ADHKAR_DAYS.map((label, d) => (
+                  <button key={d} type="button" aria-pressed={x.days.includes(d)}
+                    className="rounded-full border px-3 py-2 text-sm aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                    onClick={() => patchCustom(x.id, { days: x.days.includes(d) ? x.days.filter(day => day !== d) : [...x.days, d].sort((a,b) => a-b) })}>{label}</button>
+                ))}
+              </div>
+              {!x.days.length && <p className="text-xs text-destructive" role="alert">Select at least one day.</p>}
+              {x.days.length > 0 && <p className="text-xs text-muted-foreground">{x.days.length === 7 ? "Every day" : ADHKAR_DAYS.filter((_, d) => x.days.includes(d)).join(", ")} · {x.time || "Choose time"}</p>}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="outline" disabled={custom.length >= 20} onClick={() => setCustom(xs => [...xs, { ...x, id: crypto.randomUUID(), time: "", days: [...x.days] }])}><Plus className="h-4 w-4" /> Add another schedule</Button>
+              <Button type="button" variant="outline" onClick={() => setCustom(xs => xs.filter(y => y.id !== x.id))}><Trash2 className="h-4 w-4" /> Remove schedule</Button>
+            </div>
           </div>)}
-          <Button type="button" variant="outline" disabled={custom.length >= 20} onClick={() => setCustom(xs => [...xs, { id: crypto.randomUUID(), title: "", url: "", time: "12:00" }])}><Plus className="h-4 w-4" /> Add recording</Button>
+          <Button type="button" variant="outline" disabled={custom.length >= 20} onClick={() => setCustom(xs => [...xs, { id: crypto.randomUUID(), title: "", url: "", time: "12:00", days: [...EVERY_DAY], enabled: true }])}><Plus className="h-4 w-4" /> Add recording</Button>
         </div>
         <F label={`Adhkar volume ${Math.round(adhkarVolume * 100)}%`}>
           <input type="range" min={0} max={1} step={0.05} value={adhkarVolume} onChange={(e) => setAdhkarVolume(Number(e.target.value))} className="mt-3 w-full max-w-sm accent-[hsl(var(--primary))]" data-testid="input-adhkar-volume" />

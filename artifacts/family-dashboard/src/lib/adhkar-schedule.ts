@@ -35,13 +35,16 @@ export function parseMediaUrl(raw: string): MediaSource | null {
 }
 
 export type AdhkarKind = "morning" | "evening" | "custom";
-export interface CustomAdhkar { id: string; title: string; url: string; time: string }
+export interface CustomAdhkar { id: string; title: string; url: string; time: string; days?: number[]; enabled?: boolean }
 export interface CustomAdhkarPlan extends AdhkarPlan { kind: "custom"; title: string; source: MediaSource }
 
-/** Daily wall-clock schedules follow the household timezone, not the device timezone. */
+/** Weekly wall-clock schedules follow the household timezone, not the device timezone. */
 export function customAdhkarPlans(entries: readonly CustomAdhkar[], now: number, tz: string): CustomAdhkarPlan[] {
   const day = formatInTimeZone(now, tz, "yyyy-MM-dd");
+  // Derive the weekday from the household calendar date, not the device or UTC weekday.
+  const weekday = new Date(day + "T00:00:00Z").getUTCDay();
   return entries.flatMap((entry): CustomAdhkarPlan[] => {
+    if (entry.enabled === false || (entry.days !== undefined && !entry.days.includes(weekday))) return [];
     const source = parseMediaUrl(entry.url);
     if (!source || !/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(entry.time)) return [];
     const local = day + "T" + entry.time;
