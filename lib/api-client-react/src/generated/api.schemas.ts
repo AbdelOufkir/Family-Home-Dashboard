@@ -68,6 +68,28 @@ export const SettingsAsr = {
   Hanafi: 'Hanafi',
 } as const;
 
+export type SettingsWallMode = typeof SettingsWallMode[keyof typeof SettingsWallMode];
+
+
+export const SettingsWallMode = {
+  dark: 'dark',
+  light: 'light',
+  system: 'system',
+} as const;
+
+export type SettingsWallWeekItem = typeof SettingsWallWeekItem[keyof typeof SettingsWallWeekItem];
+
+
+export const SettingsWallWeekItem = {
+  niyyah: 'niyyah',
+  sabr: 'sabr',
+  shukr: 'shukr',
+  tawakkul: 'tawakkul',
+  rahmah: 'rahmah',
+  jumuah: 'jumuah',
+  tafakkur: 'tafakkur',
+} as const;
+
 export interface Settings {
   /**
      * @minLength 1
@@ -93,9 +115,22 @@ export interface Settings {
   method: SettingsMethod;
   asr: SettingsAsr;
   showHijri: boolean;
+  /**
+     * Weekday and weekend starts for morning, home, after school, wind down and night. Empty strings disable individual modes.
+     * @minItems 2
+     * @maxItems 2
+     * @items.minItems 5
+     * @items.maxItems 5
+     * @items.items.pattern ^(([01][0-9]|2[0-3]):[0-5][0-9])?$
+     */
   wallRoutines?: string[][];
-  wallMode?: 'dark' | 'light' | 'system';
-  wallWeek?: Array<'niyyah' | 'sabr' | 'shukr' | 'tawakkul' | 'rahmah' | 'jumuah' | 'tafakkur'>;
+  wallMode?: SettingsWallMode;
+  /**
+     * Wall designs in Sunday through Saturday order
+     * @minItems 7
+     * @maxItems 7
+     */
+  wallWeek?: SettingsWallWeekItem[];
   demo: boolean;
 }
 
@@ -255,6 +290,32 @@ export interface FeedSource {
   url: string;
 }
 
+export interface FlightLeg {
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  id: string;
+  /** @pattern ^[A-Z0-9]{2,3}[0-9]{1,4}$ */
+  flightNumber: string;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  from: string;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  to: string;
+  departAt: string;
+  arriveAt: string;
+  /** @maxLength 40 */
+  departureTerminal?: string;
+  /** @maxLength 40 */
+  arrivalTerminal?: string;
+}
+
 export type PluginConfigUnits = typeof PluginConfigUnits[keyof typeof PluginConfigUnits];
 
 
@@ -313,7 +374,39 @@ export const PluginConfigAzanPrayersItem = {
   Isha: 'Isha',
 } as const;
 
+export type PluginConfigCustomAdhkarItem = {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  title: string;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  url: string;
+  /** @pattern ^([01][0-9]|2[0-3]):[0-5][0-9]$ */
+  time: string;
+  /**
+     * Weekdays in household timezone (Sunday = 0); omitted means every day.
+     * @minItems 1
+     * @maxItems 7
+     * @items.minimum 0
+     * @items.maximum 6
+     */
+  days?: number[];
+  /** Omitted means enabled. */
+  enabled?: boolean;
+};
+
 export interface PluginConfig {
+  /** @maxItems 20 */
+  flights?: FlightLeg[];
   /** @maxItems 30 */
   items?: ContentItem[];
   /**
@@ -403,7 +496,8 @@ export interface PluginConfig {
      * @maximum 1
      */
   adhkarVolume?: number;
-  customAdhkar?: { id: string; title: string; url: string; time: string; days?: number[]; enabled?: boolean }[];
+  /** @maxItems 20 */
+  customAdhkar?: PluginConfigCustomAdhkarItem[];
 }
 
 export interface PluginUpdate {
@@ -449,6 +543,7 @@ export const DashboardPluginConfigKind = {
   adhkar: 'adhkar',
   schoolwork: 'schoolwork',
   quran: 'quran',
+  flights: 'flights',
 } as const;
 
 export interface DashboardPlugin {

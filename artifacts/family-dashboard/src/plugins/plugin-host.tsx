@@ -1,3 +1,4 @@
+import { selectedFlight } from "@/lib/flights";
 import { useAssignmentsQ, useNow, useTz } from "@/hooks/use-family";
 import { inFocusWindow } from "@/lib/homework-focus";
 import { WallLayout } from "./wall-layout";
@@ -63,7 +64,7 @@ export function PluginHost({
     inFocusWindow(school.config, now, tz) &&
     !!assignments.data?.some((a) => !a.completed);
   const priority = (id: string) =>
-    homeworkTime && id === "schoolwork" ? -100 : wallOrder(mode, id);
+    id === "flights" ? -101 : homeworkTime && id === "schoolwork" ? -100 : wallOrder(mode, id);
 
   if (isLoading)
     return (
@@ -83,7 +84,7 @@ export function PluginHost({
         onRetry={() => refetch()}
       />
     );
-  const renderable = active.filter((p) => PLUGIN_REGISTRY[p.id]);
+  const renderable = active.filter((p) => PLUGIN_REGISTRY[p.id] && (variant !== "display" || p.id !== "flights" || selectedFlight(p.config.flights ?? [], now)));
   if (renderable.length === 0)
     return (
       <div

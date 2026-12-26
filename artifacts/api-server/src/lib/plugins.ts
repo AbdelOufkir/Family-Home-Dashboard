@@ -11,6 +11,19 @@ type Definition = Omit<Plugin, "enabled" | "order" | "config"> & {
   validateConfig: (value: unknown) => Config;
 };
 export const inputError = (message: string, status = 400) => Object.assign(new Error(message), { status, expose: true });
+export const flightConfig = z.object({
+  flights: z.array(z.object({
+    id: z.string().trim().min(1).max(80),
+    flightNumber: z.string().regex(/^[A-Z0-9]{2,3}[0-9]{1,4}$/),
+    from: z.string().trim().min(1).max(80),
+    to: z.string().trim().min(1).max(80),
+    departAt: z.string().datetime({ offset: true }),
+    arriveAt: z.string().datetime({ offset: true }),
+    departureTerminal: z.string().trim().max(40).optional(),
+    arrivalTerminal: z.string().trim().max(40).optional(),
+  }).strict().refine(f => Date.parse(f.arriveAt) > Date.parse(f.departAt), "Arrival must follow departure."))
+    .max(20).refine(fs => new Set(fs.map(f => f.id)).size === fs.length, "Flight IDs must be unique.").default([]),
+}).strict();
 const noConfig = z.object({}).strict();
 const wallTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const quranConfig = z.object({
@@ -125,6 +138,13 @@ function content(id: string, name: string, description: string, category: "faith
 
 // Only reviewed, shipped plugins run in this process. Enabling a plugin never downloads or executes arbitrary code.
 export const pluginDefinitions: readonly Definition[] = [
+  {
+    id: "flights", name: "Flight tracker",
+    description: "Your travel itinerary, airport-local times and schedule-based countdowns, with links to live flight tracking.",
+    category: "information", version: 1, availability: "available", defaultEnabled: false,
+    defaultConfig: { flights: [] }, configKind: "flights", capabilities: ["display.flights"], dependencies: [],
+    validateConfig: v => flightConfig.parse(v),
+  },
   core("clock", "Clock & date", "Your household's time, date and optional Hijri date.", ["display.clock"]),
   {
     id: "prayer-times", name: "Prayer times",

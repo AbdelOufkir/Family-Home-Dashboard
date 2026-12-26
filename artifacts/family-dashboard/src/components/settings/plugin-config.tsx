@@ -1,3 +1,4 @@
+import { FlightEditor } from "./flight-editor";
 import { useState } from "react";
 import { Loader2, Play, Plus, Square, Trash2 } from "lucide-react";
 import type { ContentItem, DashboardPlugin, FeedSource, PluginConfig } from "@workspace/api-client-react";
@@ -437,6 +438,7 @@ function PrayerEditor({ plugin, pending, onSave }: { plugin: DashboardPlugin; pe
 }
 
 export function PluginConfigEditor(props: { plugin: DashboardPlugin; pending: boolean; onSave: Save }) {
+  if (props.plugin.configKind === "flights") return <FlightEditor {...props} />;
   if (props.plugin.configKind === "quran") return <QuranEditor {...props} />;
   if (props.plugin.configKind === "schoolwork") return <SchoolworkEditor {...props} />;
   if (props.plugin.configKind === "content" || props.plugin.configKind === "adhkar") return <ContentEditor {...props} />;

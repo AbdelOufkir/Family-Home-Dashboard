@@ -7,6 +7,8 @@
  */
 import type { SettingsAsr } from './settingsAsr';
 import type { SettingsMethod } from './settingsMethod';
+import type { SettingsWallMode } from './settingsWallMode';
+import type { SettingsWallWeekItem } from './settingsWallWeekItem';
 
 export interface Settings {
   /**
@@ -33,8 +35,21 @@ export interface Settings {
   method: SettingsMethod;
   asr: SettingsAsr;
   showHijri: boolean;
+  /**
+     * Weekday and weekend starts for morning, home, after school, wind down and night. Empty strings disable individual modes.
+     * @minItems 2
+     * @maxItems 2
+     * @items.minItems 5
+     * @items.maxItems 5
+     * @items.items.pattern ^(([01][0-9]|2[0-3]):[0-5][0-9])?$
+     */
   wallRoutines?: string[][];
-  wallMode?: 'dark' | 'light' | 'system';
-  wallWeek?: Array<'niyyah' | 'sabr' | 'shukr' | 'tawakkul' | 'rahmah' | 'jumuah' | 'tafakkur'>;
+  wallMode?: SettingsWallMode;
+  /**
+     * Wall designs in Sunday through Saturday order
+     * @minItems 7
+     * @maxItems 7
+     */
+  wallWeek?: SettingsWallWeekItem[];
   demo: boolean;
 }

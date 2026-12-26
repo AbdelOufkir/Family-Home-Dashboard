@@ -75,6 +75,16 @@ export const completeOnboardingBodySettingsLatitudeMax = 65;
 export const completeOnboardingBodySettingsLongitudeMin = -180;
 export const completeOnboardingBodySettingsLongitudeMax = 180;
 
+export const completeOnboardingBodySettingsWallRoutinesItemItemRegExp = new RegExp('^(([01][0-9]|2[0-3]):[0-5][0-9])?$');
+export const completeOnboardingBodySettingsWallRoutinesItemMin = 5;
+export const completeOnboardingBodySettingsWallRoutinesItemMax = 5;
+
+export const completeOnboardingBodySettingsWallRoutinesMin = 2;
+export const completeOnboardingBodySettingsWallRoutinesMax = 2;
+
+export const completeOnboardingBodySettingsWallWeekMin = 7;
+export const completeOnboardingBodySettingsWallWeekMax = 7;
+
 export const completeOnboardingBodyPluginsMax = 20;
 
 
@@ -89,9 +99,9 @@ export const CompleteOnboardingBody = zod.object({
   "method": zod.enum(['NorthAmerica', 'MuslimWorldLeague', 'Egyptian', 'Karachi', 'UmmAlQura', 'Dubai', 'MoonsightingCommittee']),
   "asr": zod.enum(['Shafi', 'Hanafi']),
   "showHijri": zod.boolean(),
-  "wallRoutines": zod.array(zod.array(zod.string().regex(/^(([01][0-9]|2[0-3]):[0-5][0-9])?$/)).length(5)).length(2).optional(),
+  "wallRoutines": zod.array(zod.array(zod.string().regex(completeOnboardingBodySettingsWallRoutinesItemItemRegExp)).min(completeOnboardingBodySettingsWallRoutinesItemMin).max(completeOnboardingBodySettingsWallRoutinesItemMax)).min(completeOnboardingBodySettingsWallRoutinesMin).max(completeOnboardingBodySettingsWallRoutinesMax).optional().describe('Weekday and weekend starts for morning, home, after school, wind down and night. Empty strings disable individual modes.'),
   "wallMode": zod.enum(['dark', 'light', 'system']).optional(),
-  "wallWeek": zod.array(zod.enum(['niyyah', 'sabr', 'shukr', 'tawakkul', 'rahmah', 'jumuah', 'tafakkur'])).length(7).optional(),
+  "wallWeek": zod.array(zod.enum(['niyyah', 'sabr', 'shukr', 'tawakkul', 'rahmah', 'jumuah', 'tafakkur'])).min(completeOnboardingBodySettingsWallWeekMin).max(completeOnboardingBodySettingsWallWeekMax).optional().describe('Wall designs in Sunday through Saturday order'),
   "demo": zod.boolean()
 }),
   "plugins": zod.array(zod.string()).max(completeOnboardingBodyPluginsMax)
@@ -104,6 +114,19 @@ export const CompleteOnboardingResponse = zod.object({
   "householdName": zod.string()
 })
 
+
+export const listPluginsResponseConfigFlightsItemIdMax = 80;
+
+export const listPluginsResponseConfigFlightsItemFlightNumberRegExp = new RegExp('^[A-Z0-9]{2,3}[0-9]{1,4}$');
+export const listPluginsResponseConfigFlightsItemFromMax = 80;
+
+export const listPluginsResponseConfigFlightsItemToMax = 80;
+
+export const listPluginsResponseConfigFlightsItemDepartureTerminalMax = 40;
+
+export const listPluginsResponseConfigFlightsItemArrivalTerminalMax = 40;
+
+export const listPluginsResponseConfigFlightsMax = 20;
 
 export const listPluginsResponseConfigItemsItemTextMax = 3000;
 
@@ -157,6 +180,20 @@ export const listPluginsResponseConfigEveningAdhkarSecondsMax = 14400;
 export const listPluginsResponseConfigAdhkarVolumeMin = 0;
 export const listPluginsResponseConfigAdhkarVolumeMax = 1;
 
+export const listPluginsResponseConfigCustomAdhkarItemIdMax = 100;
+
+export const listPluginsResponseConfigCustomAdhkarItemTitleMax = 100;
+
+export const listPluginsResponseConfigCustomAdhkarItemUrlMax = 500;
+
+export const listPluginsResponseConfigCustomAdhkarItemTimeRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+export const listPluginsResponseConfigCustomAdhkarItemDaysItemMin = 0;
+export const listPluginsResponseConfigCustomAdhkarItemDaysItemMax = 6;
+
+export const listPluginsResponseConfigCustomAdhkarItemDaysMax = 7;
+
+export const listPluginsResponseConfigCustomAdhkarMax = 20;
+
 
 
 export const ListPluginsResponseItem = zod.object({
@@ -169,6 +206,16 @@ export const ListPluginsResponseItem = zod.object({
   "enabled": zod.boolean(),
   "order": zod.number().int(),
   "config": zod.object({
+  "flights": zod.array(zod.object({
+  "id": zod.string().min(1).max(listPluginsResponseConfigFlightsItemIdMax),
+  "flightNumber": zod.string().regex(listPluginsResponseConfigFlightsItemFlightNumberRegExp),
+  "from": zod.string().min(1).max(listPluginsResponseConfigFlightsItemFromMax),
+  "to": zod.string().min(1).max(listPluginsResponseConfigFlightsItemToMax),
+  "departAt": zod.string().datetime({"offset":true}),
+  "arriveAt": zod.string().datetime({"offset":true}),
+  "departureTerminal": zod.string().max(listPluginsResponseConfigFlightsItemDepartureTerminalMax).optional(),
+  "arrivalTerminal": zod.string().max(listPluginsResponseConfigFlightsItemArrivalTerminalMax).optional()
+})).max(listPluginsResponseConfigFlightsMax).optional(),
   "items": zod.array(zod.object({
   "text": zod.string().min(1).max(listPluginsResponseConfigItemsItemTextMax),
   "source": zod.string().max(listPluginsResponseConfigItemsItemSourceMax),
@@ -208,9 +255,16 @@ export const ListPluginsResponseItem = zod.object({
   "morningAdhkarSeconds": zod.number().int().min(listPluginsResponseConfigMorningAdhkarSecondsMin).max(listPluginsResponseConfigMorningAdhkarSecondsMax).optional(),
   "eveningAdhkarSeconds": zod.number().int().min(listPluginsResponseConfigEveningAdhkarSecondsMin).max(listPluginsResponseConfigEveningAdhkarSecondsMax).optional(),
   "adhkarVolume": zod.number().min(listPluginsResponseConfigAdhkarVolumeMin).max(listPluginsResponseConfigAdhkarVolumeMax).optional(),
-  "customAdhkar": zod.array(zod.object({ id: zod.string().min(1).max(100), title: zod.string().min(1).max(100), url: zod.string().min(1).max(500), time: zod.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/), days: zod.array(zod.number().int().min(0).max(6)).min(1).max(7).refine(days => new Set(days).size === days.length).optional(), enabled: zod.boolean().optional() })).max(20).optional()
+  "customAdhkar": zod.array(zod.object({
+  "id": zod.string().min(1).max(listPluginsResponseConfigCustomAdhkarItemIdMax),
+  "title": zod.string().min(1).max(listPluginsResponseConfigCustomAdhkarItemTitleMax),
+  "url": zod.string().min(1).max(listPluginsResponseConfigCustomAdhkarItemUrlMax),
+  "time": zod.string().regex(listPluginsResponseConfigCustomAdhkarItemTimeRegExp),
+  "days": zod.array(zod.number().int().min(listPluginsResponseConfigCustomAdhkarItemDaysItemMin).max(listPluginsResponseConfigCustomAdhkarItemDaysItemMax)).min(1).max(listPluginsResponseConfigCustomAdhkarItemDaysMax).optional().describe('Weekdays in household timezone (Sunday = 0); omitted means every day.'),
+  "enabled": zod.boolean().optional().describe('Omitted means enabled.')
+})).max(listPluginsResponseConfigCustomAdhkarMax).optional()
 }),
-  "configKind": zod.enum(['none', 'content', 'reminders', 'weather', 'news', 'commute', 'prayer', 'adhkar', 'schoolwork', 'quran']),
+  "configKind": zod.enum(['none', 'content', 'reminders', 'weather', 'news', 'commute', 'prayer', 'adhkar', 'schoolwork', 'quran', 'flights']),
   "capabilities": zod.array(zod.string()),
   "dependencies": zod.array(zod.string())
 })
@@ -224,6 +278,19 @@ export const reorderPluginsBodyIdsMax = 20;
 export const ReorderPluginsBody = zod.object({
   "ids": zod.array(zod.string()).max(reorderPluginsBodyIdsMax)
 })
+
+export const reorderPluginsResponseConfigFlightsItemIdMax = 80;
+
+export const reorderPluginsResponseConfigFlightsItemFlightNumberRegExp = new RegExp('^[A-Z0-9]{2,3}[0-9]{1,4}$');
+export const reorderPluginsResponseConfigFlightsItemFromMax = 80;
+
+export const reorderPluginsResponseConfigFlightsItemToMax = 80;
+
+export const reorderPluginsResponseConfigFlightsItemDepartureTerminalMax = 40;
+
+export const reorderPluginsResponseConfigFlightsItemArrivalTerminalMax = 40;
+
+export const reorderPluginsResponseConfigFlightsMax = 20;
 
 export const reorderPluginsResponseConfigItemsItemTextMax = 3000;
 
@@ -277,6 +344,20 @@ export const reorderPluginsResponseConfigEveningAdhkarSecondsMax = 14400;
 export const reorderPluginsResponseConfigAdhkarVolumeMin = 0;
 export const reorderPluginsResponseConfigAdhkarVolumeMax = 1;
 
+export const reorderPluginsResponseConfigCustomAdhkarItemIdMax = 100;
+
+export const reorderPluginsResponseConfigCustomAdhkarItemTitleMax = 100;
+
+export const reorderPluginsResponseConfigCustomAdhkarItemUrlMax = 500;
+
+export const reorderPluginsResponseConfigCustomAdhkarItemTimeRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+export const reorderPluginsResponseConfigCustomAdhkarItemDaysItemMin = 0;
+export const reorderPluginsResponseConfigCustomAdhkarItemDaysItemMax = 6;
+
+export const reorderPluginsResponseConfigCustomAdhkarItemDaysMax = 7;
+
+export const reorderPluginsResponseConfigCustomAdhkarMax = 20;
+
 
 
 export const ReorderPluginsResponseItem = zod.object({
@@ -289,6 +370,16 @@ export const ReorderPluginsResponseItem = zod.object({
   "enabled": zod.boolean(),
   "order": zod.number().int(),
   "config": zod.object({
+  "flights": zod.array(zod.object({
+  "id": zod.string().min(1).max(reorderPluginsResponseConfigFlightsItemIdMax),
+  "flightNumber": zod.string().regex(reorderPluginsResponseConfigFlightsItemFlightNumberRegExp),
+  "from": zod.string().min(1).max(reorderPluginsResponseConfigFlightsItemFromMax),
+  "to": zod.string().min(1).max(reorderPluginsResponseConfigFlightsItemToMax),
+  "departAt": zod.string().datetime({"offset":true}),
+  "arriveAt": zod.string().datetime({"offset":true}),
+  "departureTerminal": zod.string().max(reorderPluginsResponseConfigFlightsItemDepartureTerminalMax).optional(),
+  "arrivalTerminal": zod.string().max(reorderPluginsResponseConfigFlightsItemArrivalTerminalMax).optional()
+})).max(reorderPluginsResponseConfigFlightsMax).optional(),
   "items": zod.array(zod.object({
   "text": zod.string().min(1).max(reorderPluginsResponseConfigItemsItemTextMax),
   "source": zod.string().max(reorderPluginsResponseConfigItemsItemSourceMax),
@@ -328,9 +419,16 @@ export const ReorderPluginsResponseItem = zod.object({
   "morningAdhkarSeconds": zod.number().int().min(reorderPluginsResponseConfigMorningAdhkarSecondsMin).max(reorderPluginsResponseConfigMorningAdhkarSecondsMax).optional(),
   "eveningAdhkarSeconds": zod.number().int().min(reorderPluginsResponseConfigEveningAdhkarSecondsMin).max(reorderPluginsResponseConfigEveningAdhkarSecondsMax).optional(),
   "adhkarVolume": zod.number().min(reorderPluginsResponseConfigAdhkarVolumeMin).max(reorderPluginsResponseConfigAdhkarVolumeMax).optional(),
-  "customAdhkar": zod.array(zod.object({ id: zod.string().min(1).max(100), title: zod.string().min(1).max(100), url: zod.string().min(1).max(500), time: zod.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/), days: zod.array(zod.number().int().min(0).max(6)).min(1).max(7).refine(days => new Set(days).size === days.length).optional(), enabled: zod.boolean().optional() })).max(20).optional()
+  "customAdhkar": zod.array(zod.object({
+  "id": zod.string().min(1).max(reorderPluginsResponseConfigCustomAdhkarItemIdMax),
+  "title": zod.string().min(1).max(reorderPluginsResponseConfigCustomAdhkarItemTitleMax),
+  "url": zod.string().min(1).max(reorderPluginsResponseConfigCustomAdhkarItemUrlMax),
+  "time": zod.string().regex(reorderPluginsResponseConfigCustomAdhkarItemTimeRegExp),
+  "days": zod.array(zod.number().int().min(reorderPluginsResponseConfigCustomAdhkarItemDaysItemMin).max(reorderPluginsResponseConfigCustomAdhkarItemDaysItemMax)).min(1).max(reorderPluginsResponseConfigCustomAdhkarItemDaysMax).optional().describe('Weekdays in household timezone (Sunday = 0); omitted means every day.'),
+  "enabled": zod.boolean().optional().describe('Omitted means enabled.')
+})).max(reorderPluginsResponseConfigCustomAdhkarMax).optional()
 }),
-  "configKind": zod.enum(['none', 'content', 'reminders', 'weather', 'news', 'commute', 'prayer', 'adhkar', 'schoolwork', 'quran']),
+  "configKind": zod.enum(['none', 'content', 'reminders', 'weather', 'news', 'commute', 'prayer', 'adhkar', 'schoolwork', 'quran', 'flights']),
   "capabilities": zod.array(zod.string()),
   "dependencies": zod.array(zod.string())
 })
@@ -340,6 +438,19 @@ export const ReorderPluginsResponse = zod.array(ReorderPluginsResponseItem)
 export const UpdatePluginParams = zod.object({
   "id": zod.coerce.string()
 })
+
+export const updatePluginBodyConfigFlightsItemIdMax = 80;
+
+export const updatePluginBodyConfigFlightsItemFlightNumberRegExp = new RegExp('^[A-Z0-9]{2,3}[0-9]{1,4}$');
+export const updatePluginBodyConfigFlightsItemFromMax = 80;
+
+export const updatePluginBodyConfigFlightsItemToMax = 80;
+
+export const updatePluginBodyConfigFlightsItemDepartureTerminalMax = 40;
+
+export const updatePluginBodyConfigFlightsItemArrivalTerminalMax = 40;
+
+export const updatePluginBodyConfigFlightsMax = 20;
 
 export const updatePluginBodyConfigItemsItemTextMax = 3000;
 
@@ -393,11 +504,35 @@ export const updatePluginBodyConfigEveningAdhkarSecondsMax = 14400;
 export const updatePluginBodyConfigAdhkarVolumeMin = 0;
 export const updatePluginBodyConfigAdhkarVolumeMax = 1;
 
+export const updatePluginBodyConfigCustomAdhkarItemIdMax = 100;
+
+export const updatePluginBodyConfigCustomAdhkarItemTitleMax = 100;
+
+export const updatePluginBodyConfigCustomAdhkarItemUrlMax = 500;
+
+export const updatePluginBodyConfigCustomAdhkarItemTimeRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+export const updatePluginBodyConfigCustomAdhkarItemDaysItemMin = 0;
+export const updatePluginBodyConfigCustomAdhkarItemDaysItemMax = 6;
+
+export const updatePluginBodyConfigCustomAdhkarItemDaysMax = 7;
+
+export const updatePluginBodyConfigCustomAdhkarMax = 20;
+
 
 
 export const UpdatePluginBody = zod.object({
   "enabled": zod.boolean(),
   "config": zod.object({
+  "flights": zod.array(zod.object({
+  "id": zod.string().min(1).max(updatePluginBodyConfigFlightsItemIdMax),
+  "flightNumber": zod.string().regex(updatePluginBodyConfigFlightsItemFlightNumberRegExp),
+  "from": zod.string().min(1).max(updatePluginBodyConfigFlightsItemFromMax),
+  "to": zod.string().min(1).max(updatePluginBodyConfigFlightsItemToMax),
+  "departAt": zod.string().datetime({"offset":true}),
+  "arriveAt": zod.string().datetime({"offset":true}),
+  "departureTerminal": zod.string().max(updatePluginBodyConfigFlightsItemDepartureTerminalMax).optional(),
+  "arrivalTerminal": zod.string().max(updatePluginBodyConfigFlightsItemArrivalTerminalMax).optional()
+})).max(updatePluginBodyConfigFlightsMax).optional(),
   "items": zod.array(zod.object({
   "text": zod.string().min(1).max(updatePluginBodyConfigItemsItemTextMax),
   "source": zod.string().max(updatePluginBodyConfigItemsItemSourceMax),
@@ -437,9 +572,29 @@ export const UpdatePluginBody = zod.object({
   "morningAdhkarSeconds": zod.number().int().min(updatePluginBodyConfigMorningAdhkarSecondsMin).max(updatePluginBodyConfigMorningAdhkarSecondsMax).optional(),
   "eveningAdhkarSeconds": zod.number().int().min(updatePluginBodyConfigEveningAdhkarSecondsMin).max(updatePluginBodyConfigEveningAdhkarSecondsMax).optional(),
   "adhkarVolume": zod.number().min(updatePluginBodyConfigAdhkarVolumeMin).max(updatePluginBodyConfigAdhkarVolumeMax).optional(),
-  "customAdhkar": zod.array(zod.object({ id: zod.string().min(1).max(100), title: zod.string().min(1).max(100), url: zod.string().min(1).max(500), time: zod.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/), days: zod.array(zod.number().int().min(0).max(6)).min(1).max(7).refine(days => new Set(days).size === days.length).optional(), enabled: zod.boolean().optional() })).max(20).optional()
+  "customAdhkar": zod.array(zod.object({
+  "id": zod.string().min(1).max(updatePluginBodyConfigCustomAdhkarItemIdMax),
+  "title": zod.string().min(1).max(updatePluginBodyConfigCustomAdhkarItemTitleMax),
+  "url": zod.string().min(1).max(updatePluginBodyConfigCustomAdhkarItemUrlMax),
+  "time": zod.string().regex(updatePluginBodyConfigCustomAdhkarItemTimeRegExp),
+  "days": zod.array(zod.number().int().min(updatePluginBodyConfigCustomAdhkarItemDaysItemMin).max(updatePluginBodyConfigCustomAdhkarItemDaysItemMax)).min(1).max(updatePluginBodyConfigCustomAdhkarItemDaysMax).optional().describe('Weekdays in household timezone (Sunday = 0); omitted means every day.'),
+  "enabled": zod.boolean().optional().describe('Omitted means enabled.')
+})).max(updatePluginBodyConfigCustomAdhkarMax).optional()
 })
 })
+
+export const updatePluginResponseConfigFlightsItemIdMax = 80;
+
+export const updatePluginResponseConfigFlightsItemFlightNumberRegExp = new RegExp('^[A-Z0-9]{2,3}[0-9]{1,4}$');
+export const updatePluginResponseConfigFlightsItemFromMax = 80;
+
+export const updatePluginResponseConfigFlightsItemToMax = 80;
+
+export const updatePluginResponseConfigFlightsItemDepartureTerminalMax = 40;
+
+export const updatePluginResponseConfigFlightsItemArrivalTerminalMax = 40;
+
+export const updatePluginResponseConfigFlightsMax = 20;
 
 export const updatePluginResponseConfigItemsItemTextMax = 3000;
 
@@ -493,6 +648,20 @@ export const updatePluginResponseConfigEveningAdhkarSecondsMax = 14400;
 export const updatePluginResponseConfigAdhkarVolumeMin = 0;
 export const updatePluginResponseConfigAdhkarVolumeMax = 1;
 
+export const updatePluginResponseConfigCustomAdhkarItemIdMax = 100;
+
+export const updatePluginResponseConfigCustomAdhkarItemTitleMax = 100;
+
+export const updatePluginResponseConfigCustomAdhkarItemUrlMax = 500;
+
+export const updatePluginResponseConfigCustomAdhkarItemTimeRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+export const updatePluginResponseConfigCustomAdhkarItemDaysItemMin = 0;
+export const updatePluginResponseConfigCustomAdhkarItemDaysItemMax = 6;
+
+export const updatePluginResponseConfigCustomAdhkarItemDaysMax = 7;
+
+export const updatePluginResponseConfigCustomAdhkarMax = 20;
+
 
 
 export const UpdatePluginResponse = zod.object({
@@ -505,6 +674,16 @@ export const UpdatePluginResponse = zod.object({
   "enabled": zod.boolean(),
   "order": zod.number().int(),
   "config": zod.object({
+  "flights": zod.array(zod.object({
+  "id": zod.string().min(1).max(updatePluginResponseConfigFlightsItemIdMax),
+  "flightNumber": zod.string().regex(updatePluginResponseConfigFlightsItemFlightNumberRegExp),
+  "from": zod.string().min(1).max(updatePluginResponseConfigFlightsItemFromMax),
+  "to": zod.string().min(1).max(updatePluginResponseConfigFlightsItemToMax),
+  "departAt": zod.string().datetime({"offset":true}),
+  "arriveAt": zod.string().datetime({"offset":true}),
+  "departureTerminal": zod.string().max(updatePluginResponseConfigFlightsItemDepartureTerminalMax).optional(),
+  "arrivalTerminal": zod.string().max(updatePluginResponseConfigFlightsItemArrivalTerminalMax).optional()
+})).max(updatePluginResponseConfigFlightsMax).optional(),
   "items": zod.array(zod.object({
   "text": zod.string().min(1).max(updatePluginResponseConfigItemsItemTextMax),
   "source": zod.string().max(updatePluginResponseConfigItemsItemSourceMax),
@@ -544,9 +723,16 @@ export const UpdatePluginResponse = zod.object({
   "morningAdhkarSeconds": zod.number().int().min(updatePluginResponseConfigMorningAdhkarSecondsMin).max(updatePluginResponseConfigMorningAdhkarSecondsMax).optional(),
   "eveningAdhkarSeconds": zod.number().int().min(updatePluginResponseConfigEveningAdhkarSecondsMin).max(updatePluginResponseConfigEveningAdhkarSecondsMax).optional(),
   "adhkarVolume": zod.number().min(updatePluginResponseConfigAdhkarVolumeMin).max(updatePluginResponseConfigAdhkarVolumeMax).optional(),
-  "customAdhkar": zod.array(zod.object({ id: zod.string().min(1).max(100), title: zod.string().min(1).max(100), url: zod.string().min(1).max(500), time: zod.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/), days: zod.array(zod.number().int().min(0).max(6)).min(1).max(7).refine(days => new Set(days).size === days.length).optional(), enabled: zod.boolean().optional() })).max(20).optional()
+  "customAdhkar": zod.array(zod.object({
+  "id": zod.string().min(1).max(updatePluginResponseConfigCustomAdhkarItemIdMax),
+  "title": zod.string().min(1).max(updatePluginResponseConfigCustomAdhkarItemTitleMax),
+  "url": zod.string().min(1).max(updatePluginResponseConfigCustomAdhkarItemUrlMax),
+  "time": zod.string().regex(updatePluginResponseConfigCustomAdhkarItemTimeRegExp),
+  "days": zod.array(zod.number().int().min(updatePluginResponseConfigCustomAdhkarItemDaysItemMin).max(updatePluginResponseConfigCustomAdhkarItemDaysItemMax)).min(1).max(updatePluginResponseConfigCustomAdhkarItemDaysMax).optional().describe('Weekdays in household timezone (Sunday = 0); omitted means every day.'),
+  "enabled": zod.boolean().optional().describe('Omitted means enabled.')
+})).max(updatePluginResponseConfigCustomAdhkarMax).optional()
 }),
-  "configKind": zod.enum(['none', 'content', 'reminders', 'weather', 'news', 'commute', 'prayer', 'adhkar', 'schoolwork', 'quran']),
+  "configKind": zod.enum(['none', 'content', 'reminders', 'weather', 'news', 'commute', 'prayer', 'adhkar', 'schoolwork', 'quran', 'flights']),
   "capabilities": zod.array(zod.string()),
   "dependencies": zod.array(zod.string())
 })
@@ -618,6 +804,16 @@ export const getSettingsResponseLatitudeMax = 65;
 export const getSettingsResponseLongitudeMin = -180;
 export const getSettingsResponseLongitudeMax = 180;
 
+export const getSettingsResponseWallRoutinesItemItemRegExp = new RegExp('^(([01][0-9]|2[0-3]):[0-5][0-9])?$');
+export const getSettingsResponseWallRoutinesItemMin = 5;
+export const getSettingsResponseWallRoutinesItemMax = 5;
+
+export const getSettingsResponseWallRoutinesMin = 2;
+export const getSettingsResponseWallRoutinesMax = 2;
+
+export const getSettingsResponseWallWeekMin = 7;
+export const getSettingsResponseWallWeekMax = 7;
+
 
 
 export const GetSettingsResponse = zod.object({
@@ -629,9 +825,9 @@ export const GetSettingsResponse = zod.object({
   "method": zod.enum(['NorthAmerica', 'MuslimWorldLeague', 'Egyptian', 'Karachi', 'UmmAlQura', 'Dubai', 'MoonsightingCommittee']),
   "asr": zod.enum(['Shafi', 'Hanafi']),
   "showHijri": zod.boolean(),
-  "wallRoutines": zod.array(zod.array(zod.string().regex(/^(([01][0-9]|2[0-3]):[0-5][0-9])?$/)).length(5)).length(2).optional(),
+  "wallRoutines": zod.array(zod.array(zod.string().regex(getSettingsResponseWallRoutinesItemItemRegExp)).min(getSettingsResponseWallRoutinesItemMin).max(getSettingsResponseWallRoutinesItemMax)).min(getSettingsResponseWallRoutinesMin).max(getSettingsResponseWallRoutinesMax).optional().describe('Weekday and weekend starts for morning, home, after school, wind down and night. Empty strings disable individual modes.'),
   "wallMode": zod.enum(['dark', 'light', 'system']).optional(),
-  "wallWeek": zod.array(zod.enum(['niyyah', 'sabr', 'shukr', 'tawakkul', 'rahmah', 'jumuah', 'tafakkur'])).length(7).optional(),
+  "wallWeek": zod.array(zod.enum(['niyyah', 'sabr', 'shukr', 'tawakkul', 'rahmah', 'jumuah', 'tafakkur'])).min(getSettingsResponseWallWeekMin).max(getSettingsResponseWallWeekMax).optional().describe('Wall designs in Sunday through Saturday order'),
   "demo": zod.boolean()
 })
 
@@ -646,6 +842,16 @@ export const saveSettingsBodyLatitudeMax = 65;
 export const saveSettingsBodyLongitudeMin = -180;
 export const saveSettingsBodyLongitudeMax = 180;
 
+export const saveSettingsBodyWallRoutinesItemItemRegExp = new RegExp('^(([01][0-9]|2[0-3]):[0-5][0-9])?$');
+export const saveSettingsBodyWallRoutinesItemMin = 5;
+export const saveSettingsBodyWallRoutinesItemMax = 5;
+
+export const saveSettingsBodyWallRoutinesMin = 2;
+export const saveSettingsBodyWallRoutinesMax = 2;
+
+export const saveSettingsBodyWallWeekMin = 7;
+export const saveSettingsBodyWallWeekMax = 7;
+
 
 
 export const SaveSettingsBody = zod.object({
@@ -657,9 +863,9 @@ export const SaveSettingsBody = zod.object({
   "method": zod.enum(['NorthAmerica', 'MuslimWorldLeague', 'Egyptian', 'Karachi', 'UmmAlQura', 'Dubai', 'MoonsightingCommittee']),
   "asr": zod.enum(['Shafi', 'Hanafi']),
   "showHijri": zod.boolean(),
-  "wallRoutines": zod.array(zod.array(zod.string().regex(/^(([01][0-9]|2[0-3]):[0-5][0-9])?$/)).length(5)).length(2).optional(),
+  "wallRoutines": zod.array(zod.array(zod.string().regex(saveSettingsBodyWallRoutinesItemItemRegExp)).min(saveSettingsBodyWallRoutinesItemMin).max(saveSettingsBodyWallRoutinesItemMax)).min(saveSettingsBodyWallRoutinesMin).max(saveSettingsBodyWallRoutinesMax).optional().describe('Weekday and weekend starts for morning, home, after school, wind down and night. Empty strings disable individual modes.'),
   "wallMode": zod.enum(['dark', 'light', 'system']).optional(),
-  "wallWeek": zod.array(zod.enum(['niyyah', 'sabr', 'shukr', 'tawakkul', 'rahmah', 'jumuah', 'tafakkur'])).length(7).optional(),
+  "wallWeek": zod.array(zod.enum(['niyyah', 'sabr', 'shukr', 'tawakkul', 'rahmah', 'jumuah', 'tafakkur'])).min(saveSettingsBodyWallWeekMin).max(saveSettingsBodyWallWeekMax).optional().describe('Wall designs in Sunday through Saturday order'),
   "demo": zod.boolean()
 })
 
@@ -673,6 +879,16 @@ export const saveSettingsResponseLatitudeMax = 65;
 export const saveSettingsResponseLongitudeMin = -180;
 export const saveSettingsResponseLongitudeMax = 180;
 
+export const saveSettingsResponseWallRoutinesItemItemRegExp = new RegExp('^(([01][0-9]|2[0-3]):[0-5][0-9])?$');
+export const saveSettingsResponseWallRoutinesItemMin = 5;
+export const saveSettingsResponseWallRoutinesItemMax = 5;
+
+export const saveSettingsResponseWallRoutinesMin = 2;
+export const saveSettingsResponseWallRoutinesMax = 2;
+
+export const saveSettingsResponseWallWeekMin = 7;
+export const saveSettingsResponseWallWeekMax = 7;
+
 
 
 export const SaveSettingsResponse = zod.object({
@@ -684,9 +900,9 @@ export const SaveSettingsResponse = zod.object({
   "method": zod.enum(['NorthAmerica', 'MuslimWorldLeague', 'Egyptian', 'Karachi', 'UmmAlQura', 'Dubai', 'MoonsightingCommittee']),
   "asr": zod.enum(['Shafi', 'Hanafi']),
   "showHijri": zod.boolean(),
-  "wallRoutines": zod.array(zod.array(zod.string().regex(/^(([01][0-9]|2[0-3]):[0-5][0-9])?$/)).length(5)).length(2).optional(),
+  "wallRoutines": zod.array(zod.array(zod.string().regex(saveSettingsResponseWallRoutinesItemItemRegExp)).min(saveSettingsResponseWallRoutinesItemMin).max(saveSettingsResponseWallRoutinesItemMax)).min(saveSettingsResponseWallRoutinesMin).max(saveSettingsResponseWallRoutinesMax).optional().describe('Weekday and weekend starts for morning, home, after school, wind down and night. Empty strings disable individual modes.'),
   "wallMode": zod.enum(['dark', 'light', 'system']).optional(),
-  "wallWeek": zod.array(zod.enum(['niyyah', 'sabr', 'shukr', 'tawakkul', 'rahmah', 'jumuah', 'tafakkur'])).length(7).optional(),
+  "wallWeek": zod.array(zod.enum(['niyyah', 'sabr', 'shukr', 'tawakkul', 'rahmah', 'jumuah', 'tafakkur'])).min(saveSettingsResponseWallWeekMin).max(saveSettingsResponseWallWeekMax).optional().describe('Wall designs in Sunday through Saturday order'),
   "demo": zod.boolean()
 })
 

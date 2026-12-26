@@ -570,9 +570,25 @@ components:
       properties:
         name: { type: string, minLength: 1, maxLength: 60 }
         url: { type: string, maxLength: 500 }
+    FlightLeg:
+      type: object
+      required: [id, flightNumber, from, to, departAt, arriveAt]
+      properties:
+        id: { type: string, minLength: 1, maxLength: 80 }
+        flightNumber: { type: string, pattern: "^[A-Z0-9]{2,3}[0-9]{1,4}$" }
+        from: { type: string, minLength: 1, maxLength: 80 }
+        to: { type: string, minLength: 1, maxLength: 80 }
+        departAt: { type: string, format: date-time }
+        arriveAt: { type: string, format: date-time }
+        departureTerminal: { type: string, maxLength: 40 }
+        arrivalTerminal: { type: string, maxLength: 40 }
     PluginConfig:
       type: object
       properties:
+        flights:
+          type: array
+          maxItems: 20
+          items: { $ref: "#/components/schemas/FlightLeg" }
         items:
           type: array
           maxItems: 30
@@ -676,7 +692,7 @@ components:
         enabled: { type: boolean }
         order: { type: integer }
         config: { $ref: "#/components/schemas/PluginConfig" }
-        configKind: { type: string, enum: [none, content, reminders, weather, news, commute, prayer, adhkar, schoolwork, quran] }
+        configKind: { type: string, enum: [none, content, reminders, weather, news, commute, prayer, adhkar, schoolwork, quran, flights] }
         capabilities:
           type: array
           items: { type: string }
