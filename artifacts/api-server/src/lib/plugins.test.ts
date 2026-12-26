@@ -135,3 +135,15 @@ test("custom adhkar weekdays and enabled state survive API request and response 
   assert.deepEqual(ListPluginsResponse.parse([response])[0]!.config.customAdhkar, customAdhkar);
   assert.deepEqual(ReorderPluginsResponse.parse([response])[0]!.config.customAdhkar, customAdhkar);
 });
+
+test("flight itineraries validate chronology, unique IDs, offsets and unknown fields", () => {
+  const def = pluginDefinitions.find(d => d.id === "flights")!;
+  const leg = { id: "a", flightNumber: "AT203", from: "JFK", to: "CMN", departAt: "2026-12-26T10:15:00-05:00", arriveAt: "2026-12-26T22:05:00+00:00" };
+  assert.equal(validatePluginUpdate(def, { flights: [leg] }, true).flights?.length, 1);
+  for (const bad of [{...leg, arriveAt: leg.departAt}, {...leg, departAt: "2026-12-26T10:15:00"}, {...leg, flightNumber: "<script>"}, {...leg, bookingReference: "private"}]) {
+    assert.throws(() => def.validateConfig({ flights: [bad] }));
+  }
+  assert.throws(() => def.validateConfig({ flights: [leg, leg] }));
+  assert.throws(() => def.validateConfig({ flights: Array.from({length:21}, (_,i) => ({...leg,id:String(i)})) }));
+  assert.equal(def.defaultEnabled, false);
+});

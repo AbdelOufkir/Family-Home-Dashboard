@@ -7,13 +7,17 @@
  */
 import type { ContentItem } from './contentItem';
 import type { FeedSource } from './feedSource';
+import type { FlightLeg } from './flightLeg';
 import type { PluginConfigAzanPrayersItem } from './pluginConfigAzanPrayersItem';
+import type { PluginConfigCustomAdhkarItem } from './pluginConfigCustomAdhkarItem';
 import type { PluginConfigNjtDirections } from './pluginConfigNjtDirections';
 import type { PluginConfigPathDirection } from './pluginConfigPathDirection';
 import type { PluginConfigPathStation } from './pluginConfigPathStation';
 import type { PluginConfigUnits } from './pluginConfigUnits';
 
 export interface PluginConfig {
+  /** @maxItems 20 */
+  flights?: FlightLeg[];
   /** @maxItems 30 */
   items?: ContentItem[];
   /**
@@ -103,5 +107,6 @@ export interface PluginConfig {
      * @maximum 1
      */
   adhkarVolume?: number;
-  customAdhkar?: { id: string; title: string; url: string; time: string; days?: number[]; enabled?: boolean }[];
+  /** @maxItems 20 */
+  customAdhkar?: PluginConfigCustomAdhkarItem[];
 }

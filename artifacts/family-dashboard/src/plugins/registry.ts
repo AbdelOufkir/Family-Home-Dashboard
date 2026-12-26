@@ -5,6 +5,7 @@ const content = lazy(() => import("./widgets/content-widget"));
 
 /** Single source of truth mapping server plugin ids to renderers. Add new modules here. */
 export const PLUGIN_REGISTRY: Record<string, PluginRenderer> = {
+  flights: { wall: { pinned: true, detailPriority: 9 }, component: lazy(() => import("./widgets/flight-widget")), span: { dashboard: "lg:col-span-6", display: "lg:col-span-6" } },
   clock: { wall: { pinned: true, detailPriority: 0 }, component: lazy(() => import("./widgets/clock-widget")), span: { dashboard: "lg:col-span-7", display: "lg:col-span-7" } },
   "prayer-times": { wall: { pinned: true }, component: lazy(() => import("./widgets/prayer-widget")), span: { dashboard: "lg:col-span-5", display: "lg:col-span-5 lg:row-span-2" } },
   "family-calendar": { component: lazy(() => import("./widgets/calendar-widget")), span: { dashboard: "lg:col-span-6", display: "lg:col-span-7 xl:col-span-4" } },
