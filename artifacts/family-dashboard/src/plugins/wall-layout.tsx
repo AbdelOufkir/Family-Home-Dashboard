@@ -7,8 +7,17 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { expandWall, packWall, type WallDensity } from "@/lib/wall-layout";
+import {
+  expandWall,
+  packWall,
+  retainWallPage,
+  type WallDensity,
+  type WallPlacement,
+} from "@/lib/wall-layout";
 import "./wall-layout.css";
+
+const PAGE_DWELL_MS = 60_000;
+const MEASUREMENT_TOLERANCE_PX = 2;
 
 export type WallCard = {
   id: string;
@@ -33,6 +42,7 @@ export function WallLayout({
   const [measurements, setMeasurements] = useState<
     Record<string, Partial<Record<WallDensity, number>>>
   >({});
+  const pendingMeasurements = useRef<typeof measurements>({});
   const [probe, setProbe] = useState<WallDensity | null>("compact");
   const calibrationTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
@@ -66,7 +76,6 @@ export function WallLayout({
   }, []);
   useLayoutEffect(() => {
     setProbe("compact");
-    setPage(0);
   }, [size.width, signature, mode]);
   // Recheck expanded variants even if a compact widget's outer height did not change.
   useEffect(() => {
@@ -90,12 +99,20 @@ export function WallLayout({
           node.getBoundingClientRect().height,
         );
       });
-    setMeasurements((old) => {
-      const next = { ...old };
-      for (const [id, height] of Object.entries(measured))
-        next[id] = { ...next[id], [probe]: height };
-      return next;
-    });
+    // Publish all three densities together, not a provisional layout during each probe.
+    if (probe === "compact") pendingMeasurements.current = {};
+    for (const [id, height] of Object.entries(measured)) {
+      pendingMeasurements.current[id] = {
+        ...pendingMeasurements.current[id],
+        [probe]: height,
+      };
+    }
+    if (probe === "full") {
+      const next = pendingMeasurements.current;
+      setMeasurements((old) =>
+        JSON.stringify(old) === JSON.stringify(next) ? old : next,
+      );
+    }
     setProbe(
       probe === "compact" ? "standard" : probe === "standard" ? "full" : null,
     );
@@ -143,7 +160,11 @@ export function WallLayout({
         const el = entry.target as HTMLElement,
           id = el.dataset.wallContent!;
         const measured = Math.ceil(el.getBoundingClientRect().height);
-        if (measured !== (measurements[id]?.[choice.densities[id]!] ?? 0))
+        if (
+          Math.abs(
+            measured - (measurements[id]?.[choice.densities[id]!] ?? 0),
+          ) > MEASUREMENT_TOLERANCE_PX
+        )
           changed = true;
       }
       if (changed) {
@@ -156,15 +177,54 @@ export function WallLayout({
       .forEach((node) => observer.observe(node));
     return () => observer.disconnect();
   }, [probe, measurements, choice.densities, signature]);
-  const current = page % pages.length;
+  // A routine or newly promoted first card (e.g. a flight/homework focus) may
+  // intentionally reset the view. Ordinary data refreshes should not.
+  const focusKey = `${mode}:${cards[0]?.id ?? ""}`;
+  const previousView = useRef<{
+    pages: WallPlacement[][];
+    index: number;
+    focusKey: string;
+  } | null>(null);
+  const previous = previousView.current;
+  const current =
+    previous && previous.focusKey !== focusKey
+      ? 0
+      : previous && previous.pages !== pages
+        ? retainWallPage(
+            previous.pages[previous.index] ?? [],
+            pages,
+            page,
+            new Set(cards.filter((c) => c.pinned).map((c) => c.id)),
+          )
+        : page % pages.length;
+  const visible = pages[current]!;
+  const visibleKey = visible
+    .map((p) => p.id)
+    .sort()
+    .join(",");
+  const lastPlacements = useRef(new Map<string, WallPlacement>());
+  const lastVisible = useRef(new Set<string>());
+  useLayoutEffect(() => {
+    if (probe) return;
+    previousView.current = { pages, index: current, focusKey };
+    if (page !== current) setPage(current);
+    for (const p of visible) lastPlacements.current.set(p.id, p);
+    lastVisible.current = new Set(visible.map((p) => p.id));
+    for (const id of lastPlacements.current.keys()) {
+      if (!cards.some((card) => card.id === id))
+        lastPlacements.current.delete(id);
+    }
+  }, [probe, pages, current, focusKey, page, signature]);
+
   useEffect(() => {
     if (paused || interacting || pages.length < 2) return;
-    const timer = setInterval(
-      () => setPage((p) => (p + 1) % pages.length),
-      30000,
+    // Give each view a full reading window, including after a manual advance.
+    const timer = setTimeout(
+      () => setPage((current + 1) % pages.length),
+      PAGE_DWELL_MS,
     );
-    return () => clearInterval(timer);
-  }, [paused, interacting, pages.length]);
+    return () => clearTimeout(timer);
+  }, [paused, interacting, pages.length, current, visibleKey]);
   // A single exceptionally long card retains its full text; reveal it in readable steps.
   useEffect(() => {
     const timer = setInterval(() => {
@@ -174,14 +234,20 @@ export function WallLayout({
         .forEach((el) => {
           if (el.scrollHeight <= el.clientHeight + 2) return;
           const bottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 2;
-          el.scrollTop = bottom
-            ? 0
-            : el.scrollTop + Math.max(80, el.clientHeight * 0.65);
+          el.scrollTo({
+            top: bottom
+              ? 0
+              : el.scrollTop + Math.max(80, el.clientHeight * 0.65),
+            behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+              .matches
+              ? "auto"
+              : "smooth",
+          });
         });
     }, 8000);
     return () => clearInterval(timer);
   }, [paused, interacting]);
-  const placement = new Map(pages[current]!.map((p) => [p.id, p]));
+  const placement = new Map(visible.map((p) => [p.id, p]));
   return (
     <div className="wall-layout" data-calibrating={probe !== null}>
       <div
@@ -196,6 +262,9 @@ export function WallLayout({
       >
         {cards.map((card) => {
           const p = placement.get(card.id);
+          const last = lastPlacements.current.get(card.id);
+          // Keep departing cards in their old position while they fade out.
+          const geometry = p ?? last;
           const cardDensity = probe ?? choice.densities[card.id] ?? "compact";
           const wide = card.wide;
           const width =
@@ -207,14 +276,13 @@ export function WallLayout({
               data-density={cardDensity}
               data-testid={`plugin-${card.id}`}
               data-wall-visible={!!p}
+              data-wall-retained={!!p && lastVisible.current.has(card.id)}
               aria-hidden={!p}
               inert={!p}
               style={{
                 width: p?.width ?? width,
-                height: p?.height ?? undefined,
-                left: p?.x ?? 0,
-                top: p?.y ?? 0,
-                visibility: p ? "visible" : "hidden",
+                height: geometry?.height ?? undefined,
+                transform: `translate3d(${geometry?.x ?? 0}px, ${geometry?.y ?? 0}px, 0)`,
               }}
             >
               <div data-wall-content={card.id}>{card.render(cardDensity)}</div>
@@ -249,7 +317,7 @@ export function WallLayout({
           {paused ? "Resume" : "Pause"}
         </button>
         {pages.length > 1 && (
-          <button onClick={() => setPage((p) => (p + 1) % pages.length)}>
+          <button onClick={() => setPage((current + 1) % pages.length)}>
             Next view →
           </button>
         )}

@@ -1,6 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { expandWall, packWall, type WallItem } from "./wall-layout.ts";
+import {
+  expandWall,
+  packWall,
+  retainWallPage,
+  type WallItem,
+  type WallPlacement,
+} from "./wall-layout.ts";
 
 test("cards use the gap beneath the shorter column", () => {
   const pages = packWall(
@@ -157,4 +163,40 @@ test("all upgrades preserve compact page count and never add clipped pixels", ()
           );
       }
   }
+});
+
+const placements = (...ids: string[]): WallPlacement[] =>
+  ids.map((id) => ({ id, x: 0, y: 0, width: 100, height: 100 }));
+
+test("repacking follows the cards being read rather than the old page index", () => {
+  const previous = placements("clock", "prayer-times", "quran", "weather");
+  const next = [
+    placements("clock", "prayer-times", "calendar"),
+    placements("clock", "prayer-times", "quran", "weather"),
+    placements("clock", "prayer-times", "news"),
+  ];
+  assert.equal(
+    retainWallPage(previous, next, 0, new Set(["clock", "prayer-times"])),
+    1,
+  );
+});
+
+test("repeated essential cards do not bias active page retention", () => {
+  const previous = placements("clock", "prayer-times", "quran");
+  const next = [
+    placements("clock", "prayer-times", "calendar"),
+    placements("quran"),
+  ];
+  assert.equal(
+    retainWallPage(previous, next, 0, new Set(["clock", "prayer-times"])),
+    1,
+  );
+});
+
+test("page retention breaks ties with the current index and clamps removed pages", () => {
+  const previous = placements("a", "b");
+  const next = [placements("a"), placements("b")];
+  assert.equal(retainWallPage(previous, next, 1, new Set()), 1);
+  assert.equal(retainWallPage(previous, next, 5, new Set()), 1);
+  assert.equal(retainWallPage(previous, [[]], 5, new Set()), 0);
 });
