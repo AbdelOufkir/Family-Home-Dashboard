@@ -1,3 +1,11 @@
+/* Bundle the exact font instead of depending on Raspberry Pi system fonts. */
+@font-face {
+  font-family: "Sakina Quran Naskh";
+  src: url("../../assets/fonts/NotoNaskhArabic-Regular.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+}
 .qj-panel{padding:1.4rem;display:grid;gap:1.25rem;border-top:4px solid hsl(var(--primary));}
 .qj-header,.qj-card-top,.qj-progress-head,.qj-milestones,.qj-rotation{display:flex;align-items:center;gap:.8rem;justify-content:space-between}
 .qj-header>svg{color:hsl(var(--primary));flex-shrink:0}
@@ -16,7 +24,29 @@
 .qj-done{background:hsl(var(--primary));color:hsl(var(--primary-foreground))}.qj-next{outline:2px solid hsl(var(--primary));outline-offset:-2px;color:hsl(var(--foreground))}
 .qj-ayah{text-align:center;padding:1.25rem;border:1px solid hsl(var(--primary)/.25);border-radius:1rem;background:hsl(var(--primary)/.05);display:grid;gap:.8rem}
 .qj-kicker{font-size:.8rem;letter-spacing:.09em;text-transform:uppercase;color:hsl(var(--muted-foreground));font-weight:600}
-.qj-arabic{font-family:"Noto Naskh Arabic","Amiri",serif;font-size:clamp(1.8rem,4vw,3.2rem);line-height:1.9;overflow-wrap:anywhere}
+.qj-arabic {
+  font-family: "Sakina Quran Naskh", "Noto Naskh Arabic", "Amiri", serif;
+  font-size: clamp(1.8rem,4vw,3.2rem);
+  font-weight: 400;
+  font-style: normal;
+  line-height: 1.9;
+  /* Do not inherit Latin stylistic alternates or emergency character wrapping. */
+  font-feature-settings: normal;
+  font-variant-ligatures: normal;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-transform: none;
+  text-align: center;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: normal;
+  hyphens: none;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.qj-ayah { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+
 .qj-button{background:hsl(var(--primary));color:hsl(var(--primary-foreground));font-weight:600;border-radius:.75rem;padding:.7rem 1rem}.qj-button:disabled{opacity:.5}
 .qj-form{display:flex;align-items:end;flex-wrap:wrap;gap:.7rem}.qj-form label{display:grid;gap:.3rem;font-size:.85rem;flex:1;min-width:9rem}.qj-form select,.qj-form input{background:hsl(var(--background));border:1px solid hsl(var(--border));border-radius:.6rem;padding:.6rem;min-width:0;width:100%}
 .qj-notice{font-weight:600;text-align:center;color:hsl(var(--primary))}
