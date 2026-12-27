@@ -179,3 +179,30 @@ export function expandWall(
   }
   return { densities, pages };
 }
+
+/** Keep the reader on the page containing most of the cards they were reading.
+ * Essentials repeat across pages, so they must not influence the match. */
+export function retainWallPage(
+  previous: WallPlacement[],
+  pages: WallPlacement[][],
+  preferredIndex: number,
+  pinnedIds: ReadonlySet<string>,
+): number {
+  if (!pages.length) return 0;
+  const preferred = Math.min(Math.max(0, preferredIndex), pages.length - 1);
+  const previousIds = new Set(
+    previous.filter((p) => !pinnedIds.has(p.id)).map((p) => p.id),
+  );
+  const overlap = (placements: WallPlacement[]) =>
+    placements.filter((p) => previousIds.has(p.id)).length;
+  let best = preferred;
+  let score = overlap(pages[preferred]!);
+  for (const [index, placements] of pages.entries()) {
+    const next = overlap(placements);
+    if (next > score) {
+      score = next;
+      best = index;
+    }
+  }
+  return best;
+}
