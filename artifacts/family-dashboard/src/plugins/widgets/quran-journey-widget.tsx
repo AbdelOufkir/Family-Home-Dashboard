@@ -3,7 +3,7 @@ import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { BookOpen, Check, Sparkles, Flag, Star } from "lucide-react";
 import { basePath } from "@/lib/base";
 import { useMembersQ, useSettingsQ } from "@/hooks/use-family";
-import { safeTz } from "@/lib/time";
+import { addDays, dayKey, safeTz } from "@/lib/time";
 import { useQuranWallAudio } from "@/lib/quran-wall-audio";
 import type { PluginWidgetProps } from "../types";
 import "./quran-journey.css";
@@ -12,7 +12,7 @@ import { RewardsShop } from "./rewards-shop";
 import { QuranListening, type PracticeVerse } from "./quran-listening";
 import { QuranRevision, type RevisionSchedule } from "./quran-revision";
 
-type Goal = { revision?: RevisionSchedule | null; today: { startAyah:number; endAyah:number } | null; startAyah:number; endAyah:number; assignmentMemorized:number; assignmentComplete:boolean; ayahXp:number; completionXpPerAyah:number; surah: number; total: number; memorized: number; percent: number; dailyTarget: number; nextAyat: number[]; verifiedAyat: number[]; fullSurahVerified: boolean; complete: boolean };
+type Goal = { paused: boolean; revision?: RevisionSchedule | null; today: { startAyah:number; endAyah:number } | null; startAyah:number; endAyah:number; assignmentMemorized:number; assignmentComplete:boolean; ayahXp:number; completionXpPerAyah:number; surah: number; total: number; memorized: number; percent: number; dailyTarget: number; nextAyat: number[]; verifiedAyat: number[]; fullSurahVerified: boolean; complete: boolean };
 type Journey = { memberId: number; name: string; lifetimeXp: number; spendableXp: number; achievements?: AchievementSummary; goals: Goal[] };
 type Chapter = { number: number; englishName: string; name: string; numberOfAyahs: number; reciter: string; ayahs: PracticeVerse[] };
 type Catalog = Omit<Chapter,"ayahs">[];
@@ -59,6 +59,57 @@ function TodayTarget({memberId, goal}: {memberId: number; goal: Goal}) {
   </form>;
 }
 
+function JourneyActions({memberId, goal, timezone}: {memberId: number; goal: Goal; timezone: string}) {
+  const qc = useQueryClient();
+  const [editing, setEditing] = useState(false);
+  const [date, setDate] = useState("");
+  const [start, setStart] = useState("");
+  const [end, setEnd] = useState("");
+  const [imported, setImported] = useState(false);
+  const path = "/members/"+memberId+"/goals/"+goal.surah;
+  const yesterday = addDays(dayKey(new Date(), timezone), -1);
+  const pause = useMutation({
+    mutationFn: () => request(path+"/paused", "PUT", {paused: !goal.paused}),
+    onSuccess: () => qc.invalidateQueries({queryKey:progressKey}),
+  });
+  const backfill = useMutation({
+    mutationFn: () => request<{verifiedCount:number;awardedXp:number}>(path+"/backfill", "POST", {
+      date, range:{startAyah:Number(start),endAyah:Number(end)}, previouslyMemorized:imported,
+    }),
+    onSuccess: async () => {
+      await qc.invalidateQueries({queryKey:progressKey});
+      setEditing(false);
+    },
+  });
+  const open = () => {
+    backfill.reset();
+    setDate(yesterday);
+    const next = goal.nextAyat[0] ?? goal.startAyah;
+    setStart(String(next)); setEnd(String(next)); setImported(false);
+    setEditing(true);
+  };
+  return <div className="qj-actions">
+    <div className="qj-action-row">
+      <button type="button" className="qj-practice-toggle" disabled={pause.isPending||backfill.isPending} onClick={()=>pause.mutate()}>
+        {goal.paused ? "Resume journey" : "Pause journey"}
+      </button>
+      {!editing && <button type="button" className="qj-practice-toggle" disabled={pause.isPending} onClick={open}>Log past progress</button>}
+    </div>
+    {pause.isError && <p role="alert">{pause.error.message}</p>}
+    {editing && <form className="qj-form" onSubmit={e=>{e.preventDefault();backfill.mutate();}}>
+      <label>Practice date<input type="date" required max={yesterday} value={date} onChange={e=>setDate(e.target.value)} disabled={backfill.isPending}/></label>
+      <label>Start ayah<input type="number" inputMode="numeric" required min={1} max={goal.total} value={start} onChange={e=>setStart(e.target.value)} disabled={backfill.isPending}/></label>
+      <label>End ayah<input type="number" inputMode="numeric" required min={Number(start)||1} max={goal.total} value={end} onChange={e=>setEnd(e.target.value)} disabled={backfill.isPending}/></label>
+      <label className="qj-backfill-import"><input type="checkbox" checked={imported} onChange={e=>setImported(e.target.checked)} disabled={backfill.isPending}/>Already memorized (no ayah XP)</label>
+      <p className="qj-subtitle w-full">Confirm the ayat memorized on this date. Today's target stays unchanged; previously verified ayat are skipped.</p>
+      <button className="qj-button" disabled={backfill.isPending||pause.isPending}>Save past progress</button>
+      <button type="button" disabled={backfill.isPending} onClick={()=>setEditing(false)}>Cancel</button>
+      {backfill.isError && <p role="alert">{backfill.error.message}</p>}
+    </form>}
+    {!editing && backfill.isSuccess && <p role="status" className="qj-notice">{backfill.data.verifiedCount ? "MashaAllah! "+backfill.data.verifiedCount+" ayat saved for "+date+" · +"+backfill.data.awardedXp+" XP" : "All selected ayat were already verified."}</p>}
+  </div>;
+}
+
 const AYAH_INTERVAL_MS = 12_000;
 type Positions = Record<string, { start: number; end: number; ayah: number }>;
 type Playback = {
@@ -67,7 +118,7 @@ type Playback = {
   setPositions: Dispatch<SetStateAction<Positions>>;
 };
 
-function JourneyCard({ journey, goal, readOnly, name, focused, playback, practiceOpen, onTogglePractice }: { practiceOpen: boolean; onTogglePractice: () => void; playback?: Playback; focused: boolean; journey: Journey; goal: Goal; readOnly: boolean; name: string }) {
+function JourneyCard({ journey, goal, readOnly, name, focused, playback, practiceOpen, onTogglePractice, timezone }: { timezone: string; practiceOpen: boolean; onTogglePractice: () => void; playback?: Playback; focused: boolean; journey: Journey; goal: Goal; readOnly: boolean; name: string }) {
   const [notice,setNotice] = useState("");
   const [imported,setImported] = useState(false);
   const [hideText,setHideText] = useState(false);
@@ -116,7 +167,7 @@ function JourneyCard({ journey, goal, readOnly, name, focused, playback, practic
       <div className="min-w-0 flex-1"><h3 className="qj-name">{journey.name}</h3><div className="qj-subtitle">{name}</div></div>
       <div className="qj-xp"><Star size={17} aria-hidden="true"/>{journey.lifetimeXp.toLocaleString()} XP</div>
     </div>
-    {!readOnly && <TodayTarget memberId={journey.memberId} goal={goal}/>}
+    {!readOnly && !playback && <><TodayTarget memberId={journey.memberId} goal={goal}/><JourneyActions memberId={journey.memberId} goal={goal} timezone={timezone}/></>}
     <div className="qj-progress-head"><span>Surah · {goal.memorized} of {goal.total} ayat</span><strong>{goal.percent}%</strong></div>
     <div className="qj-track" role="progressbar" aria-label={name+" memorization"} aria-valuenow={goal.memorized} aria-valuemax={goal.total} aria-valuemin={0}><div className="qj-fill" style={{width:(100*goal.memorized/goal.total)+"%"}}/></div>
     <div className="qj-milestones">{milestones.map(m=><span key={m} className={goal.percent>=m?"qj-reached":""}>{goal.percent>=m?<Check size={14}/>:<Flag size={14}/>} {m}%</span>)}</div>
@@ -201,9 +252,11 @@ export default function QuranJourneyWidget({variant,readOnly,plugin,compact,wall
   const [practiceId,setPracticeId]=useState<string | null>(null);
   const [positions,setPositions]=useState<Positions>({});
   const all=(progress.data??[]).flatMap(j=>j.goals.map(g=>({journey:j,goal:g})));
-  const active=all.filter(x=>!x.goal.fullSurahVerified || x.goal.today != null);
+  const available=all.filter(x=>!x.goal.paused);
+  const pausedJourneys=all.filter(x=>x.goal.paused);
+  const active=available.filter(x=>!x.goal.fullSurahVerified || x.goal.today != null);
   const wall = variant === "display";
-  const slides = wall && active.length ? active : all;
+  const slides = wall && active.length ? active : available;
 
   const focus = index % Math.max(1, slides.length);
   const current = slides[focus];
@@ -229,7 +282,7 @@ export default function QuranJourneyWidget({variant,readOnly,plugin,compact,wall
     return () => clearInterval(timer);
   },[wall,auto,tz,scheduleStart,scheduleEnd,!!settings.data]);
   useEffect(()=>{setManual(null);setAudioError(false);},[scheduled]);
-  const audioMode = wall && (manual ?? scheduled);
+  const audioMode = wall && slides.length>0 && (manual ?? scheduled);
   const currentSurah = current?.goal.surah;
   const currentId = current ? current.journey.memberId+":"+current.goal.surah : "";
   const rangeStart = current?.goal.today?.startAyah ?? current?.goal.startAyah ?? 1;
@@ -251,7 +304,7 @@ export default function QuranJourneyWidget({variant,readOnly,plugin,compact,wall
   // Keep each pair in place while the spotlight and rewards rotate.
   const start = focus - focus % 2;
   const cards = wall ? slides.slice(start, start + 2) : slides;
-  if(variant==="display"&&!progress.isLoading&&!progress.isError&&!all.length)return null;
+  if(variant==="display"&&!progress.isLoading&&!progress.isError&&!slides.length)return null;
   return <section className={"panel qj-panel "+(variant==="display"?"qj-wall":"")} data-testid="quran-journey">
     <header className="qj-header"><BookOpen size={32}/><div className="flex-1"><div className="eyebrow">Quran Journey · رحلة القرآن</div><h2 className="font-display text-3xl">One ayah at a time</h2><p className="qj-subtitle">For the sake of Allah, small steps every day.</p></div><div className="qj-family"><strong>{all.filter(x=>x.goal.fullSurahVerified).length}</strong><span>surahs completed together</span></div></header>
     {!readOnly&&progress.isSuccess&&<GoalForm journeys={progress.data??[]} catalog={catalog.data??[]}/>}
@@ -271,8 +324,16 @@ export default function QuranJourneyWidget({variant,readOnly,plugin,compact,wall
       {audioMode && <span role="status">{audioError || audioChapter.isError ? "Audio unavailable · stop or retry" : paused ? "Recitation paused" : busy ? "Waiting for adhan or adhkar" : !audioUrl ? "Loading recitation…" : "Al-Husary · "+listens+"/"+repeats+" listens"}</span>}
       {audioMode && (audioError || audioChapter.isError) && <button type="button" onClick={()=>{setAudioError(false);setPaused(false);void audioChapter.refetch();}}>Retry audio</button>}
     </div>}
-    {progress.isError?<p role="alert">Progress could not be loaded. <button onClick={()=>progress.refetch()}>Retry</button></p>:progress.isLoading?<p>Loading your journey…</p>:!all.length?<p>Assign a surah to begin your Quran journey.</p>:<div className="qj-grid">{cards.map(({journey,goal})=><JourneyCard practiceOpen={practiceId===journey.memberId+":"+goal.surah} onTogglePractice={()=>setPracticeId(previous=>{const id=journey.memberId+":"+goal.surah;return previous===id?null:id;})} playback={wall ? {paused:paused||audioMode,positions,setPositions} : undefined} focused={goal===current?.goal} key={journey.memberId+":"+goal.surah+":"+goal.startAyah+":"+goal.endAyah+":"+goal.today?.startAyah+":"+goal.today?.endAyah} journey={journey} goal={goal} readOnly={readOnly} name={catalog.data?.find(s=>s.number===goal.surah)?.englishName??"Surah "+goal.surah}/>)}</div>}
-    {!compact&&!progress.isError&&<QuranRevision items={all.flatMap(({journey,goal})=>goal.revision?[{
+    {progress.isError?<p role="alert">Progress could not be loaded. <button onClick={()=>progress.refetch()}>Retry</button></p>:progress.isLoading?<p>Loading your journey…</p>:!all.length?<p>Assign a surah to begin your Quran journey.</p>:!slides.length?<p>All journeys are paused.</p>:<div className="qj-grid">{cards.map(({journey,goal})=><JourneyCard timezone={tz} practiceOpen={practiceId===journey.memberId+":"+goal.surah} onTogglePractice={()=>setPracticeId(previous=>{const id=journey.memberId+":"+goal.surah;return previous===id?null:id;})} playback={wall ? {paused:paused||audioMode,positions,setPositions} : undefined} focused={goal===current?.goal} key={journey.memberId+":"+goal.surah+":"+goal.startAyah+":"+goal.endAyah+":"+goal.today?.startAyah+":"+goal.today?.endAyah} journey={journey} goal={goal} readOnly={readOnly} name={catalog.data?.find(s=>s.number===goal.surah)?.englishName??"Surah "+goal.surah}/>)}</div>}
+    {!wall && !readOnly && pausedJourneys.length>0 && <details className="qj-paused-list">
+      <summary>Paused journeys ({pausedJourneys.length})</summary>
+      <p className="qj-subtitle">Hidden from the wall until resumed. Progress and rewards are preserved.</p>
+      {pausedJourneys.map(({journey,goal})=><article className="qj-paused-row" key={journey.memberId+":"+goal.surah}>
+        <div><strong>{journey.name} · {catalog.data?.find(s=>s.number===goal.surah)?.englishName??"Surah "+goal.surah}</strong><p className="qj-subtitle">{goal.memorized} of {goal.total} ayat verified</p></div>
+        <JourneyActions memberId={journey.memberId} goal={goal} timezone={tz}/>
+      </article>)}
+    </details>}
+    {!compact&&!progress.isError&&<QuranRevision items={available.flatMap(({journey,goal})=>goal.revision?[{
       memberId:journey.memberId,memberName:journey.name,surah:goal.surah,surahName:catalog.data?.find(s=>s.number===goal.surah)?.englishName??"Surah "+goal.surah,total:goal.total,revision:goal.revision
     }]:[])} readOnly={readOnly||wall} compact={wall} record={(item,outcome)=>request("/members/"+item.memberId+"/goals/"+item.surah+"/review","POST",{outcome,expectedReviewCount:item.revision.reviewCount})} onSaved={()=>queryClient.invalidateQueries({queryKey:progressKey})}/>}
     {!compact&&wallDetail!=="standard"&&!progress.isError&&<QuranAchievements journeys={variant==="display"?(current?[current.journey]:[]):progress.data??[]} compact={variant==="display"}/>}

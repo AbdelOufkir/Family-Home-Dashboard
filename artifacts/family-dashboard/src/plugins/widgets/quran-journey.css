@@ -120,3 +120,12 @@
 .qjr-timing,.qjr-actions button{display:flex;align-items:center;gap:.35rem;font-size:.85rem}
 .qjr-confirm{display:grid;gap:.55rem;padding:.65rem;background:hsl(var(--muted));border-radius:.65rem;font-size:.85rem}
 .qj-wall .qjr-row strong{font-size:1.1rem}
+
+.qj-actions,.qj-paused-list{display:grid;gap:.65rem}
+.qj-action-row{display:flex;gap:.5rem;flex-wrap:wrap}
+.qj-paused-list{border:1px solid hsl(var(--border));border-radius:1rem;padding:.9rem}
+.qj-paused-list summary{cursor:pointer;font-weight:600}
+.qj-paused-list[open]>p,.qj-paused-row{margin-top:.75rem}
+.qj-paused-row{display:grid;gap:.6rem;border-top:1px solid hsl(var(--border));padding-top:.75rem}
+.qj-form .qj-backfill-import{display:flex;align-items:center;flex-basis:100%;gap:.4rem}
+.qj-form .qj-backfill-import input{width:auto}
