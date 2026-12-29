@@ -2,7 +2,7 @@ import { Router, type IRouter, type Request, type Response, type NextFunction } 
 import { z } from "zod";
 import { db, quranGoals, members } from "@workspace/db";
 import { and, eq } from "drizzle-orm";
-import { setTodayTarget, getQuranProgress, saveQuranGoal, verifyQuranAyah, verifyFullSurah, recordQuranReview, QuranNotFound, QuranConflict } from "../lib/quran-store";
+import { setTodayTarget, setQuranGoalPaused, backfillQuranAyat, getQuranProgress, saveQuranGoal, verifyQuranAyah, verifyFullSurah, recordQuranReview, QuranNotFound, QuranConflict } from "../lib/quran-store";
 import { getQuranCatalog, getQuranChapter } from "../lib/quran-content";
 const router: IRouter = Router();
 const positive = z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER);
@@ -51,6 +51,18 @@ router.put("/members/:memberId/goals/:surah/today", handle(async (req, res) => {
   const { memberId, surah } = goalParams.parse(req.params);
   const { range } = z.object({ range: assignment.nullable() }).strict().parse(req.body);
   res.json(await setTodayTarget(req.householdId, memberId, surah, range));
+}));
+router.put("/members/:memberId/goals/:surah/paused", handle(async (req, res) => {
+  const { memberId, surah } = goalParams.parse(req.params);
+  const { paused } = z.object({ paused: z.boolean() }).strict().parse(req.body);
+  res.json(await setQuranGoalPaused(req.householdId, memberId, surah, paused));
+}));
+router.post("/members/:memberId/goals/:surah/backfill", handle(async (req, res) => {
+  const { memberId, surah } = goalParams.parse(req.params);
+  const { date, range, previouslyMemorized } = z.object({
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), range: assignment, previouslyMemorized: z.boolean().default(false),
+  }).strict().parse(req.body);
+  res.json(await backfillQuranAyat(req.householdId, memberId, surah, date, range, previouslyMemorized));
 }));
 router.post("/members/:memberId/goals/:surah/ayat/:ayah/verify", handle(async (req, res) => {
   const { memberId, surah, ayah } = ayahParams.parse(req.params);

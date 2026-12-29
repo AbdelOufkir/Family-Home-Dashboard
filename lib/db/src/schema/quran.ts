@@ -5,6 +5,7 @@ export const quranGoals = sqliteTable("quran_goals", {
   householdId: text("household_id").notNull(),
   memberId: integer("member_id").notNull().references(() => members.id, { onDelete: "cascade" }),
   surah: integer("surah").notNull(),
+  paused: integer("paused", { mode: "boolean" }).notNull().default(false),
   dailyTarget: integer("daily_target").notNull().default(1),
   ayahXp: integer("ayah_xp").notNull().default(10),
   completionXpPerAyah: integer("completion_xp_per_ayah").notNull().default(5),

@@ -2,6 +2,7 @@ import { db, members, quranGoals, quranAyahProgress, quranSurahProgress, quranRe
 import { and, desc, eq, sql } from "drizzle-orm";
 import { ayahCount, summarizeProgress, summarizeAssignment, type AssignmentRange, verificationAward, completionAward, defaultScoring, type Scoring } from "./quran-progress";
 
+import { fromZonedTime } from "date-fns-tz";
 import { getHousehold, localDay } from "./household";
 import { quranAchievements } from "./quran-achievements";
 import { nextReviewInterval, revisionSchedule, reviewAward, type ReviewOutcome } from "./quran-review";
@@ -47,25 +48,66 @@ export async function setTodayTarget(householdId: string, memberId: number, sura
   return saved;
 }
 
-export async function verifyQuranAyah(householdId: string, memberId: number, surah: number, ayah: number, previouslyMemorized = false) {
-  verificationAward(surah, ayah, []);
+export async function setQuranGoalPaused(householdId: string, memberId: number, surah: number, paused: boolean) {
+  const [goal] = await db.update(quranGoals).set({ paused }).where(scope(householdId, memberId, surah).goal)
+    .returning({ paused: quranGoals.paused });
+  if (!goal) throw new QuranNotFound("Quran goal not found");
+  return goal;
+}
+
+/** Historical progress belongs to the household's calendar day, including DST transitions. */
+export function backfillTimestamp(day: string, timezone: string, now = Date.now()) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day >= localDay(new Date(now), timezone)) throw new RangeError("Choose a past date");
+  const stamp = fromZonedTime(day + "T12:00:00", timezone).getTime();
+  if (!Number.isFinite(stamp) || localDay(new Date(stamp), timezone) !== day) throw new RangeError("Invalid practice date");
+  return stamp;
+}
+
+async function verifyAyat(householdId: string, memberId: number, surah: number, range: AssignmentRange, previouslyMemorized: boolean, date?: string) {
+  summarizeAssignment(surah, [], 1, range);
   const { timezone } = await getHousehold(householdId);
   const where = scope(householdId, memberId, surah);
+  const now = Date.now();
+  const verifiedAt = date === undefined ? now : backfillTimestamp(date, timezone, now);
   return db.transaction(async tx => {
     const [goal] = await tx.select().from(quranGoals).where(where.goal);
     if (!goal) throw new QuranNotFound("Quran goal not found");
-    const target = todayRange(goal, timezone);
-    if (target !== null && (ayah < target.startAyah || ayah > target.endAyah)) throw new QuranConflict("Today's target changed. Refresh the journey.");
-    if (target === null && (ayah < (goal.startAyah ?? 1) || ayah > (goal.endAyah ?? ayahCount(surah)))) {
-      throw new QuranConflict("This ayah is outside the current assignment. Refresh the journey.");
+    // Earlier assignments may differ from today's. Only an explicit historical entry
+    // can bypass the current assignment; surah bounds are always validated.
+    if (date === undefined) {
+      const target = todayRange(goal, timezone, now);
+      const allowed = target ?? { startAyah: goal.startAyah ?? 1, endAyah: goal.endAyah ?? ayahCount(surah) };
+      if (range.startAyah < allowed.startAyah || range.endAyah > allowed.endAyah)
+        throw new QuranConflict(target ? "Today's target changed. Refresh the journey." : "This ayah is outside the current assignment. Refresh the journey.");
     }
-    const now = Date.now();
-    const inserted = await tx.insert(quranAyahProgress).values({ householdId, memberId, surah, ayah, verifiedAt: now }).onConflictDoNothing().returning({ ayah: quranAyahProgress.ayah });
-    if (!inserted.length) return { awardedXp: 0, alreadyVerified: true };
-    const points = previouslyMemorized ? 0 : verificationAward(surah, ayah, [], goal);
-    const award = await tx.insert(xpTransactions).values({ householdId, memberId, eventKey: `quran:ayah:${surah}:${ayah}`, points, createdAt: now }).onConflictDoNothing().returning({ points: xpTransactions.points });
-    return { awardedXp: award[0]?.points ?? 0, alreadyVerified: false };
+    let awardedXp = 0, verifiedCount = 0;
+    // Chunk the inserts to stay within SQLite bind limits and avoid two remote
+    // database round trips per ayah for a longer historical assignment.
+    for (let start = range.startAyah; start <= range.endAyah; start += 100) {
+      const end = Math.min(start + 99, range.endAyah);
+      const values = Array.from({ length: end - start + 1 }, (_, i) => ({
+        householdId, memberId, surah, ayah: start + i, verifiedAt,
+      }));
+      const inserted = await tx.insert(quranAyahProgress).values(values).onConflictDoNothing().returning({ ayah: quranAyahProgress.ayah });
+      if (!inserted.length) continue;
+      verifiedCount += inserted.length;
+      const awards = await tx.insert(xpTransactions).values(inserted.map(({ayah}) => ({
+        householdId, memberId, eventKey: `quran:ayah:${surah}:${ayah}`,
+        points: previouslyMemorized ? 0 : verificationAward(surah, ayah, [], goal), createdAt: verifiedAt,
+      }))).onConflictDoNothing().returning({ points: xpTransactions.points });
+      awardedXp += awards.reduce((sum, award) => sum + award.points, 0);
+    }
+    return { awardedXp, verifiedCount, alreadyVerified: verifiedCount === 0 };
   });
+}
+
+export async function verifyQuranAyah(householdId: string, memberId: number, surah: number, ayah: number, previouslyMemorized = false) {
+  const { awardedXp, alreadyVerified } = await verifyAyat(householdId, memberId, surah, { startAyah: ayah, endAyah: ayah }, previouslyMemorized);
+  return { awardedXp, alreadyVerified };
+}
+
+export async function backfillQuranAyat(householdId: string, memberId: number, surah: number, date: string, range: AssignmentRange, previouslyMemorized = false) {
+  return verifyAyat(householdId, memberId, surah, range, previouslyMemorized, date);
 }
 
 export async function verifyFullSurah(householdId: string, memberId: number, surah: number) {

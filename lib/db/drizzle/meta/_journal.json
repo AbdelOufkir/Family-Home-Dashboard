@@ -78,6 +78,13 @@
       "when": 1798050000000,
       "tag": "0010_display_plans",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1798559000000,
+      "tag": "0011_quran_goal_pause",
+      "breakpoints": true
     }
   ]
 }
