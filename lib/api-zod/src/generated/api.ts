@@ -100,6 +100,8 @@ export const CompleteOnboardingBody = zod.object({
   "asr": zod.enum(['Shafi', 'Hanafi']),
   "showHijri": zod.boolean(),
   "wallRoutines": zod.array(zod.array(zod.string().regex(completeOnboardingBodySettingsWallRoutinesItemItemRegExp)).min(completeOnboardingBodySettingsWallRoutinesItemMin).max(completeOnboardingBodySettingsWallRoutinesItemMax)).min(completeOnboardingBodySettingsWallRoutinesMin).max(completeOnboardingBodySettingsWallRoutinesMax).optional().describe('Weekday and weekend starts for morning, home, after school, wind down and night. Empty strings disable individual modes.'),
+  "speechEngine": zod.enum(['legacy', 'kitten-nano', 'kitten-micro']).optional(),
+  "speechVoice": zod.enum(['bella', 'jasper', 'luna', 'bruno', 'rosie', 'hugo', 'kiki', 'leo']).optional(),
   "wallMode": zod.enum(['dark', 'light', 'system']).optional(),
   "wallWeek": zod.array(zod.enum(['niyyah', 'sabr', 'shukr', 'tawakkul', 'rahmah', 'jumuah', 'tafakkur'])).min(completeOnboardingBodySettingsWallWeekMin).max(completeOnboardingBodySettingsWallWeekMax).optional().describe('Wall designs in Sunday through Saturday order'),
   "demo": zod.boolean()
@@ -826,6 +828,8 @@ export const GetSettingsResponse = zod.object({
   "asr": zod.enum(['Shafi', 'Hanafi']),
   "showHijri": zod.boolean(),
   "wallRoutines": zod.array(zod.array(zod.string().regex(getSettingsResponseWallRoutinesItemItemRegExp)).min(getSettingsResponseWallRoutinesItemMin).max(getSettingsResponseWallRoutinesItemMax)).min(getSettingsResponseWallRoutinesMin).max(getSettingsResponseWallRoutinesMax).optional().describe('Weekday and weekend starts for morning, home, after school, wind down and night. Empty strings disable individual modes.'),
+  "speechEngine": zod.enum(['legacy', 'kitten-nano', 'kitten-micro']).optional(),
+  "speechVoice": zod.enum(['bella', 'jasper', 'luna', 'bruno', 'rosie', 'hugo', 'kiki', 'leo']).optional(),
   "wallMode": zod.enum(['dark', 'light', 'system']).optional(),
   "wallWeek": zod.array(zod.enum(['niyyah', 'sabr', 'shukr', 'tawakkul', 'rahmah', 'jumuah', 'tafakkur'])).min(getSettingsResponseWallWeekMin).max(getSettingsResponseWallWeekMax).optional().describe('Wall designs in Sunday through Saturday order'),
   "demo": zod.boolean()
@@ -864,6 +868,8 @@ export const SaveSettingsBody = zod.object({
   "asr": zod.enum(['Shafi', 'Hanafi']),
   "showHijri": zod.boolean(),
   "wallRoutines": zod.array(zod.array(zod.string().regex(saveSettingsBodyWallRoutinesItemItemRegExp)).min(saveSettingsBodyWallRoutinesItemMin).max(saveSettingsBodyWallRoutinesItemMax)).min(saveSettingsBodyWallRoutinesMin).max(saveSettingsBodyWallRoutinesMax).optional().describe('Weekday and weekend starts for morning, home, after school, wind down and night. Empty strings disable individual modes.'),
+  "speechEngine": zod.enum(['legacy', 'kitten-nano', 'kitten-micro']).optional(),
+  "speechVoice": zod.enum(['bella', 'jasper', 'luna', 'bruno', 'rosie', 'hugo', 'kiki', 'leo']).optional(),
   "wallMode": zod.enum(['dark', 'light', 'system']).optional(),
   "wallWeek": zod.array(zod.enum(['niyyah', 'sabr', 'shukr', 'tawakkul', 'rahmah', 'jumuah', 'tafakkur'])).min(saveSettingsBodyWallWeekMin).max(saveSettingsBodyWallWeekMax).optional().describe('Wall designs in Sunday through Saturday order'),
   "demo": zod.boolean()
@@ -901,6 +907,8 @@ export const SaveSettingsResponse = zod.object({
   "asr": zod.enum(['Shafi', 'Hanafi']),
   "showHijri": zod.boolean(),
   "wallRoutines": zod.array(zod.array(zod.string().regex(saveSettingsResponseWallRoutinesItemItemRegExp)).min(saveSettingsResponseWallRoutinesItemMin).max(saveSettingsResponseWallRoutinesItemMax)).min(saveSettingsResponseWallRoutinesMin).max(saveSettingsResponseWallRoutinesMax).optional().describe('Weekday and weekend starts for morning, home, after school, wind down and night. Empty strings disable individual modes.'),
+  "speechEngine": zod.enum(['legacy', 'kitten-nano', 'kitten-micro']).optional(),
+  "speechVoice": zod.enum(['bella', 'jasper', 'luna', 'bruno', 'rosie', 'hugo', 'kiki', 'leo']).optional(),
   "wallMode": zod.enum(['dark', 'light', 'system']).optional(),
   "wallWeek": zod.array(zod.enum(['niyyah', 'sabr', 'shukr', 'tawakkul', 'rahmah', 'jumuah', 'tafakkur'])).min(saveSettingsResponseWallWeekMin).max(saveSettingsResponseWallWeekMax).optional().describe('Wall designs in Sunday through Saturday order'),
   "demo": zod.boolean()

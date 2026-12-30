@@ -11,6 +11,7 @@ const JUMP = [
   { id: "household", label: "Household" },
   { id: "routines", label: "Daily modes" },
   { id: "themes", label: "Wall themes" },
+  { id: "speech", label: "Speech" },
   { id: "modules", label: "Modules" },
   { id: "connections", label: "Connections" },
 ];

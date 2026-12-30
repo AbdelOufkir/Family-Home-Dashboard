@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Megaphone, Send } from "lucide-react";
 import { basePath } from "@/lib/base";
+import { useSettingsQ } from "@/hooks/use-family";
+import { generateSpeech } from "@/lib/neural-speech";
+import { neuralModel, type SpeechPreferences } from "@/lib/speech-preferences";
 
 type Item = { id: string; message: string; startsAt: number; expiresAt: number; chime: boolean; readAloud: boolean; playCount?: number | "until-expiry" };
 type Snapshot = { now: number; item: Item | null; received: number };
@@ -53,14 +56,21 @@ function ringOnce(id: string) {
   } catch { /* Visual delivery still works if audio or storage is unavailable. */ }
 }
 
-function SpokenAnnouncement({ id, chime, playCount = 1 }: Pick<Item, "id" | "chime" | "playCount">) {
+function SpokenAnnouncement({ id, message, chime, playCount = 1, preferences }: Pick<Item, "id" | "message" | "chime" | "playCount"> & { preferences: SpeechPreferences }) {
   const [retry, setRetry] = useState(false);
   const [player] = useState(() => new Audio());
+  // Freeze settings for the lifetime of this announcement; a settings refresh
+  // must not restart speech or change its voice mid-loop.
+  const [voice] = useState(preferences);
   useEffect(() => {
     let active = true;
     let timer: number;
     let plays = 0;
     let counted = false;
+    let preparing = false;
+    let clipUrl: string | undefined;
+    const controller = new AbortController();
+    const legacyUrl = basePath + "/api/announcement/" + id + "/speech.wav";
     // Preserve the total across automatic display reloads. Older tabs stored only the ID.
     try {
       const saved = sessionStorage.getItem("sakina-spoken");
@@ -81,30 +91,59 @@ function SpokenAnnouncement({ id, chime, playCount = 1 }: Pick<Item, "id" | "chi
       plays += 1;
       try { sessionStorage.setItem("sakina-spoken", id + ":" + plays); } catch { /* storage unavailable */ }
     };
-    const play = () => {
-      if (!active || !canPlay()) return;
-      if (!player.src) player.src = basePath + "/api/announcement/" + id + "/speech.wav";
-      void player.play().catch(failed);
+    const legacy = () => {
+      if (clipUrl) { URL.revokeObjectURL(clipUrl); clipUrl = undefined; }
+      player.src = legacyUrl;
+    };
+    const mediaError = () => {
+      if (!active) return;
+      if (clipUrl && !counted) { legacy(); void player.play().catch(failed); }
+      else failed();
+    };
+    const play = async () => {
+      if (!active || !canPlay() || preparing) return;
+      if (!player.src) {
+        preparing = true;
+        if (neuralModel(voice, message)) {
+          try {
+            const wav = await generateSpeech(message, voice, { signal: controller.signal });
+            if (!active) return;
+            clipUrl = URL.createObjectURL(wav);
+            player.src = clipUrl;
+          } catch { /* A slow, unsupported or failed model must not silence the wall. */ }
+        }
+        preparing = false;
+        if (!active) return;
+        if (!player.src) legacy();
+      }
+      try { await player.play(); }
+      catch (error) {
+        if (!active) return;
+        if (error instanceof DOMException && error.name === "NotAllowedError") failed();
+        else mediaError();
+      }
     };
     const ended = () => {
       counted = false;
       if (active && canPlay()) timer = window.setTimeout(play, 2000);
     };
-    player.addEventListener("error", failed);
+    player.addEventListener("error", mediaError);
     player.addEventListener("playing", started);
     player.addEventListener("ended", ended);
     timer = window.setTimeout(play, chime ? 900 : 0);
     return () => {
       active = false;
+      controller.abort();
       window.clearTimeout(timer);
-      player.removeEventListener("error", failed);
+      player.removeEventListener("error", mediaError);
       player.removeEventListener("playing", started);
       player.removeEventListener("ended", ended);
       player.pause();
       player.removeAttribute("src");
       player.load();
+      if (clipUrl) URL.revokeObjectURL(clipUrl);
     };
-  }, [id, chime, player, playCount]);
+  }, [id, message, chime, player, playCount, voice]);
 
   return retry ? (
     <button type="button" className="pointer-events-auto rounded-full bg-white px-6 py-3 text-lg font-semibold text-slate-900"
@@ -116,6 +155,7 @@ function SpokenAnnouncement({ id, chime, playCount = 1 }: Pick<Item, "id" | "chi
 
 export function AnnouncementOverlay() {
   const { item, pending } = useAnnouncement();
+  const settings = useSettingsQ();
   useEffect(() => {
     if (item?.chime && !pending) ringOnce(item.id);
   }, [item?.id, item?.chime, pending]);
@@ -129,7 +169,7 @@ export function AnnouncementOverlay() {
       <p dir="auto" className="max-w-full font-semibold leading-tight [overflow-wrap:anywhere]" style={{ fontSize: size + "vmin" }}>
         {item.message}
       </p>
-      {item.readAloud && <SpokenAnnouncement key={item.id} id={item.id} chime={item.chime} playCount={item.playCount} />}
+      {item.readAloud && <SpokenAnnouncement key={item.id} id={item.id} message={item.message} chime={item.chime} playCount={item.playCount} preferences={settings.data ?? {}} />}
     </div>
   );
 }

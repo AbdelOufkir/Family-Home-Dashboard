@@ -203,3 +203,11 @@ During its scheduled hours (initially 4–9 PM), open work takes priority over d
 Announcements and scheduled audio continue. On the wall, choose a five-minute
 preview to temporarily replace automatic mode selection, including Homework Focus.
 Select Automatic to resume immediately.
+
+### Natural English speech (experimental)
+
+In Settings → Speech, choose KittenTTS Nano (25 MB model) or Micro (41 MB model) and a voice, preview it, and save. Standard is the default for existing households. English announcements and enabled spoken event reminders then try neural synthesis locally on the wall browser. Arabic announcements retain eSpeak; non-English reminder languages retain browser speech. An unavailable, busy or slow engine falls back after at most 15 seconds. The existing announcement duration, stop and repeat rules still apply; a generated clip is reused during repeats.
+
+The first use needs internet to fetch model weights, phonemizer dictionaries and the matching ONNX WASM runtime from the SDK's upstream hosts. Model assets are cached when the browser supports persistent Cache Storage. Speech text stays on-device and KittenTTS analytics are disabled. Model size is not runtime RAM usage. A single-thread worker is terminated after generation to release memory. The pinned developer-preview browser SDK is served from Sakina; no Python process or new Render service is needed.
+
+To test the actual Pi, send a short 2-minute announcement after saving, try it again after the model assets have cached, and check whether playback is natural. If generation is slow or the dashboard becomes unstable, revert to Standard. The preview runs on the device that opens Settings, not the Pi unless Settings is opened there.

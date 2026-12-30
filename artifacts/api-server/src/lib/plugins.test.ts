@@ -87,12 +87,14 @@ test("schoolwork defaults to 4–9 PM and validates custom wall hours and weekda
 
 test("household wall preferences survive validation and require a complete week", async () => {
   const { GetSettingsResponse, SaveSettingsBody } = await import("@workspace/api-zod");
-  const prefs = { ...defaultSettings, wallMode: "dark", wallWeek: Array(7).fill("shukr") };
+  const prefs = { ...defaultSettings, wallMode: "dark", wallWeek: Array(7).fill("shukr"), speechEngine: "kitten-nano", speechVoice: "jasper" };
   assert.deepEqual(GetSettingsResponse.parse(SaveSettingsBody.parse(prefs)), prefs);
   await runMigrations();
   await db.insert(households).values({ id: "wall-preferences", preferences: SaveSettingsBody.parse(prefs), onboarded: true });
   assert.deepEqual(await getHousehold("wall-preferences"), prefs);
   assert.throws(() => SaveSettingsBody.parse({ ...prefs, wallMode: "other" }));
+  assert.throws(() => SaveSettingsBody.parse({ ...prefs, speechEngine: "unknown" }));
+  assert.throws(() => SaveSettingsBody.parse({ ...prefs, speechVoice: "unknown" }));
   assert.throws(() => SaveSettingsBody.parse({ ...prefs, wallWeek: ["sabr"] }));
   assert.throws(() => SaveSettingsBody.parse({ ...prefs, wallWeek: Array(7).fill("bad") }));
   assert.deepEqual(GetSettingsResponse.parse(defaultSettings), defaultSettings);

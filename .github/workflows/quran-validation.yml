@@ -18,7 +18,7 @@ jobs:
           version: 10
       - run: pnpm install --frozen-lockfile
       - run: pnpm run typecheck
-      - run: node --experimental-strip-types --test artifacts/family-dashboard/src/lib/wall-layout.test.ts
+      - run: node --experimental-strip-types --test artifacts/family-dashboard/src/lib/wall-layout.test.ts artifacts/family-dashboard/src/lib/speech-preferences.test.ts artifacts/family-dashboard/src/lib/speech-queue.test.ts
       - run: pnpm --filter @workspace/api-server test
       - run: pnpm --filter @workspace/family-dashboard build
         env:
