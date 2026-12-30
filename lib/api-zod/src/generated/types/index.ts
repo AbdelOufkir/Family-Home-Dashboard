@@ -64,6 +64,8 @@ export * from './prayerTime';
 export * from './settings';
 export * from './settingsAsr';
 export * from './settingsMethod';
+export * from './settingsSpeechEngine';
+export * from './settingsSpeechVoice';
 export * from './settingsWallMode';
 export * from './settingsWallWeekItem';
 export * from './weather';

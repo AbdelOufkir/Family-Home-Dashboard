@@ -1,8 +1,10 @@
 import { Volume2, VolumeX } from "lucide-react";
 import { speak, unlockAudio, lockAudio, useAudioDevice } from "@/lib/audio";
+import { useSettingsQ } from "@/hooks/use-family";
 import { cn } from "@/lib/utils";
 
 export function AudioDeviceControls({ volume, language, compact }: { volume: number; language: string; compact?: boolean }) {
+  const { data: preferences } = useSettingsQ();
   const { supported, unlocked } = useAudioDevice();
   if (!supported)
     return (
@@ -18,7 +20,7 @@ export function AudioDeviceControls({ volume, language, compact }: { volume: num
       </span>
       {unlocked ? (
         <>
-          <button type="button" onClick={() => speak("This is a Sakina test reminder.", { volume, lang: language })} className="rounded-full border border-border px-3 py-1 text-xs font-semibold hover:bg-muted" data-testid="button-test-sound">
+          <button type="button" onClick={() => speak("This is a Sakina test reminder.", { volume, lang: language, preferences })} className="rounded-full border border-border px-3 py-1 text-xs font-semibold hover:bg-muted" data-testid="button-test-sound">
             Test sound
           </button>
           <button type="button" onClick={lockAudio} className="rounded-full px-3 py-1 text-xs font-semibold text-muted-foreground hover:bg-muted" data-testid="button-disable-audio">

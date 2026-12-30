@@ -1,5 +1,5 @@
 import { useAuth } from "@/lib/auth";
-import { useEventsQ, useTz } from "@/hooks/use-family";
+import { useEventsQ, useSettingsQ, useTz } from "@/hooks/use-family";
 import { useAudioDevice } from "@/lib/audio";
 import { useEventReminders } from "@/lib/reminders";
 import { AudioDeviceControls } from "@/components/audio-device";
@@ -8,6 +8,7 @@ import type { PluginWidgetProps } from "../types";
 export default function RemindersWidget({ plugin, activeIds, compact }: PluginWidgetProps) {
   const { userId } = useAuth();
   const tz = useTz();
+  const { data: preferences } = useSettingsQ();
   const calendarOn = activeIds.has("family-calendar");
   const { data: events } = useEventsQ(calendarOn);
   const { unlocked } = useAudioDevice();
@@ -21,6 +22,7 @@ export default function RemindersWidget({ plugin, activeIds, compact }: PluginWi
     volume: plugin.config.volume ?? 0.8,
     language: plugin.config.language || "en-US",
     tz,
+    preferences,
   });
 
   return (

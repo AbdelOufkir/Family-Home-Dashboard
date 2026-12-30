@@ -68,6 +68,29 @@ export const SettingsAsr = {
   Hanafi: 'Hanafi',
 } as const;
 
+export type SettingsSpeechEngine = typeof SettingsSpeechEngine[keyof typeof SettingsSpeechEngine];
+
+
+export const SettingsSpeechEngine = {
+  legacy: 'legacy',
+  'kitten-nano': 'kitten-nano',
+  'kitten-micro': 'kitten-micro',
+} as const;
+
+export type SettingsSpeechVoice = typeof SettingsSpeechVoice[keyof typeof SettingsSpeechVoice];
+
+
+export const SettingsSpeechVoice = {
+  bella: 'bella',
+  jasper: 'jasper',
+  luna: 'luna',
+  bruno: 'bruno',
+  rosie: 'rosie',
+  hugo: 'hugo',
+  kiki: 'kiki',
+  leo: 'leo',
+} as const;
+
 export type SettingsWallMode = typeof SettingsWallMode[keyof typeof SettingsWallMode];
 
 
@@ -124,6 +147,8 @@ export interface Settings {
      * @items.items.pattern ^(([01][0-9]|2[0-3]):[0-5][0-9])?$
      */
   wallRoutines?: string[][];
+  speechEngine?: SettingsSpeechEngine;
+  speechVoice?: SettingsSpeechVoice;
   wallMode?: SettingsWallMode;
   /**
      * Wall designs in Sunday through Saturday order

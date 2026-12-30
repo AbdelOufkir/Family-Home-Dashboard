@@ -7,6 +7,8 @@
  */
 import type { SettingsAsr } from './settingsAsr';
 import type { SettingsMethod } from './settingsMethod';
+import type { SettingsSpeechEngine } from './settingsSpeechEngine';
+import type { SettingsSpeechVoice } from './settingsSpeechVoice';
 import type { SettingsWallMode } from './settingsWallMode';
 import type { SettingsWallWeekItem } from './settingsWallWeekItem';
 
@@ -44,6 +46,8 @@ export interface Settings {
      * @items.items.pattern ^(([01][0-9]|2[0-3]):[0-5][0-9])?$
      */
   wallRoutines?: string[][];
+  speechEngine?: SettingsSpeechEngine;
+  speechVoice?: SettingsSpeechVoice;
   wallMode?: SettingsWallMode;
   /**
      * Wall designs in Sunday through Saturday order

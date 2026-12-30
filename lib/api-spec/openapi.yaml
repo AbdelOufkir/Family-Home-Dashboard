@@ -828,6 +828,8 @@ components:
             minItems: 5
             maxItems: 5
             items: { type: string, pattern: '^(([01][0-9]|2[0-3]):[0-5][0-9])?$' }
+        speechEngine: { type: string, enum: [legacy, kitten-nano, kitten-micro] }
+        speechVoice: { type: string, enum: [bella, jasper, luna, bruno, rosie, hugo, kiki, leo] }
         wallMode: { type: string, enum: [dark, light, system] }
         wallWeek:
           type: array

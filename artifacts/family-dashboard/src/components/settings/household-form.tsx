@@ -1,3 +1,4 @@
+import { SpeechSettings } from "./speech-settings";
 import { WallRoutines } from "./wall-routines";
 import { validRoutines } from "@/lib/wall-routines";
 import { WallAppearance } from "./wall-appearance";
@@ -150,6 +151,7 @@ export function HouseholdFields({ initial, submitLabel, pending, error, onSubmit
       </div>
       {showDemoToggle && <WallRoutines value={s.wallRoutines} onChange={rows => set("wallRoutines", rows)} />}
       {showDemoToggle && <WallAppearance settings={s} onChange={patch => setS(old => ({ ...old, ...patch }))} />}
+      {showDemoToggle && <SpeechSettings settings={s} onChange={patch => setS(old => ({ ...old, ...patch }))} />}
       {error && <p className="text-sm text-destructive" data-testid="text-settings-error">{error}</p>}
       <Button type="submit" disabled={pending} className="w-full sm:w-auto" data-testid="button-save-settings">
         {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : submitLabel}
