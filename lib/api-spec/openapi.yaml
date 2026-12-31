@@ -631,6 +631,9 @@ components:
         azan:
           type: boolean
           description: play the Azan on the wall display when a chosen prayer time arrives
+        azanVisual:
+          type: boolean
+          description: show a full-screen prayer scene while the Azan plays
         azanPrayers:
           type: array
           maxItems: 5

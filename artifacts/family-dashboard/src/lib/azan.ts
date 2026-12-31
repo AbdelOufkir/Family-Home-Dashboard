@@ -13,8 +13,10 @@ interface AzanState {
   blocked: boolean;
   /** The prayer whose Azan is playing, or "Test". */
   playing: string | null;
+  /** Scheduled prayer time, not the possibly late audio start. */
+  scheduledAt: string | null;
 }
-let state: AzanState = { blocked: false, playing: null };
+let state: AzanState = { blocked: false, playing: null, scheduledAt: null };
 const listeners = new Set<() => void>();
 const set = (patch: Partial<AzanState>) => {
   state = { ...state, ...patch };
@@ -25,9 +27,9 @@ let audio: HTMLAudioElement | null = null;
 function element() {
   if (!audio) {
     audio = new Audio(PREFERRED_AZAN_SRC);
-    audio.addEventListener("error", () => set({ playing: null }));
+    audio.addEventListener("error", () => set({ playing: null, scheduledAt: null }));
     audio.preload = "auto";
-    audio.addEventListener("ended", () => set({ playing: null }));
+    audio.addEventListener("ended", () => set({ playing: null, scheduledAt: null }));
   }
   return audio;
 }
@@ -48,7 +50,7 @@ const runScheduled = createAzanRunner();
 let attempt: AbortController | undefined;
 export const azanIsBusy = () => !!attempt || !!state.playing;
 
-export async function playAzan(label: string, volume: number, deadline = Infinity): Promise<boolean> {
+export async function playAzan(label: string, volume: number, deadline = Infinity, scheduledAt: string | null = null): Promise<boolean> {
   startHandlers.forEach((h) => h());
   attempt?.abort();
   const current = new AbortController();
@@ -60,7 +62,7 @@ export async function playAzan(label: string, volume: number, deadline = Infinit
   if (current.signal.aborted) return false;
   attempt = undefined;
   const started = result === "started";
-  set({ playing: started ? label : null, blocked: result === "blocked" });
+  set({ playing: started ? label : null, scheduledAt: started ? scheduledAt : null, blocked: result === "blocked" });
   return started;
 }
 
@@ -71,7 +73,7 @@ export function stopAzan() {
     audio.pause();
     audio.currentTime = 0;
   }
-  set({ playing: null });
+  set({ playing: null, scheduledAt: null });
 }
 
 /** A tap on the page lets this tab play sound from then on; the Pi kiosk never needs it. */
@@ -142,7 +144,7 @@ export function useAzan({ active, prayers, enabled, volume }: { active: boolean;
       // While sound is blocked, wait: a tap inside the grace window still gets this prayer's Azan.
       if (!due || state.blocked || attempt) return;
       const deadline = Date.parse(due.time) + AZAN_GRACE_MS;
-      void runScheduled(due.time, () => playAzan(due.name, volume, deadline), writeLast);
+      void runScheduled(due.time, () => playAzan(due.name, volume, deadline, due.time), writeLast);
     };
     tick();
     const id = setInterval(tick, 1000);

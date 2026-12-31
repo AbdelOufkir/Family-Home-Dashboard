@@ -5,19 +5,21 @@ import { defaultSettings, getHousehold } from "./household";
 import { adhkarConfig, listHouseholdPlugins, pluginDefinitions, prayerConfig, validatePluginUpdate } from "./plugins";
 
 test("prayer settings saved before the Azan existed load with the Azan on for all five", () => {
-  assert.deepEqual(prayerConfig.parse({}), { azan: true, azanPrayers: ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"], volume: 0.8 });
+  assert.deepEqual(prayerConfig.parse({}), { azan: true, azanVisual: true, azanPrayers: ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"], volume: 0.8 });
 });
 
 test("chosen prayers keep the day's order and unknown names or extra fields are refused", () => {
-  assert.deepEqual(prayerConfig.parse({ azan: true, azanPrayers: ["Isha", "Dhuhr"], volume: 0.5 }).azanPrayers, ["Dhuhr", "Isha"]);
+  assert.deepEqual(prayerConfig.parse({ azan: true, azanVisual: true, azanPrayers: ["Isha", "Dhuhr"], volume: 0.5 }).azanPrayers, ["Dhuhr", "Isha"]);
   assert.throws(() => prayerConfig.parse({ azanPrayers: ["Sunrise"] }));
   assert.throws(() => prayerConfig.parse({ volume: 2 }));
   assert.throws(() => prayerConfig.parse({ items: [] }));
+  assert.equal(prayerConfig.parse({ azanVisual: false }).azanVisual, false);
+  assert.throws(() => prayerConfig.parse({ azanVisual: "false" }));
 });
 
 test("adhkar links saved in the prayer settings for a while no longer break them", () => {
   assert.deepEqual(prayerConfig.parse({ azan: true, azanPrayers: ["Asr"], volume: 0.7, morningAdhkarUrl: "https://example.org/m.mp3", eveningAdhkarSeconds: 600, adhkarVolume: 0.5 }),
-    { azan: true, azanPrayers: ["Asr"], volume: 0.7 });
+    { azan: true, azanVisual: true, azanPrayers: ["Asr"], volume: 0.7 });
 });
 
 test("adhkar texts saved before audio existed load with audio off; links must be https", () => {
@@ -51,7 +53,7 @@ test("links saved under prayer times move to the Adhkar module, which then plays
   assert.equal(adhkar.config.eveningAdhkarSeconds, 900);
   assert.equal(adhkar.config.adhkarVolume, 0.4);
   assert.deepEqual(adhkar.config.items, []);
-  assert.deepEqual(list.find(p => p.id === "prayer-times")!.config, { azan: true, azanPrayers: ["Maghrib"], volume: 0.8 });
+  assert.deepEqual(list.find(p => p.id === "prayer-times")!.config, { azan: true, azanVisual: true, azanPrayers: ["Maghrib"], volume: 0.8 });
 
   // Once the Adhkar module is saved (here: link cleared, switched off), its own settings win.
   await db.insert(householdPlugins).values({ householdId, pluginId: "adhkar", enabled: false, configVersion: 1, position: 5,

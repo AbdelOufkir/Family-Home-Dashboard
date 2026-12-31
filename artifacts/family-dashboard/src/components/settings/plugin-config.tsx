@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { AudioDeviceControls } from "@/components/audio-device";
 import { F } from "./household-form";
+import { AzanScene } from "@/components/azan-scene";
 import { playAzan, stopAzan, useAzanState } from "@/lib/azan";
 import { AdhkarMedia } from "@/components/adhkar-media";
 import { parseMediaUrl } from "@/lib/adhkar-schedule";
@@ -397,10 +398,13 @@ function AdhkarLink({ label, when, url, setUrl, seconds, setSeconds, volume, tes
 
 function PrayerEditor({ plugin, pending, onSave }: { plugin: DashboardPlugin; pending: boolean; onSave: Save }) {
   const [azan, setAzan] = useState(plugin.config.azan ?? true);
+  const [visual, setVisual] = useState(plugin.config.azanVisual ?? true);
+  const [previewPrayer, setPreviewPrayer] = useState<PrayerName>("Fajr");
+  const [showPreview, setShowPreview] = useState(false);
   const [chosen, setChosen] = useState<PrayerName[]>(plugin.config.azanPrayers ?? [...PRAYERS]);
   const [volume, setVolume] = useState(plugin.config.volume ?? 0.8);
   const { playing } = useAzanState();
-  const save = () => onSave({ azan, azanPrayers: PRAYERS.filter((n) => chosen.includes(n)), volume });
+  const save = () => onSave({ azan, azanVisual: visual, azanPrayers: PRAYERS.filter((n) => chosen.includes(n)), volume });
   const toggle = (name: PrayerName) => setChosen((c) => (c.includes(name) ? c.filter((n) => n !== name) : [...c, name]));
   return (
     <div className="space-y-4">
@@ -420,10 +424,22 @@ function PrayerEditor({ plugin, pending, onSave }: { plugin: DashboardPlugin; pe
             </label>
           ))}
         </div>
+        <label className="flex items-center gap-2 text-sm font-semibold">
+          <input type="checkbox" checked={visual} onChange={e => setVisual(e.target.checked)} className="h-4 w-4 accent-[hsl(var(--primary))]" data-testid="check-azan-visual" />
+          Show full-screen prayer animations
+        </label>
+        <p className="text-xs text-muted-foreground">A different animated sky for each prayer, displayed only while the Azan plays on the wall.</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <select aria-label="Prayer scene to preview" value={previewPrayer} onChange={e => setPreviewPrayer(e.target.value as PrayerName)} className={SELECT}>
+            {PRAYERS.map(name => <option key={name}>{name}</option>)}
+          </select>
+          <Button type="button" variant="outline" onClick={() => setShowPreview(true)}>Preview animation</Button>
+        </div>
         <F label={`Volume ${Math.round(volume * 100)}%`}>
           <input type="range" min={0} max={1} step={0.05} value={volume} onChange={(e) => setVolume(Number(e.target.value))} className="mt-3 w-full max-w-sm accent-[hsl(var(--primary))]" data-testid="input-azan-volume" />
         </F>
       </div>
+      {showPreview && <AzanScene prayer={previewPrayer} preview onClose={() => setShowPreview(false)} />}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button type="button" onClick={() => (playing ? stopAzan() : void playAzan("Test", volume))} className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-xs font-semibold hover:bg-muted" data-testid="button-test-azan">
           {playing ? <Square className="h-3 w-3 fill-current" /> : <Play className="h-3 w-3 fill-current" />}
