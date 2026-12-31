@@ -1,0 +1,77 @@
+/* A few slow transform/opacity animations; no video decoding or network traffic. */
+.azan-scene {
+  position: fixed; inset: 0; z-index: 90; isolation: isolate; overflow: hidden;
+  display: grid; place-items: center; color: #fff; background: #10192b;
+  text-align: center; cursor: default; animation: azan-enter .6s ease-out both;
+  --sky: linear-gradient(#111b42 0%, #435980 47%, #ec9d78 78%, #f4cc98 100%);
+  --glow: #ffd9b1; --orb: #ffda91; --orb-x: 72%; --orb-y: 82%;
+  --far: #3d4c62; --near: #152a3d; --stars: .7; --clouds: .25;
+}
+.azan-scene[data-prayer="dhuhr"] {
+  --sky: linear-gradient(#286a9b, #6db1d4 60%, #c9dfd7); --glow: #fff2b0;
+  --orb: #fff9d4; --orb-x: 76%; --orb-y: 16%; --far: #608c93; --near: #31545a;
+  --stars: 0; --clouds: .65;
+}
+.azan-scene[data-prayer="asr"] {
+  --sky: linear-gradient(#416f9d, #a6bac5 48%, #e8be83 100%); --glow: #ffcf86;
+  --orb: #ffdf9a; --orb-x: 76%; --orb-y: 43%; --far: #8b7975; --near: #4c514d;
+  --stars: 0; --clouds: .45;
+}
+.azan-scene[data-prayer="maghrib"] {
+  --sky: linear-gradient(#25274d, #90536d 46%, #e57557 72%, #f6b56d); --glow: #ff9a5e;
+  --orb: #ffb36b; --orb-x: 75%; --orb-y: 84%; --far: #69485c; --near: #302637;
+  --stars: .2; --clouds: .35;
+}
+.azan-scene[data-prayer="isha"] {
+  --sky: linear-gradient(#060d22, #14294a 60%, #38445e); --glow: #a5c9e9;
+  --orb: #e2ebf9; --orb-x: 76%; --orb-y: 22%; --far: #293b5a; --near: #101b30;
+  --stars: .95; --clouds: .1;
+}
+.azan-scene__sky, .azan-scene__shade { position: absolute; inset: 0; pointer-events: none; }
+.azan-scene__sky { z-index: -1; background: var(--sky); overflow: hidden; }
+.azan-scene__glow {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at var(--orb-x) var(--orb-y), var(--glow), transparent 53%);
+  opacity: .36; animation: azan-glow 45s ease-in-out infinite alternate;
+}
+.azan-scene__stars {
+  position: absolute; inset: 0; opacity: var(--stars);
+  background-image: radial-gradient(circle at 11% 12%, white 1px, transparent 2px), radial-gradient(circle at 61% 21%, white 1px, transparent 2px), radial-gradient(circle at 35% 45%, white 1px, transparent 2px), radial-gradient(circle at 84% 38%, white 1px, transparent 2px);
+  background-size: 227px 197px, 307px 239px, 443px 313px, 367px 271px;
+}
+.azan-scene[data-prayer="fajr"] .azan-scene__glow { animation: azan-dawn 100s ease-out both; }
+.azan-scene[data-prayer="maghrib"] .azan-scene__glow { animation: azan-twilight 100s ease-out both; }
+.azan-scene[data-prayer="fajr"] .azan-scene__stars { animation: azan-fading-stars 100s linear both; }
+.azan-scene__orb {
+  position: absolute; left: var(--orb-x); top: var(--orb-y); width: clamp(56px, 12vmin, 150px); aspect-ratio: 1;
+  border-radius: 50%; background: var(--orb); box-shadow: 0 0 5vmin var(--glow);
+  transform: translate(-50%, -50%); opacity: .95;
+}
+.azan-scene[data-prayer="fajr"] .azan-scene__orb,
+.azan-scene[data-prayer="maghrib"] .azan-scene__orb { display: none; } /* Dawn is before sunrise; Maghrib starts after sunset. */
+.azan-scene[data-prayer="asr"] .azan-scene__orb { animation: azan-afternoon 110s linear both; }
+.azan-scene__clouds {
+  position: absolute; inset: 9% -15% 28%; opacity: var(--clouds);
+  background: radial-gradient(ellipse 16% 6% at 20% 28%, #fff9e7 20%, transparent 100%), radial-gradient(ellipse 20% 7% at 70% 54%, #fff9e7 8%, transparent 100%), radial-gradient(ellipse 12% 5% at 43% 10%, #fff9e7 10%, transparent 100%);
+  animation: azan-drift 100s ease-in-out infinite alternate;
+}
+.azan-scene__ridge { position: absolute; inset: auto -3% 0; }
+.azan-scene__ridge--far { height: 38%; background: var(--far); clip-path: polygon(0 42%, 7% 31%, 18% 56%, 28% 21%, 37% 45%, 48% 17%, 57% 40%, 65% 26%, 75% 46%, 88% 13%, 100% 39%, 100% 100%, 0 100%); }
+.azan-scene__ridge--near { height: 23%; background: var(--near); clip-path: polygon(0 45%, 13% 17%, 25% 38%, 35% 20%, 45% 52%, 55% 34%, 63% 57%, 74% 36%, 85% 50%, 100% 14%, 100% 100%, 0 100%); }
+.azan-scene__shade { background: radial-gradient(ellipse at center, #09162688, #07111d22 60%, #07111d44); }
+.azan-scene__text { max-width: 92vw; padding: 3vmin; text-shadow: 0 2px 16px #051021d9; }
+.azan-scene__kicker { font-size: clamp(16px, 2.6vmin, 34px); font-weight: 500; }
+.azan-scene__arabic { margin-block: 2vmin; font-size: clamp(58px, 15vmin, 180px); line-height: 1.35; font-family: "Noto Naskh Arabic", "Amiri", serif; }
+.azan-scene__name { font-size: clamp(28px, 5.5vmin, 72px); font-weight: 600; line-height: 1.2; }
+.azan-scene__name span { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.azan-scene__subtitle { margin-top: 1.5vmin; font-size: clamp(16px, 2.8vmin, 36px); }
+.azan-scene__close { position: absolute; right: max(18px, 3vmin); bottom: max(18px, 3vmin); display: flex; gap: 8px; align-items: center; padding: 10px 16px; border: 1px solid #ffffff70; border-radius: 999px; background: #101b30bc; font-size: 15px; color: white; }
+.azan-scene__close:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+@keyframes azan-enter { from { opacity: 0; } to { opacity: 1; } }
+@keyframes azan-glow { from { opacity: .24; } to { opacity: .57; } }
+@keyframes azan-dawn { from { opacity: .12; } to { opacity: .65; } }
+@keyframes azan-twilight { from { opacity: .64; } to { opacity: .14; } }
+@keyframes azan-drift { from { transform: translateX(-3%); } to { transform: translateX(7%); } }
+@keyframes azan-fading-stars { from { opacity: .7; } to { opacity: .04; } }
+@keyframes azan-afternoon { from { transform: translate(-50%, -50%); } to { transform: translate(-15%, 25%); } }
+@media (prefers-reduced-motion: reduce) { .azan-scene, .azan-scene * { animation: none !important; } }

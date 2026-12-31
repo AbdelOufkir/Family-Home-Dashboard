@@ -80,6 +80,8 @@ export interface PluginConfig {
   focusDays?: number[];
   /** play the Azan on the wall display when a chosen prayer time arrives */
   azan?: boolean;
+  /** show a full-screen prayer scene while the Azan plays */
+  azanVisual?: boolean;
   /** @maxItems 5 */
   azanPrayers?: PluginConfigAzanPrayersItem[];
   /**

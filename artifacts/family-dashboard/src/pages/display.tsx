@@ -4,6 +4,7 @@ import { WallDay, useWallStyle } from "@/components/daily-theme";
 import { safeTz } from "@/lib/time";
 import { dailyTheme } from "@/lib/daily-theme";
 import { useNow, useSettingsQ } from "@/hooks/use-family";
+import { AzanWallOverlay } from "@/components/azan-scene";
 import { AnnouncementOverlay } from "@/components/announcement";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { Link } from "wouter";
@@ -125,6 +126,7 @@ function WallDisplay({ saved, setMode }: { saved: WallTheme; setMode: (mode?: Ro
         </Link>
       </div>
       <AnnouncementOverlay />
+      <AzanWallOverlay />
       {mode === "night" && <NightDisplay />}
       <PluginHost variant="display" readOnly />
     </div>

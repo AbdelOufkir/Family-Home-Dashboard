@@ -96,6 +96,7 @@ const withoutLegacyAdhkar = (v: unknown) => {
 };
 export const prayerConfig = z.preprocess(withoutLegacyAdhkar, z.object({
   azan: z.boolean().default(true),
+  azanVisual: z.boolean().default(true),
   azanPrayers: z.array(z.enum(PRAYER_NAMES)).max(5).default([...PRAYER_NAMES])
     .transform(list => PRAYER_NAMES.filter(n => list.includes(n))),
   volume: z.number().min(0).max(1).default(0.8),
@@ -150,7 +151,7 @@ export const pluginDefinitions: readonly Definition[] = [
     id: "prayer-times", name: "Prayer times",
     description: "Calculated daily prayers and a countdown using your household settings. The wall display can play the Azan when each prayer time arrives.",
     category: "faith", version: 1, availability: "available", defaultEnabled: true,
-    defaultConfig: { azan: true, azanPrayers: [...PRAYER_NAMES], volume: 0.8 }, configKind: "prayer",
+    defaultConfig: { azan: true, azanVisual: true, azanPrayers: [...PRAYER_NAMES], volume: 0.8 }, configKind: "prayer",
     capabilities: ["display.prayer", "audio.playback"], dependencies: [],
     validateConfig: v => prayerConfig.parse(v),
   },
