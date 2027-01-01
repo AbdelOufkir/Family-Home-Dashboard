@@ -17,13 +17,13 @@ function DepartureCountdown({ minutes, compact }: { minutes: number; compact?: b
         </p>
         {(remaining.hours > 0 || remaining.minutes > 0) && <span className="text-xs tabular-nums text-muted-foreground">+ {flightWait(remaining.hours * 60 + remaining.minutes)}</span>}
       </div>
-      <div aria-hidden="true" className="mt-1 flex min-w-0 items-center gap-1">
+      <div aria-hidden="true" className={`mt-1.5 flex min-w-0 items-center ${compact ? "gap-1.5" : "gap-2"}`}>
         {Array.from({ length: visibleDays }, (_, index) => (
           <span key={index} data-testid="flight-countdown-day"
-            className={`aspect-square min-w-0 rounded-full bg-primary/75 ${compact ? "flex-[0_1_0.625rem]" : "flex-[0_1_0.875rem]"}`}/>
+            className={`aspect-square min-w-0 rounded-full bg-primary ${compact ? "flex-[0_1_1.375rem]" : "flex-[0_1_1.625rem]"}`}/>
         ))}
         {extraDays > 0 && <span className="shrink-0 text-xs tabular-nums text-muted-foreground">+{extraDays}</span>}
-        <Plane className="ml-1 h-4 w-4 shrink-0 text-primary"/>
+        <Plane className={`ml-1 shrink-0 text-primary ${compact ? "h-5 w-5" : "h-6 w-6"}`}/>
       </div>
     </> : <p className="font-display text-xl">Departs in {flightWait(minutes)}</p>}
   </div>;
