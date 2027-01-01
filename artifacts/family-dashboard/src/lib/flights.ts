@@ -14,8 +14,11 @@ export function selectedFlight(flights: FlightLeg[], now: Date) {
   // Keep the just-finished leg visible for two hours before switching to the next.
   return sorted.find(f => now.getTime() < Date.parse(f.arriveAt) + 2 * 3600000);
 }
+export function flightCountdownParts(minutes: number) {
+  return { days: Math.floor(minutes / 1440), hours: Math.floor(minutes % 1440 / 60), minutes: minutes % 60 };
+}
 export function flightWait(minutes: number) {
-  const days = Math.floor(minutes / 1440), hours = Math.floor(minutes % 1440 / 60), mins = minutes % 60;
+  const { days, hours, minutes: mins } = flightCountdownParts(minutes);
   return days ? `${days}d ${hours}h` : hours ? `${hours}h ${mins}m` : `${mins}m`;
 }
 // Preserve the itinerary's explicit airport-local offset; never use the display device's timezone.
