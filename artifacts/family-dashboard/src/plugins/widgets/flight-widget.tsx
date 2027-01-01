@@ -1,24 +1,41 @@
-import { Plane, ExternalLink } from "lucide-react";
+import { Plane, ExternalLink, Sun } from "lucide-react";
 import { useNow } from "@/hooks/use-family";
 import { airportTime, flightCountdownParts, flightProgress, flightTrackingUrl, flightWait, selectedFlight } from "@/lib/flights";
 import type { PluginWidgetProps } from "../types";
 
+const MAX_VISIBLE_DAYS = 14;
+
 function DepartureCountdown({ minutes, compact }: { minutes: number; compact?: boolean }) {
   const remaining = flightCountdownParts(minutes);
-  const units = [
-    { label: "Days", value: remaining.days },
-    { label: "Hours", value: remaining.hours },
-    { label: "Minutes", value: remaining.minutes },
-  ];
-  return <div role="timer" aria-label="Time until scheduled departure" data-testid="flight-departure-countdown">
-    <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Departs in</p>
-    <div className="grid grid-cols-3 gap-1.5">
-      {units.map(({ label, value }, index) => (
-        <div key={label} className={`flex min-w-0 flex-col justify-end rounded-lg border border-border/60 text-center ${compact ? "px-1 py-1" : "px-1.5 py-2"} ${index === 0 && remaining.days > 0 ? "bg-primary/15 text-primary" : "bg-muted/50"}`}>
-          <div className={`font-display font-semibold leading-none tabular-nums ${compact ? index === 0 ? "text-3xl" : "text-2xl" : index === 0 ? "text-4xl" : "text-3xl"}`}>{String(value).padStart(2, "0")}</div>
-          <div className="mt-1 text-xs font-semibold text-muted-foreground">{label}</div>
+  const visibleDays = Math.min(remaining.days, MAX_VISIBLE_DAYS);
+  const extraDays = remaining.days - visibleDays;
+  return <div role="timer" aria-label="Time until scheduled departure" data-testid="flight-departure-countdown"
+    className={`rounded-xl border border-primary/20 bg-primary/5 ${compact ? "p-2" : "p-3"}`}>
+    <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+      {remaining.days > 0 ? (
+        <p className="flex items-baseline gap-2">
+          <span className={`font-display font-semibold leading-none tabular-nums text-primary ${compact ? "text-3xl" : "text-5xl"}`}>{remaining.days}</span>
+          <span className={`font-semibold ${compact ? "text-base" : "text-xl"}`}>{remaining.days === 1 ? "day" : "days"} to go!</span>
+        </p>
+      ) : <p className={`font-display font-semibold text-primary ${compact ? "text-xl" : "text-2xl"}`}>Almost time to fly!</p>}
+      <span className="text-sm tabular-nums text-muted-foreground">{remaining.days > 0 ? "+ " : ""}{flightWait(remaining.hours * 60 + remaining.minutes)}{remaining.days === 0 ? " left" : ""}</span>
+    </div>
+    <div aria-hidden="true" className="mt-2 flex items-center gap-2">
+      {visibleDays > 0 && <>
+        <div className={`grid grid-cols-7 gap-1 ${compact ? "w-full max-w-56" : "w-full max-w-72"}`}>
+          {Array.from({ length: visibleDays }, (_, index) => (
+            <div key={index} data-testid="flight-countdown-day" className="flex aspect-square min-w-0 items-center justify-center rounded-lg bg-amber-500/20 text-amber-600 dark:text-amber-300">
+              <Sun className="h-3/5 w-3/5" strokeWidth={2.5}/>
+            </div>
+          ))}
         </div>
-      ))}
+        {extraDays > 0 && <span className="shrink-0 text-xs font-semibold text-muted-foreground">+{extraDays}</span>}
+        <span className="h-px min-w-1 flex-1 border-t border-dashed border-primary/40"/>
+      </>}
+      <div className={`flex shrink-0 flex-col items-center gap-0.5 rounded-lg bg-primary px-2 py-1.5 text-primary-foreground ${visibleDays === 0 ? "w-full" : ""}`}>
+        <Plane className={compact ? "h-5 w-5" : "h-7 w-7"}/>
+        <span className="text-xs font-semibold">Flight!</span>
+      </div>
     </div>
   </div>;
 }
