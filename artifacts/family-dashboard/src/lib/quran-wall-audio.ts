@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { azanIsBusy, onAzanStart } from "./azan";
-import { adhkarIsPlaying, onAdhkarStart } from "./adhkar";
+import { adhkarIsPlaying, subscribeAdhkar } from "./adhkar";
+import { azanPriority } from "./playback-priority";
 
-/** One wall audio element at a time. Adhan and adhkar immediately pause it;
- * resume from the same ayah only after the higher priority recording finishes. */
+/** One wall audio element at a time. Keep the current ayah and repeat count
+ * intact across Adhan/adhkar interruptions. */
 export function useQuranWallAudio({ enabled, url, repeats, volume, advance, fail, cycle }: {
   enabled: boolean; url?: string; repeats: number; volume: number;
   advance: () => void; fail: () => void; cycle: number;
@@ -11,31 +11,36 @@ export function useQuranWallAudio({ enabled, url, repeats, volume, advance, fail
   const [busy, setBusy] = useState(false);
   const [listens, setListens] = useState(0);
   useEffect(() => {
-    if (!enabled) { setBusy(false); return; }
-    const tick = () => setBusy(azanIsBusy() || adhkarIsPlaying());
-    tick();
-    const timer = setInterval(tick, 250);
-    return () => clearInterval(timer);
-  }, [enabled]);
-  useEffect(() => {
     setListens(0);
-    if (!enabled || busy || !url || azanIsBusy() || adhkarIsPlaying()) return;
+    if (!enabled || !url) { setBusy(false); return; }
     const audio = new Audio(url);
     audio.volume = Math.max(0, Math.min(1,volume));
-    let cancelled = false, count = 0;
+    let cancelled = false, count = 0, generation = 0;
+    let interrupted = false;
     let startup: ReturnType<typeof setTimeout> | undefined;
-    const clearStartup = () => { if (startup !== undefined) clearTimeout(startup); };
-    const stop = () => { cancelled = true; clearStartup(); audio.pause(); };
-    const priority = () => { stop(); setBusy(true); };
-    const offAzan = onAzanStart(priority);
-    const offAdhkar = onAdhkarStart(priority);
-    const error = () => { if (!cancelled) { stop(); fail(); } };
+    const clearStartup = () => { clearTimeout(startup); };
+    const pause = () => { ++generation; clearStartup(); audio.pause(); };
+    const stop = () => { cancelled = true; pause(); };
+    const error = () => { if (!cancelled && !interrupted) { stop(); fail(); } };
     const play = () => {
-      if (cancelled || azanIsBusy() || adhkarIsPlaying()) return;
+      if (cancelled || interrupted) return;
+      const request = ++generation;
       clearStartup();
       startup = setTimeout(error, 20000);
-      void audio.play().then(clearStartup).catch(error);
+      void audio.play().then(() => {
+        if (request === generation) clearStartup();
+      }).catch(() => { if (request === generation) error(); });
     };
+    const sync = () => {
+      const next = azanPriority.get() || adhkarIsPlaying();
+      setBusy(next);
+      if (next === interrupted) return;
+      interrupted = next;
+      if (next) pause();
+      else play();
+    };
+    const offAzan = azanPriority.subscribe(sync);
+    const offAdhkar = subscribeAdhkar(sync);
     const ended = () => {
       if (cancelled) return;
       count++;
@@ -45,7 +50,8 @@ export function useQuranWallAudio({ enabled, url, repeats, volume, advance, fail
     };
     audio.addEventListener("ended",ended);
     audio.addEventListener("error",error);
-    play();
+    sync();
+    if (!interrupted) play();
     return () => {
       stop();
       offAzan(); offAdhkar();
@@ -54,6 +60,6 @@ export function useQuranWallAudio({ enabled, url, repeats, volume, advance, fail
       audio.removeAttribute("src");
       audio.load();
     };
-  }, [enabled,busy,url,repeats,volume,advance,fail,cycle]);
+  }, [enabled,url,repeats,volume,advance,fail,cycle]);
   return { busy, listens };
 }

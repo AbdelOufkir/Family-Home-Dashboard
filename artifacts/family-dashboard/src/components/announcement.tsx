@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Megaphone, Send } from "lucide-react";
+import { azanPriority } from "@/lib/playback-priority";
 import { basePath } from "@/lib/base";
 import { useSettingsQ } from "@/hooks/use-family";
 import { generateSpeech } from "@/lib/neural-speech";
@@ -52,7 +53,15 @@ function ringOnce(id: string) {
     tone.connect(gain).connect(ctx.destination);
     tone.start();
     tone.stop(ctx.currentTime + 0.85);
-    window.setTimeout(() => { void ctx.close(); }, 1200);
+    // A chime already sounding when Adhan starts must also yield.
+    const unsubscribe = azanPriority.subscribe(() => {
+      if (azanPriority.get()) void ctx.suspend().catch(() => undefined);
+      else void ctx.resume().catch(() => undefined);
+    });
+    const close = () => { unsubscribe(); if (ctx.state !== "closed") void ctx.close().catch(() => undefined); };
+    // Also clean up if the browser never starts the chime.
+    const timeout = window.setTimeout(close, 5 * 60_000);
+    tone.onended = () => { window.clearTimeout(timeout); close(); };
   } catch { /* Visual delivery still works if audio or storage is unavailable. */ }
 }
 
@@ -68,6 +77,8 @@ function SpokenAnnouncement({ id, message, chime, playCount = 1, preferences }: 
     let plays = 0;
     let counted = false;
     let preparing = false;
+    let interrupted = azanPriority.get();
+    let generation = 0;
     let clipUrl: string | undefined;
     const controller = new AbortController();
     const legacyUrl = basePath + "/api/announcement/" + id + "/speech.wav";
@@ -79,11 +90,12 @@ function SpokenAnnouncement({ id, message, chime, playCount = 1, preferences }: 
     } catch { /* The local counter still works without storage. */ }
     const canPlay = () => playCount === "until-expiry" || plays < playCount;
     const failed = () => {
-      if (!active) return;
+      if (!active || interrupted) return;
       window.clearTimeout(timer);
       setRetry(true);
     };
     const started = () => {
+      if (interrupted) { player.pause(); return; }
       setRetry(false);
       // "playing" can also fire when a stalled clip resumes.
       if (counted) return;
@@ -96,12 +108,12 @@ function SpokenAnnouncement({ id, message, chime, playCount = 1, preferences }: 
       player.src = legacyUrl;
     };
     const mediaError = () => {
-      if (!active) return;
+      if (!active || interrupted) return;
       if (clipUrl && !counted) { legacy(); void player.play().catch(failed); }
       else failed();
     };
     const play = async () => {
-      if (!active || !canPlay() || preparing) return;
+      if (!active || interrupted || (!counted && !canPlay()) || preparing) return;
       if (!player.src) {
         preparing = true;
         if (neuralModel(voice, message)) {
@@ -116,24 +128,37 @@ function SpokenAnnouncement({ id, message, chime, playCount = 1, preferences }: 
         if (!active) return;
         if (!player.src) legacy();
       }
+      if (interrupted) return;
+      const request = ++generation;
       try { await player.play(); }
       catch (error) {
-        if (!active) return;
+        if (!active || interrupted || request !== generation) return;
         if (error instanceof DOMException && error.name === "NotAllowedError") failed();
         else mediaError();
       }
     };
     const ended = () => {
       counted = false;
-      if (active && canPlay()) timer = window.setTimeout(play, 2000);
+      if (active && !interrupted && canPlay()) timer = window.setTimeout(play, 2000);
     };
+    const unsubscribe = azanPriority.subscribe(() => {
+      interrupted = azanPriority.get();
+      if (interrupted) {
+        ++generation;
+        window.clearTimeout(timer);
+        player.pause();
+      } else if (counted || canPlay()) {
+        void play();
+      }
+    });
     player.addEventListener("error", mediaError);
     player.addEventListener("playing", started);
     player.addEventListener("ended", ended);
-    timer = window.setTimeout(play, chime ? 900 : 0);
+    if (!interrupted) timer = window.setTimeout(play, chime ? 900 : 0);
     return () => {
       active = false;
       controller.abort();
+      unsubscribe();
       window.clearTimeout(timer);
       player.removeEventListener("error", mediaError);
       player.removeEventListener("playing", started);
@@ -147,7 +172,7 @@ function SpokenAnnouncement({ id, message, chime, playCount = 1, preferences }: 
 
   return retry ? (
     <button type="button" className="pointer-events-auto rounded-full bg-white px-6 py-3 text-lg font-semibold text-slate-900"
-      onClick={() => { player.load(); void player.play().catch(() => setRetry(true)); }}>
+      onClick={() => { if (!azanPriority.get()) { player.load(); void player.play().catch(() => setRetry(true)); } }}>
       Play announcement
     </button>
   ) : null;
@@ -156,9 +181,10 @@ function SpokenAnnouncement({ id, message, chime, playCount = 1, preferences }: 
 export function AnnouncementOverlay() {
   const { item, pending } = useAnnouncement();
   const settings = useSettingsQ();
+  const interrupted = useSyncExternalStore(azanPriority.subscribe, azanPriority.get, () => false);
   useEffect(() => {
-    if (item?.chime && !pending) ringOnce(item.id);
-  }, [item?.id, item?.chime, pending]);
+    if (item?.chime && !pending && !interrupted) ringOnce(item.id);
+  }, [item?.id, item?.chime, pending, interrupted]);
   if (!item || pending) return null;
   const size = item.message.length > 90 ? 5 : item.message.length > 40 ? 7 : 9;
   return (

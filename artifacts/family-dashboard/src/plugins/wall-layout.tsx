@@ -1,3 +1,4 @@
+import { azanPriority } from "@/lib/playback-priority";
 import { useDisplayPlan } from "@/hooks/use-display-plan";
 import {
   useEffect,
@@ -5,6 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import {
@@ -52,6 +54,7 @@ export function WallLayout({
 
   const [page, setPage] = useState(0);
   const [paused, setPaused] = useState(false);
+  const adhanActive = useSyncExternalStore(azanPriority.subscribe, azanPriority.get, () => false);
   const [interacting, setInteracting] = useState(false);
   useEffect(() => {
     if (!interacting) return;
@@ -217,18 +220,18 @@ export function WallLayout({
   }, [probe, pages, current, focusKey, page, signature]);
 
   useEffect(() => {
-    if (paused || interacting || pages.length < 2) return;
+    if (adhanActive || paused || interacting || pages.length < 2) return;
     // Give each view a full reading window, including after a manual advance.
     const timer = setTimeout(
       () => setPage((current + 1) % pages.length),
       PAGE_DWELL_MS,
     );
     return () => clearTimeout(timer);
-  }, [paused, interacting, pages.length, current, visibleKey]);
+  }, [adhanActive, paused, interacting, pages.length, current, visibleKey]);
   // A single exceptionally long card retains its full text; reveal it in readable steps.
   useEffect(() => {
     const timer = setInterval(() => {
-      if (paused || interacting || document.hidden) return;
+      if (adhanActive || paused || interacting || document.hidden) return;
       host.current
         ?.querySelectorAll<HTMLElement>('[data-wall-visible="true"]')
         .forEach((el) => {
@@ -246,7 +249,7 @@ export function WallLayout({
         });
     }, 8000);
     return () => clearInterval(timer);
-  }, [paused, interacting]);
+  }, [adhanActive, paused, interacting]);
   const placement = new Map(visible.map((p) => [p.id, p]));
   return (
     <div className="wall-layout" data-calibrating={probe !== null}>

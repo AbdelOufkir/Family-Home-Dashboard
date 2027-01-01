@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { Moon, Square, Sunrise } from "lucide-react";
 import type { AdhkarPlaying } from "@/lib/adhkar";
 import { AdhkarMedia } from "./adhkar-media";
+import { azanPriority } from "@/lib/playback-priority";
 import { cn } from "@/lib/utils";
 
 /** After this much actual playback (ads not counted), the adhkar take over the screen. */
@@ -43,6 +44,8 @@ export function AdhkarStage({ playing, volume, subtitle, onStop }: {
   const [box, setBox] = useState<Box | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const finishing = useRef(false);
+  const remaining = useRef(EXPAND_AFTER_MS);
+  const playingSince = useRef<number | null>(null);
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
 
@@ -85,6 +88,7 @@ export function AdhkarStage({ playing, volume, subtitle, onStop }: {
   const finish = () => {
     if (finishing.current) return;
     finishing.current = true;
+    playingSince.current = null;
     if (timer.current) clearTimeout(timer.current);
     if (phaseRef.current === "inline" || !slot.current) return onStop();
     setPhase("collapsing");
@@ -92,9 +96,22 @@ export function AdhkarStage({ playing, volume, subtitle, onStop }: {
     timer.current = setTimeout(onStop, ANIM_MS);
   };
 
+  const onPaused = () => {
+    if (playingSince.current === null) return;
+    remaining.current = Math.max(0, remaining.current - (Date.now() - playingSince.current));
+    playingSince.current = null;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+  };
   const onPlaying = () => {
-    if (timer.current || phaseRef.current !== "inline") return;
-    timer.current = setTimeout(() => { timer.current = null; expand(); }, EXPAND_AFTER_MS);
+    if (azanPriority.get() || timer.current || phaseRef.current !== "inline" || finishing.current) return;
+    playingSince.current = Date.now();
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      playingSince.current = null;
+      remaining.current = 0;
+      if (!azanPriority.get()) expand();
+    }, remaining.current);
   };
 
   const big = phase === "expanding" || phase === "expanded";
@@ -146,7 +163,7 @@ export function AdhkarStage({ playing, volume, subtitle, onStop }: {
             data-testid="adhkar-stage"
           >
             {playing.source.kind === "audio" && <AudioVisual title={title} Icon={Icon} big={big} />}
-            <AdhkarMedia source={playing.source} autoplay volume={volume} onPlaying={onPlaying} onEnded={finish} onError={onStop} className="h-full w-full" />
+            <AdhkarMedia source={playing.source} autoplay volume={volume} onPlaying={onPlaying} onPaused={onPaused} onEnded={finish} onError={onStop} className="h-full w-full" />
           </div>
         </>,
         document.body,

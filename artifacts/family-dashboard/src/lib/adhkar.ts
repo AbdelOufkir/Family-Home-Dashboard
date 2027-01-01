@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { adhkarPlans, customAdhkarPlans, dueAdhkar, parseMediaUrl, type AdhkarKind, type MediaSource, type CustomAdhkar } from "./adhkar-schedule";
-import { azanState, checkAutoplay, onAzanStart } from "./azan";
+import { azanState, azanIsBusy, checkAutoplay } from "./azan";
 
 export interface AdhkarPlaying { kind: AdhkarKind; source: MediaSource; title?: string }
 
@@ -25,8 +25,11 @@ export function stopAdhkar() {
   playing = null;
   emit();
 }
-// The Azan always wins: it stops adhkar that are still playing.
-onAzanStart(stopAdhkar);
+// Adhan pauses the mounted player; only an explicit stop or completion clears the session.
+export function subscribeAdhkar(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
 
 export function useAdhkarPlaying() {
   return useSyncExternalStore(
@@ -66,7 +69,7 @@ export function useAdhkar({ active, sunrise, maghrib, settings }: { active: bool
     const tick = () => {
       const azan = azanState();
       // Wait while sound is blocked (a tap inside the grace window still starts it) or the Azan plays.
-      if (playing || azan.blocked || azan.playing) return;
+      if (playing || azan.blocked || azanIsBusy()) return;
       const now = Date.now();
       const customPlans = customAdhkarPlans(custom, now, tz);
       const due = dueAdhkar([...plans, ...customPlans].sort((a,b) => a.startAt - b.startAt), enabled, now, readPlayed());
