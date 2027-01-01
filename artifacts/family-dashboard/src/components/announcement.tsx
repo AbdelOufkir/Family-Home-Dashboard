@@ -1,7 +1,8 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Megaphone, Send } from "lucide-react";
 import { azanPriority } from "@/lib/playback-priority";
+import { scheduleChime } from "@/lib/announcement-chime";
 import { basePath } from "@/lib/base";
 import { useSettingsQ } from "@/hooks/use-family";
 import { generateSpeech } from "@/lib/neural-speech";
@@ -40,29 +41,37 @@ function useAnnouncement() {
 }
 
 function ringOnce(id: string) {
-  try {
-    if (sessionStorage.getItem("sakina-chime") === id) return;
-    sessionStorage.setItem("sakina-chime", id);
-    const ctx = new AudioContext();
-    const tone = ctx.createOscillator();
-    const gain = ctx.createGain();
-    tone.frequency.value = 660;
-    gain.gain.setValueAtTime(0.001, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.12, ctx.currentTime + 0.03);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.8);
-    tone.connect(gain).connect(ctx.destination);
-    tone.start();
-    tone.stop(ctx.currentTime + 0.85);
-    // A chime already sounding when Adhan starts must also yield.
-    const unsubscribe = azanPriority.subscribe(() => {
-      if (azanPriority.get()) void ctx.suspend().catch(() => undefined);
-      else void ctx.resume().catch(() => undefined);
-    });
-    const close = () => { unsubscribe(); if (ctx.state !== "closed") void ctx.close().catch(() => undefined); };
-    // Also clean up if the browser never starts the chime.
-    const timeout = window.setTimeout(close, 5 * 60_000);
-    tone.onended = () => { window.clearTimeout(timeout); close(); };
-  } catch { /* Visual delivery still works if audio or storage is unavailable. */ }
+  return scheduleChime(azanPriority, finished => {
+    let ctx: AudioContext | undefined;
+    try {
+      if (sessionStorage.getItem("sakina-chime") === id) return;
+      sessionStorage.setItem("sakina-chime", id);
+      const context = ctx = new AudioContext();
+      const tone = context.createOscillator();
+      const gain = context.createGain();
+      tone.frequency.value = 660;
+      gain.gain.setValueAtTime(0.001, context.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.12, context.currentTime + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, context.currentTime + 0.8);
+      tone.connect(gain).connect(context.destination);
+      tone.start();
+      tone.stop(context.currentTime + 0.85);
+      const timeout = window.setTimeout(finished, 5 * 60_000);
+      tone.onended = finished;
+      return {
+        pause: () => { void context.suspend().catch(() => undefined); },
+        resume: () => { void context.resume().catch(() => undefined); },
+        close: () => {
+          window.clearTimeout(timeout);
+          tone.onended = null;
+          if (context.state !== "closed") void context.close().catch(() => undefined);
+        },
+      };
+    } catch {
+      if (ctx && ctx.state !== "closed") void ctx.close().catch(() => undefined);
+      // Visual delivery still works if audio or storage is unavailable.
+    }
+  });
 }
 
 function SpokenAnnouncement({ id, message, chime, playCount = 1, preferences }: Pick<Item, "id" | "message" | "chime" | "playCount"> & { preferences: SpeechPreferences }) {
@@ -181,10 +190,16 @@ function SpokenAnnouncement({ id, message, chime, playCount = 1, preferences }: 
 export function AnnouncementOverlay() {
   const { item, pending } = useAnnouncement();
   const settings = useSettingsQ();
-  const interrupted = useSyncExternalStore(azanPriority.subscribe, azanPriority.get, () => false);
-  useEffect(() => {
-    if (item?.chime && !pending && !interrupted) ringOnce(item.id);
-  }, [item?.id, item?.chime, pending, interrupted]);
+  // Cleanup only when the announcement changes or ends, not when Adhan starts.
+  // Layout cleanup runs as the old announcement is removed from the wall.
+  useLayoutEffect(() => {
+    if (!item?.chime || pending) return;
+    let cancel: (() => void) | undefined;
+    // Defer setup one task so React's development effect replay does not
+    // mark an announcement as chimed before the real mount.
+    const timer = window.setTimeout(() => { cancel = ringOnce(item.id); }, 0);
+    return () => { window.clearTimeout(timer); cancel?.(); };
+  }, [item?.id, item?.chime, pending]);
   if (!item || pending) return null;
   const size = item.message.length > 90 ? 5 : item.message.length > 40 ? 7 : 9;
   return (
