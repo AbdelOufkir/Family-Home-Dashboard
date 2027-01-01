@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
+import { azanPriority } from "./playback-priority";
 import { basePath } from "./base";
 import { createAzanRunner, startRecording } from "./azan-player";
 import { AZAN_GRACE_MS, dueAzan, type TimedPrayer } from "./azan-schedule";
@@ -27,9 +28,11 @@ let audio: HTMLAudioElement | null = null;
 function element() {
   if (!audio) {
     audio = new Audio(PREFERRED_AZAN_SRC);
-    audio.addEventListener("error", () => set({ playing: null, scheduledAt: null }));
+    audio.addEventListener("error", () => {
+      if (!attempt) finishAzan(); // A failed primary may still fall back during startup.
+    });
     audio.preload = "auto";
-    audio.addEventListener("ended", () => set({ playing: null, scheduledAt: null }));
+    audio.addEventListener("ended", finishAzan);
   }
   return audio;
 }
@@ -40,7 +43,7 @@ const clamp = (v: number) => Math.min(1, Math.max(0, v));
 export const azanState = () => state;
 
 const startHandlers = new Set<() => void>();
-/** Runs just before an Azan starts, so anything else playing (adhkar) can stop for it. */
+/** Runs just before an Azan starts. Prefer azanPriority for resumable playback. */
 export function onAzanStart(handler: () => void) {
   startHandlers.add(handler);
   return () => { startHandlers.delete(handler); };
@@ -51,6 +54,7 @@ let attempt: AbortController | undefined;
 export const azanIsBusy = () => !!attempt || !!state.playing;
 
 export async function playAzan(label: string, volume: number, deadline = Infinity, scheduledAt: string | null = null): Promise<boolean> {
+  azanPriority.set(true);
   startHandlers.forEach((h) => h());
   attempt?.abort();
   const current = new AbortController();
@@ -63,7 +67,13 @@ export async function playAzan(label: string, volume: number, deadline = Infinit
   attempt = undefined;
   const started = result === "started";
   set({ playing: started ? label : null, scheduledAt: started ? scheduledAt : null, blocked: result === "blocked" });
+  if (!started) azanPriority.set(false);
   return started;
+}
+
+function finishAzan() {
+  set({ playing: null, scheduledAt: null });
+  if (!attempt) azanPriority.set(false);
 }
 
 export function stopAzan() {
@@ -73,7 +83,7 @@ export function stopAzan() {
     audio.pause();
     audio.currentTime = 0;
   }
-  set({ playing: null, scheduledAt: null });
+  finishAzan();
 }
 
 /** A tap on the page lets this tab play sound from then on; the Pi kiosk never needs it. */
