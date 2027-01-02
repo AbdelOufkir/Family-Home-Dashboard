@@ -1,0 +1,17 @@
+[Unit]
+Description=Sakina experimental local voice agent
+StartLimitIntervalSec=60
+StartLimitBurst=3
+
+[Service]
+Type=simple
+EnvironmentFile=%h/.config/sakina-voice/agent.env
+WorkingDirectory=%h/.local/share/sakina-voice
+ExecStart=%h/.local/share/sakina-voice/.venv/bin/python %h/.local/share/sakina-voice/agent.py listen
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+UMask=0077
+
+[Install]
+WantedBy=default.target

@@ -41,6 +41,7 @@ pnpm --filter @workspace/api-server run test      # API tests, on a throwaway da
 ## Documentation
 
 - [docs/DEPLOY.md](docs/DEPLOY.md): deploy to the cloud, show it on the Pi, Google Classroom
+- [tools/voice-agent/README.md](tools/voice-agent/README.md): experimental standalone local voice agent and microphone benchmarks
 - [docs/RASPBERRY-PI.md](docs/RASPBERRY-PI.md): install, service, kiosk, backups, known limits
 - [docs/PLUGIN-DEVELOPMENT.md](docs/PLUGIN-DEVELOPMENT.md): architecture, access rules, how to add a module
 - [docs/GOOGLE-SETUP.md](docs/GOOGLE-SETUP.md) and [docs/CLASSROOM-SETUP.md](docs/CLASSROOM-SETUP.md): Google credentials
