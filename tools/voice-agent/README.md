@@ -1,8 +1,14 @@
-# Sakina Voice Agent (experimental, phase 1)
+# Sakina Voice Agent (experimental)
 
 An independent Python process for the Pi running the cloud-hosted or local
-Sakina display. No Node build, browser permissions, API credentials, or cloud
-speech service is needed. It captures 16 kHz mono PCM through ALSA and uses
+Sakina display. **Recommended deployment: hybrid**, with the Pi running only
+acoustic wake detection and bounded command capture. See [Hybrid setup](#hybrid-setup)
+below. The original offline Vosk path remains an optional benchmark and fallback
+for development.
+
+### Original offline benchmark
+
+The offline benchmark needs no Node build, browser permissions, API credentials, or cloud speech service. It captures 16 kHz mono PCM through ALSA and uses
 Vosk's small English model locally. Audio is processed in memory, not
 recorded to disk or sent to a server. Benchmarks print the transcript locally;
 the service logs event names only, never raw audio or recognized phrases.
@@ -116,10 +122,8 @@ capture. There is no remote listening endpoint.
 
 ## Next integration milestones
 
-- Choose/calibrate an actual acoustic wake-word detector if this baseline
-  is unreliable; introduce noise suppression/effective echo cancellation.
-- Add a device-authenticated, least-privilege command transport to Sakina's
-  backend. Never reuse a parent PIN or expose a local control port publicly.
+- Calibrate the acoustic detector below and train a custom wake model; introduce noise suppression/effective echo cancellation.
+- Extend the device-authenticated transcription transport below to a least-privilege command transport. Never reuse a parent PIN or expose a local control port publicly.
 - Connect read-only commands such as prayer times, homework, and flight
   countdown through registered dashboard capabilities.
 - Reuse the wall's existing audio arbitration and speech preferences,
@@ -142,3 +146,137 @@ python3 -m unittest -v
 Tests use fake recognition results and synthetic PCM; no model, internet or
 microphone is required. Real ARM64 installation, speech accuracy, CPU/RAM and
 TV rejection must be verified on hardware.
+
+
+## Hybrid setup
+
+### Architecture and privacy
+
+- The Pi continuously computes wake scores locally, using openWakeWord with
+  ONNX Runtime. It does not load Vosk in the hybrid process.
+- Wake-only tests use a temporary pretrained **Hey Jarvis** classifier and make
+  no network requests during recognition. It is not a Sakina model.
+- Cloud mode is a separate foreground command, disabled unless explicitly
+  selected. It captures at most eight seconds **after** the acoustic wake;
+  no pre-wake audio is sent. A simple energy gate drops silence and short
+  clicks and ends the capture after a pause. It is not speaker verification
+  or background-TV rejection. A false activation can still upload speech.
+- The microphone stream is closed before the cloud request and reopened
+  afterward. The agent does not retry failed uploads or queue old audio.
+- The existing Sakina server authorizes the request with a voice-only device
+  token and validates size, PCM format and upload rate. It delegates
+  transcription via a provider interface to OpenAI. It does not write audio
+  or transcripts to its database, filesystem or application logs.
+  The upstream provider processes the submitted clip under its applicable
+  API data handling and retention policy; do not assume zero upstream retention.
+- No new cloud storage, service, or always-on home computer is required.
+  Transcription is a metered API, separate from a ChatGPT subscription.
+  Keep the feature off until household members are informed and the custom
+  acoustic model has been calibrated. The existing systemd service is still
+  the offline development baseline; **do not enable unattended cloud capture**.
+  Playback suppression and visible mute controls are still required.
+
+### 1. Test the acoustic engine on the Pi (no API credentials required)
+
+From the checked-out repository:
+
+```sh
+bash tools/voice-agent/install.sh --thin --with-wake
+cd ~/.local/share/sakina-voice
+export SAKINA_AUDIO_DEVICE=plughw:CARD=ATR4697USB,DEV=0
+.venv/bin/python hybrid.py wake-test --seconds 30
+```
+
+Say "Hey Jarvis" several times with a pause between repetitions. The test
+reports detection count, score, inference time, audio duration and elapsed
+time. Run with TV noise but no intended wake words to check false positives:
+
+```sh
+.venv/bin/python hybrid.py wake-test --seconds 1800
+```
+
+Check memory and CPU using top/free while Chromium runs. The default score
+threshold is 0.5, tunable with --threshold. Compare multiple tests before
+changing it; a higher value usually reduces false wakes but misses more
+intended wakes. The installer uses official openWakeWord v0.5.1 ONNX feature
+and demo assets, downloaded by HTTPS and checked for expected file length
+(upstream does not publish digests for these assets). The ONNX-only install
+omits openWakeWord's unused Linux TFLite dependency so it can work on newer
+Python versions where TFLite wheels are unavailable. It needs compatible
+ARM64 binary wheels; installation and load are checked on the Pi itself.
+Existing offline Vosk installs remain intact; --thin skips their installation
+on new devices.
+
+### 2. Train and validate "Hey Sakina"
+
+The custom model is **not bundled or trained yet**. Use the upstream
+[custom model training notebook](https://colab.research.google.com/drive/1q1oe2zOyZp7UsB3jJiQ1IFn8z5YfjwEb?usp=sharing)
+or the [advanced training workflow](https://github.com/dscripka/openWakeWord/tree/v0.6.0/notebooks)
+with target phrase "hey sakina". Use synthetic training data with a range
+of voices, accents, speaking rates and noise; verify the pronunciation
+before training. Include phonetic hard negatives such as "hey, see that",
+"hey, Sabrina", and other near misses. Do not upload private household
+recordings to a training notebook. Keep a separate real-microphone evaluation
+set; collect consent before any optional local recording. Training can use
+temporary compute outside the Pi. The output should be an ONNX binary
+classifier compatible with the v0.5.1 shared feature models.
+
+Copy only the trusted trained .onnx artifact to the Pi, for example to
+~/.local/share/sakina-voice/models/openwakeword/hey_sakina.onnx.
+Run the local test before enabling cloud mode:
+
+```sh
+.venv/bin/python hybrid.py wake-test --wake-model models/openwakeword/hey_sakina.onnx --seconds 60
+```
+
+Test at different distances and with different voices. Run at least 20
+intended wake trials and a separate 30-minute TV/conversation negative
+session. The provisional targets are at least 18/20 successful activations
+and zero false wakes in that initial negative session, followed by longer
+soak testing. A few successful detections do not establish production accuracy.
+
+### 3. Optional cloud transcription setup (after backend deploy)
+
+Set these environment variables in Sakina's existing Render service:
+
+| Variable | Value |
+|---|---|
+| VOICE_TRANSCRIPTION_ENABLED | true (explicit opt-in; omit or false to disable) |
+| VOICE_DEVICE_TOKEN | a dedicated random 64-character hexadecimal secret |
+| OPENAI_API_KEY | a project API key for the OpenAI transcription provider, only on the server |
+| VOICE_TRANSCRIPTION_MODEL | optional; default gpt-transcribe |
+
+Generate a new token locally with openssl rand -hex 32, and enter it in the
+server environment and Pi prompt below. Never put it in Git, chat, or the parent
+PIN. Do not change an existing key or reuse the PIN. Use the provider's own
+account budget/rate controls as an additional cost guard. Sakina's in-memory
+limiter allows one in-flight request, 12/minute and 300/rolling day; this
+limit resets on server restart. The route stays disabled if configuration
+is incomplete. It intentionally bypasses parent session authentication
+only for its own endpoint, and never grants parent privileges.
+
+On the Pi, configure the **trusted deployed Sakina HTTPS origin** in the
+current terminal (the following domain is a placeholder):
+
+```sh
+export SAKINA_VOICE_URL=https://YOUR-SAKINA-HOST/api/voice/transcribe
+read -rs -p 'Voice device token: ' SAKINA_VOICE_TOKEN; echo
+export SAKINA_VOICE_TOKEN
+.venv/bin/python hybrid.py remote-benchmark --seconds 5 --reference "what time is it" --confirm-cloud
+```
+
+That intentionally uploads one five-second test clip. Compare transcript,
+word error rate and cloud round-trip latency with the offline benchmark.
+No custom wake model is required for this single deliberate test.
+
+After successful custom wake tests, an attended live test is available:
+
+```sh
+.venv/bin/python hybrid.py remote-listen --wake-model models/openwakeword/hey_sakina.onnx --show-transcripts --confirm-cloud
+```
+
+Wait for "wake: listening for command" before speaking. Only existing local
+clock/help test commands are available; dashboard actions and spoken responses
+are not wired yet. Ctrl+C stops capture. Unset SAKINA_VOICE_TOKEN from the
+terminal when finished. Do not use this foreground prototype while the
+dashboard is playing Adhan, Quran, Adhkar or other audio.

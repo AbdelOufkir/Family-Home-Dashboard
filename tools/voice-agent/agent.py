@@ -89,7 +89,7 @@ def wav_pcm(path):
 
 
 @contextmanager
-def stream(device):
+def stream(device, block_bytes=BLOCK):
     process = subprocess.Popen(arecord_args(device), stdout=subprocess.PIPE, bufsize=0)
     try:
         def chunks():
@@ -99,11 +99,11 @@ def stream(device):
                 ready, _, _ = select.select([fd], [], [], 5)
                 if not ready:
                     raise RuntimeError("no microphone data for 5 seconds")
-                data = os.read(fd, BLOCK - len(pending))
+                data = os.read(fd, block_bytes - len(pending))
                 if not data:
                     raise RuntimeError("microphone stream ended")
                 pending.extend(data)
-                if len(pending) == BLOCK:
+                if len(pending) == block_bytes:
                     yield bytes(pending)
                     pending.clear()
         yield chunks()
